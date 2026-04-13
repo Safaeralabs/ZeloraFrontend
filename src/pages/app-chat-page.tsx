@@ -4,9 +4,10 @@ import { Camera, Copy, ExternalLink, ChevronDown, Zap, MessageCircleMore, Shoppi
 import { PageHeader } from '../components/ui/page-header';
 import { Button } from '../components/ui/primitives';
 import { CropModal } from '../components/ui/crop-modal';
+import { AppChatShell } from '../components/appchat/appchat-shell';
 import { useNotification } from '../contexts/NotificationContext';
 import { api } from '../services/api';
-import type { AppChatConnectionApiItem } from '../services/api';
+import type { AppChatConnectionApiItem, AppChatPublicConfig, MessageItem, PublicProductApiItem } from '../services/api';
 
 type Settings = {
   enabled: boolean;
@@ -106,12 +107,7 @@ const DEFAULT_SETTINGS: Settings = {
 
 const TEMPLATES = [
   { id: 'stack', label: 'Stack', description: 'Marca al centro, links apilados y chat como cierre elegante.', accent: 'La composicion mas limpia y mas vertical.' },
-  { id: 'column_story', label: 'Column Story', description: 'Hero + logo centrado y gran footer CTA en la base.', accent: 'Versión columnar tipo poster con un bloque de información fijo abajo.' },
-  { id: 'split', label: 'Split', description: 'Identidad a un lado y bloque complementario al otro.', accent: 'La composicion mas aireada y editorial.' },
-  { id: 'spotlight', label: 'Spotlight', description: 'El asesor entra primero y la marca aterriza despues.', accent: 'La composicion mas guiada y con mas actitud.' },
   { id: 'swipe_story', label: 'Swipe Story', description: 'Hero dominante con gestos: arriba abre chat y a la izquierda abre tienda.', accent: 'Pensado para una experiencia tipo TikTok o reel interactivo.' },
-  { id: 'storefront', label: 'Storefront', description: 'Ordena primero el descubrimiento de tienda y luego baja al cierre por chat.', accent: 'El mas comercial. Se siente como bio page + mini storefront.' },
-  { id: 'triptych', label: 'Triptych', description: 'Fotos de producto en los costados, identidad al centro y chat integrado.', accent: 'El mas editorial y mas tienda. Las fotos flanquean la experiencia.' },
 ] as const;
 
 const COMPONENT_STYLES = [
@@ -119,7 +115,6 @@ const COMPONENT_STYLES = [
   { id: 'glass', label: 'Glass', description: 'Superficies translucidas, brillantes y ligeras.' },
   { id: 'neo_brutalism', label: 'Neo Brutalism', description: 'Bordes duros, contraste alto y sombras marcadas.' },
   { id: 'outline_minimal', label: 'Outline Minimal', description: 'Solo contornos, limpio y editorial.' },
-  { id: 'solid_pop', label: 'Solid Pop', description: 'Bloques solidos, mas energia y mas impacto.' },
 ] as const;
 
 const BACKGROUND_TREATMENTS = [
@@ -407,7 +402,7 @@ function normalizeWebsite(value: string) {
   return `https://${trimmed}`;
 }
 
-/* ── 1:1 live preview — mirrors AppChatPublicPage exactly ── */
+/* â”€â”€ 1:1 live preview â€” mirrors AppChatPublicPage exactly â”€â”€ */
 export function LivePreview({ s, onAvatarClick, onHeroClick }: {
   s: Settings;
   onAvatarClick?: () => void;
@@ -422,9 +417,9 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
     : `"${s.fontFamily}", "Segoe UI", sans-serif`;
 
   /* Natural card width: 430px (same as public page max-w-[430px]).
-     Scale so it fills 360px (aside width): 360/430 ≈ 0.837.
-     Natural height (hero 220 + profile ~450) ≈ 670px × 0.837 ≈ 561px.
-     Add ~30px bottom breathing room → 590px container.
+     Scale so it fills 360px (aside width): 360/430 â‰ˆ 0.837.
+     Natural height (hero 220 + profile ~450) â‰ˆ 670px Ã— 0.837 â‰ˆ 561px.
+     Add ~30px bottom breathing room â†’ 590px container.
      Center horizontally so scaled content sits flush on both sides. */
   const CARD_W = 430;
   const SCALE  = 0.837;
@@ -448,9 +443,9 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
           fontFamily: fontStack,
         }}
       >
-        {/* ── exact structure from AppChatPublicPage ── */}
+        {/* â”€â”€ exact structure from AppChatPublicPage â”€â”€ */}
         <div className="overflow-hidden rounded-[34px] border border-white/70 bg-white/90 shadow-[0_24px_90px_rgba(15,23,42,0.14)] backdrop-blur">
-          {/* Hero — click to change background */}
+          {/* Hero â€” click to change background */}
           <section
               className="group relative h-[220px] overflow-hidden"
               style={{
@@ -476,7 +471,7 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
 
           {/* Profile body */}
           <section className="relative bg-white/70 backdrop-blur-sm px-5 pb-6 pt-0">
-            {/* Avatar — click to change */}
+            {/* Avatar â€” click to change */}
             <div className="absolute inset-x-0 top-0 flex -translate-y-1/2 justify-center">
               <div
                 className="group/avatar relative"
@@ -527,7 +522,7 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
               {s.tickerEnabled && s.tickerText ? (
                 <div className="overflow-hidden rounded-[18px] border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.03)] px-0 py-2">
                   <div className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-500">
-                    {s.tickerText} · {s.tickerText}
+                    {s.tickerText} Â· {s.tickerText}
                   </div>
                 </div>
               ) : null}
@@ -540,7 +535,7 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
               </div>
               <div className="flex w-full items-center justify-center gap-2 rounded-[22px] border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.025)] px-5 py-4 text-[15px] font-medium text-ink-800 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
                 <ShoppingBag size={17} />
-                Ver catálogo
+                Ver catÃ¡logo
               </div>
               {s.handoffEnabled ? (
                 <div className="flex w-full items-center justify-center gap-2 rounded-[22px] border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.025)] px-5 py-4 text-[15px] font-medium text-ink-800 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
@@ -556,7 +551,7 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
   );
 }
 
-/* ── Layout wireframe thumbnails ──────────────────────────── */
+/* â”€â”€ Layout wireframe thumbnails â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function LayoutWireframe({ id }: { id: string }) {
   const pid = `lw-${id}`;
   const c = {
@@ -760,6 +755,123 @@ function LayoutWireframe({ id }: { id: string }) {
   return null;
 }
 
+function buildPreviewConfig(s: Settings, agentGreeting: string): AppChatPublicConfig {
+  return {
+    organization_slug: s.organizationSlug || 'preview',
+    app_name: s.appName,
+    welcome_message: agentGreeting || 'Hola. En que podemos ayudarte?',
+    primary_color: s.primaryColor,
+    accent_color: s.accentColor,
+    background_image_url: s.backgroundImageUrl,
+    background_overlay: 'soft-dark',
+    font_family: s.fontFamily,
+    font_scale: 'md',
+    presentation_style: s.presentationStyle,
+    surface_style: 'glass',
+    bubble_style: 'rounded',
+    user_bubble_color: s.userBubbleColor,
+    agent_bubble_color: s.agentBubbleColor,
+    header_logo_url: s.headerLogoUrl,
+    launcher_label: s.launcherLabel,
+    page_background_color: s.pageBackgroundColor,
+    background_mode: s.backgroundMode,
+    background_treatment: s.backgroundTreatment,
+    hero_height: s.heroHeight,
+    logo_size: s.logoSize,
+    banner_intensity: s.bannerIntensity,
+    chat_density: s.chatDensity,
+    hero_curve: s.heroCurve,
+    carousel_style: s.carouselStyle,
+    social_visibility: s.socialVisibility,
+    component_style: s.componentStyle,
+    layout_template: normalizeLayoutTemplate(s.layoutTemplate),
+    ticker_enabled: s.tickerEnabled,
+    ticker_text: s.tickerText,
+    show_featured_products: s.showFeaturedProducts,
+    instagram_url: s.instagramUrl,
+    tiktok_url: s.tiktokUrl,
+    whatsapp_url: s.whatsappUrl,
+    website_url: s.websiteUrl,
+    location_url: s.locationUrl,
+    handoff_enabled: s.handoffEnabled,
+    public_app_url: s.publicAppUrl,
+  };
+}
+
+function buildPreviewProducts(): PublicProductApiItem[] {
+  return [
+    {
+      id: 'preview-1',
+      title: 'Blazer Studio',
+      brand: 'Vendly',
+      category: 'Outerwear',
+      description: '',
+      offer_type: 'physical',
+      price_type: 'fixed',
+      service_mode: 'not_applicable',
+      requires_booking: false,
+      requires_shipping: true,
+      service_duration_minutes: 0,
+      capacity: 0,
+      fulfillment_notes: '',
+      attributes: {},
+      images: ['https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=900&q=80'],
+      tags: [],
+      status: 'active',
+      variants: [{ id: 'preview-1a', sku: 'PREVIEW-1', name: 'Default', stock: 10, reserved: 0, price: 189000 }],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      organization_slug: 'preview',
+    },
+    {
+      id: 'preview-2',
+      title: 'Set Aurora',
+      brand: 'Vendly',
+      category: 'Sets',
+      description: '',
+      offer_type: 'physical',
+      price_type: 'fixed',
+      service_mode: 'not_applicable',
+      requires_booking: false,
+      requires_shipping: true,
+      service_duration_minutes: 0,
+      capacity: 0,
+      fulfillment_notes: '',
+      attributes: {},
+      images: ['https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80'],
+      tags: [],
+      status: 'active',
+      variants: [{ id: 'preview-2a', sku: 'PREVIEW-2', name: 'Default', stock: 8, reserved: 0, price: 229000 }],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      organization_slug: 'preview',
+    },
+    {
+      id: 'preview-3',
+      title: 'Capsule Drop',
+      brand: 'Vendly',
+      category: 'Collections',
+      description: '',
+      offer_type: 'physical',
+      price_type: 'fixed',
+      service_mode: 'not_applicable',
+      requires_booking: false,
+      requires_shipping: true,
+      service_duration_minutes: 0,
+      capacity: 0,
+      fulfillment_notes: '',
+      attributes: {},
+      images: ['https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=80'],
+      tags: [],
+      status: 'active',
+      variants: [{ id: 'preview-3a', sku: 'PREVIEW-3', name: 'Default', stock: 6, reserved: 0, price: 149000 }],
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      organization_slug: 'preview',
+    },
+  ];
+}
+
 function AppChatPreviewCard({ s, agentGreeting, onAvatarClick, onHeroClick }: {
   s: Settings;
   agentGreeting: string;
@@ -768,60 +880,29 @@ function AppChatPreviewCard({ s, agentGreeting, onAvatarClick, onHeroClick }: {
 }) {
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [placeholderVisible, setPlaceholderVisible] = useState(true);
-  const heroBackground = s.backgroundImageUrl
-    ? `linear-gradient(180deg, rgba(17,24,39,0.06), rgba(17,24,39,0.26)), ${s.backgroundImageUrl ? `url(${s.backgroundImageUrl})` : ''}`
-    : `linear-gradient(160deg, ${s.primaryColor}30, ${s.accentColor}18 60%, rgba(255,255,255,0.9) 100%)`;
-  const fontStack = s.fontFamily === 'Fraunces'
-    ? '"Fraunces", Georgia, serif'
-    : `"${s.fontFamily}", "Segoe UI", sans-serif`;
-  const previewProducts = [
-    'https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=900&q=80',
-    'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80',
-    'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=80',
-  ];
-  const previewTicker = (s.tickerText || 'Nuevo drop hoy').split(/\s+/).filter(Boolean).join(' ').trim().slice(0, 32) || 'Nuevo drop hoy';
-  const previewPlaceholders = [
+  const previewConfig = useMemo(() => buildPreviewConfig(s, agentGreeting), [s, agentGreeting]);
+  const previewProducts = useMemo(() => buildPreviewProducts(), []);
+  const previewMessages = useMemo<MessageItem[]>(() => ([
+    {
+      id: 'preview-welcome',
+      role: 'bot',
+      content: agentGreeting || 'Hola. En que podemos ayudarte?',
+      timestamp: '2026-01-01T12:41:00Z',
+    },
+  ]), [agentGreeting]);
+  const previewPlaceholders = useMemo(() => ([
     'Escribe tu mensaje',
     'Por ejemplo: una talla',
     'Tambien puedes hacer una pregunta',
     'Estoy aqui',
-  ];
+  ]), []);
   const previewPlaceholder = previewPlaceholders[placeholderIndex] || previewPlaceholders[0];
-  const heroHeight = s.heroHeight === 'immersive' ? 188 : s.heroHeight === 'compact' ? 154 : 172;
-  const logoSize = s.logoSize === 'lg' ? 108 : s.logoSize === 'sm' ? 84 : 96;
-  const bannerHeight = s.bannerIntensity === 'bold' ? 86 : s.bannerIntensity === 'soft' ? 68 : 76;
-  const bannerTextSize = s.bannerIntensity === 'bold' ? '2.8' : s.bannerIntensity === 'soft' ? '2.1' : '2.45';
-  const bannerTextOpacity = s.bannerIntensity === 'bold' ? '0.82' : s.bannerIntensity === 'soft' ? '0.62' : '0.72';
-  const productCardWidth = s.chatDensity === 'compact' ? 60 : 66;
-  const messageGap = s.chatDensity === 'compact' ? 'gap-2' : 'gap-2.5';
-  const bubblePadding = s.chatDensity === 'compact' ? 'px-3 py-2' : 'px-3 py-2.5';
-  const bubbleTextClass = s.chatDensity === 'compact' ? 'text-[12px] leading-[1.34]' : 'text-[12.5px] leading-[1.4]';
-  const inputHeight = s.chatDensity === 'compact' ? 'h-8' : 'h-9';
-  const curveHeight = s.heroCurve === 'deep' ? 'h-20' : s.heroCurve === 'sharp' ? 'h-12' : 'h-16';
-  const curveRadius = s.heroCurve === 'deep' ? 'rounded-t-[115%]' : s.heroCurve === 'sharp' ? 'rounded-t-[82%]' : 'rounded-t-[100%]';
-  const miniStoreButtonClass =
-    s.carouselStyle === 'editorial'
-      ? 'border border-white/70 bg-white/80 shadow-[0_10px_24px_rgba(15,23,42,0.08)] backdrop-blur-md'
-      : s.carouselStyle === 'compact'
-        ? 'border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.03)] shadow-[0_6px_16px_rgba(15,23,42,0.04)]'
-        : 'border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.68)_0%,rgba(255,255,255,0.34)_100%)] shadow-[0_8px_18px_rgba(15,23,42,0.06)] backdrop-blur-md';
-  const carouselCardClass = s.carouselStyle === 'editorial'
-    ? 'rounded-[18px] border border-[rgba(17,17,16,0.05)] shadow-[0_12px_24px_rgba(15,23,42,0.08)]'
-    : s.carouselStyle === 'compact'
-      ? 'rounded-[11px] border border-[rgba(17,17,16,0.06)] shadow-[0_4px_10px_rgba(15,23,42,0.035)]'
-      : 'rounded-[13px] border border-[rgba(17,17,16,0.06)] shadow-[0_5px_14px_rgba(15,23,42,0.03)]';
-  const previewSocialItems = [
-    s.instagramUrl ? <Instagram key="instagram" size={14} /> : null,
-    s.tiktokUrl ? <Music2 key="tiktok" size={14} /> : null,
-    s.whatsappUrl ? <MessageCircleMore key="whatsapp" size={14} /> : null,
-    s.websiteUrl ? <Globe key="website" size={14} /> : null,
-    s.locationUrl ? <MapPin key="location" size={14} /> : null,
-  ].filter(Boolean);
-  const visiblePreviewSocialItems = previewSocialItems;
-  const layoutTemplate = normalizeLayoutTemplate(s.layoutTemplate);
-  const shellBackground = getBackgroundFill(s.backgroundMode, s.backgroundTreatment, s.pageBackgroundColor, s.primaryColor, s.accentColor);
-  const skin = getComponentSkin(s.componentStyle, s.primaryColor, s.accentColor, s.pageBackgroundColor);
-  const linkShapeClass = getLinkBlockShape(s.componentStyle);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const catalogScrollerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const previewWidth = 430;
+  const previewHeight = 760;
+  const previewScale = 0.837;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -832,325 +913,46 @@ function AppChatPreviewCard({ s, agentGreeting, onAvatarClick, onHeroClick }: {
       }, 520);
     }, 4200);
     return () => window.clearInterval(timer);
-    }, [previewPlaceholders.length]);
+  }, [previewPlaceholders]);
 
-  const identityBlock = (
-    <div className={layoutTemplate === 'split' ? 'text-left' : 'text-center'}>
-      <p className="text-[1.76rem] font-semibold tracking-[-0.06em] text-ink-950">{s.appName}</p>
-      <p className="mt-2 text-[10px] uppercase tracking-[0.3em] text-ink-400">{s.launcherLabel || 'Virtual Store'}</p>
-    </div>
-  );
-  const socialRow = visiblePreviewSocialItems.length > 0 ? (
-    <div className={`flex items-center gap-3 text-ink-500 ${layoutTemplate === 'split' ? 'justify-start' : 'justify-center'}`}>
-      {visiblePreviewSocialItems.map((icon, index) => (
-        <span key={`preview-social-${index}`} className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${skin.social}`} style={skin.socialStyle}>
-          {icon}
-        </span>
-      ))}
-    </div>
-  ) : null;
-  const agentIntro = (
-    <div
-      className={`rounded-[20px] px-4 py-3 ${layoutTemplate === 'spotlight' && s.componentStyle !== 'neo_brutalism' ? 'text-white' : 'text-ink-800'} ${skin.agent}`}
-      style={skin.agentStyle}
-    >
-      <div className="flex items-start gap-3">
-        <div className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[9px] font-semibold ${layoutTemplate === 'spotlight' || s.componentStyle === 'solid_pop' ? 'bg-white/14 text-white' : 'text-white'}`} style={layoutTemplate === 'spotlight' || s.componentStyle === 'solid_pop' ? undefined : { backgroundColor: s.primaryColor }}>
-          {s.appName.slice(0, 2).toUpperCase()}
-        </div>
-        <div className="min-w-0">
-          <p className={`text-[9px] font-semibold uppercase tracking-[0.14em] ${layoutTemplate === 'spotlight' || s.componentStyle === 'solid_pop' ? 'text-white/70' : 'text-ink-400'}`}>Sales Agent</p>
-          <p className={`mt-1 line-clamp-2 text-[11.5px] leading-4 ${layoutTemplate === 'spotlight' || s.componentStyle === 'solid_pop' ? 'text-white' : 'text-ink-700'}`}>{agentGreeting || 'Estoy aqui para ayudarte.'}</p>
-        </div>
-      </div>
-    </div>
-  );
-  const portraitLinks = (
-    <div className="mt-4 space-y-2.5">
-      {['Hablar con el asesor', 'Ver tienda', 'Link destacado'].map((label, index) => (
-        <div
-          key={label}
-          className={`${linkShapeClass} px-4 py-3 text-center text-[11px] font-semibold tracking-[0.12em] ${
-            index === 0
-              ? skin.primaryCta
-              : skin.secondaryCta
-          }`}
-          style={index === 0 ? { backgroundColor: s.primaryColor } : skin.secondaryStyle}
-        >
-          {label}
-        </div>
-      ))}
-    </div>
-  );
-  const swipeStoryLinks = (
-    <div className="mt-4 space-y-3">
-      {['Hablar con el asesor', 'Ver tienda'].map((label, index) => (
-        <div
-          key={label}
-          className={`${linkShapeClass} px-4 py-3 text-center text-[11px] font-semibold tracking-[0.12em] ${
-            index === 0 ? skin.primaryCta : skin.secondaryCta
-          }`}
-          style={index === 0 ? { backgroundColor: s.primaryColor } : skin.secondaryStyle}
-        >
-          {label}
-        </div>
-      ))}
-    </div>
-  );
-  const columnStoryLinks = (
-    <div className="mt-4 space-y-3">
-      {['Hablar con el asesor', 'Ver tienda', 'Reserva'].map((label, index) => (
-        <div
-          key={label}
-          className={`${linkShapeClass} px-4 py-3 text-center text-[11px] font-semibold tracking-[0.12em] ${
-            index === 0 ? skin.primaryCta : skin.secondaryCta
-          }`}
-          style={index === 0 ? { backgroundColor: s.primaryColor } : skin.secondaryStyle}
-        >
-          {label}
-        </div>
-      ))}
-    </div>
-  );
-  const storefrontShelf = (
-    <div className="mt-4 grid grid-cols-2 gap-2">
-      {previewProducts.slice(0, 2).map((image) => (
-        <div key={image} className={`overflow-hidden rounded-[18px] ${skin.card}`} style={skin.cardStyle}>
-          <img src={image} alt="Preview product" className="aspect-[0.9] w-full object-cover" />
-          <div className="px-2.5 py-2">
-            <div className="h-2 w-16 rounded-full bg-[rgba(17,17,16,0.10)]" />
-            <div className="mt-2 h-7 rounded-full bg-[rgba(17,17,16,0.05)]" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-  const columnStoryFooter = (
-    <div className="mt-6 flex w-full justify-center px-4 pb-4">
-      <div className={`w-full max-w-[312px] rounded-[28px] px-5 py-6 ${skin.softCard}`} style={skin.softCardStyle}>
-        <p className="text-[11px] uppercase tracking-[0.28em] text-ink-400">Destacado</p>
-        <p className="mt-2 text-[16px] font-semibold text-ink-900">Explora lo más reciente</p>
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          {previewProducts.slice(0, 3).map((image, index) => (
-            <div key={image} className={`overflow-hidden rounded-[16px] ${skin.card}`} style={skin.cardStyle}>
-              <img src={image} alt={`Preview ${index}`} className="h-full w-full object-cover" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-  const bodyShellClass =
-    layoutTemplate === 'split'
-      ? `mx-[-6px] rounded-[30px] px-5 pb-3 shadow-[0_20px_40px_rgba(15,23,42,0.08)] ${skin.softCard} ${skin.shell}`
-      : layoutTemplate === 'spotlight'
-        ? `mx-[-8px] rounded-[28px] px-5 pb-3 ${skin.softCard}`
-        : layoutTemplate === 'storefront'
-          ? `mx-[-4px] rounded-[26px] px-5 pb-3 shadow-[0_18px_34px_rgba(15,23,42,0.06)] ${skin.softCard}`
-          : '';
   return (
-    <div className="p-3" style={{ background: shellBackground, fontFamily: fontStack }}>
+    <div className="p-3">
       <div className="overflow-hidden rounded-[34px] shadow-[0_24px_90px_rgba(15,23,42,0.14)]">
-      <div className="relative mx-auto flex h-[560px] w-full max-w-[430px] flex-col overflow-hidden" style={{ backgroundColor: s.pageBackgroundColor }}>
-        <section
-            className="group relative overflow-hidden"
-            style={{
-              backgroundImage: heroBackground,
-              backgroundRepeat: 'no-repeat',
-              backgroundSize: s.backgroundImageUrl ? 'cover' : undefined,
-              backgroundPosition: 'center',
-              pointerEvents: onHeroClick ? 'auto' : 'none',
-            cursor: onHeroClick ? 'pointer' : undefined,
-            height: `${heroHeight}px`,
-          }}
-          onClick={onHeroClick}
-        >
-          {s.tickerEnabled && s.tickerText ? (
-            <svg viewBox="0 0 100 24" className="pointer-events-none absolute inset-x-0 bottom-[-1px] z-10 w-full" style={{ height: `${bannerHeight}px` }} preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <path id="appchatPreviewTickerArc2" d="M 4 15 Q 50 1 96 15" />
-              </defs>
-              <path d="M 0 24 Q 50 -1 100 24 L 100 24 L 0 24 Z" fill={s.pageBackgroundColor} fillOpacity="0.98" />
-              <text fill={`rgba(17,17,16,${bannerTextOpacity})`} fontSize={bannerTextSize} fontWeight="600" letterSpacing="0.35">
-                <textPath href="#appchatPreviewTickerArc2" startOffset="38%">{previewTicker}</textPath>
-              </text>
-              <text fill={`rgba(17,17,16,${bannerTextOpacity})`} fontSize={bannerTextSize} fontWeight="600" letterSpacing="0.35">
-                <textPath href="#appchatPreviewTickerArc2" startOffset="138%">{previewTicker}</textPath>
-              </text>
-            </svg>
-          ) : null}
-          <div className={`absolute inset-x-0 bottom-[-1px] ${curveHeight} ${curveRadius}`} style={{ backgroundColor: s.pageBackgroundColor }} />
-          {onHeroClick ? (
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100" style={{ background: 'rgba(0,0,0,0.22)' }}>
-              <div className="flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 shadow-lg backdrop-blur-sm">
-                <Camera size={14} className="text-ink-700" />
-                <span className="text-[12px] font-semibold text-ink-700">Cambiar fondo</span>
-              </div>
-            </div>
-          ) : null}
-        </section>
-
-        <div className="pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 justify-center" style={{ top: `${heroHeight}px` }}>
-          <div className="group/avatar relative pointer-events-auto" style={{ cursor: onAvatarClick ? 'pointer' : undefined }} onClick={onAvatarClick}>
-            {s.headerLogoUrl ? (
-              <img src={s.headerLogoUrl} alt={s.appName} className="rounded-full border-[6px] object-cover shadow-[0_16px_30px_rgba(15,23,42,0.14)]" style={{ height: `${logoSize}px`, width: `${logoSize}px`, borderColor: s.pageBackgroundColor, backgroundColor: s.pageBackgroundColor }} />
-            ) : (
-              <div className="flex items-center justify-center rounded-full border-[6px] font-semibold tracking-[-0.08em] shadow-[0_16px_30px_rgba(15,23,42,0.14)]" style={{ color: s.accentColor, height: `${logoSize}px`, width: `${logoSize}px`, fontSize: logoSize >= 108 ? '1.9rem' : logoSize <= 84 ? '1.45rem' : '1.7rem', borderColor: s.pageBackgroundColor, backgroundColor: s.pageBackgroundColor }}>
-                {s.appName.slice(0, 4).toUpperCase()}
-              </div>
-            )}
-            {onAvatarClick ? (
-              <div className="absolute inset-0 flex items-center justify-center rounded-full opacity-0 transition-opacity duration-150 group-hover/avatar:opacity-100" style={{ background: 'rgba(0,0,0,0.28)' }}>
-                <Camera size={18} className="text-white drop-shadow" />
-              </div>
-            ) : null}
+        <div className="relative h-[640px] overflow-hidden bg-white/40">
+          <div
+            className="absolute left-1/2 top-0 origin-top -translate-x-1/2"
+            style={{ width: `${previewWidth}px`, transform: `translateX(-50%) scale(${previewScale})` }}
+          >
+            <AppChatShell
+              config={previewConfig}
+              products={previewProducts}
+              orgSlug="preview"
+              messages={previewMessages}
+              typingMessage={null}
+              isBotTyping={false}
+              error=""
+              tickerProgress={0.24}
+              catalogOpen={false}
+              catalogQuery=""
+              input=""
+              sending={false}
+              placeholder={previewPlaceholder}
+              placeholderVisible={placeholderVisible}
+              scrollerRef={scrollerRef}
+              catalogScrollerRef={catalogScrollerRef}
+              inputRef={inputRef}
+              onInputChange={() => {}}
+              onSend={() => {}}
+              onOpenCatalog={() => {}}
+              onCloseCatalog={() => {}}
+              onCatalogQueryChange={() => {}}
+              onAskAbout={() => {}}
+              onHeroClick={onHeroClick}
+              onAvatarClick={onAvatarClick}
+              surfaceHeight={`${previewHeight}px`}
+            />
           </div>
         </div>
-
-          <section className={`relative flex min-h-0 flex-1 flex-col overflow-hidden px-5 pb-3 pt-0 ${bodyShellClass}`} style={{ backgroundColor: layoutTemplate === 'spotlight' ? undefined : s.pageBackgroundColor }}>
-          <div style={{ paddingTop: `${Math.max(logoSize / 2 + 8, 52)}px` }}>
-            {layoutTemplate === 'split' ? (
-              <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-3">
-                <div>
-                  {identityBlock}
-                  <div className="mt-3">{socialRow}</div>
-                  <div className="mt-4 space-y-2">
-                    {['Entrar al drop', 'Ver tienda', 'Descubrir links'].map((label) => (
-                      <div key={label} className={`rounded-[16px] px-4 py-3 text-center text-[11px] font-semibold ${skin.secondaryCta}`}>
-                        {label}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className={`rounded-[22px] p-2 ${skin.softCard}`} style={skin.softCardStyle}>
-                  <div className="grid gap-1.5">
-                    {previewProducts.slice(0, 2).map((image) => (
-                      <div key={image} className={`overflow-hidden ${carouselCardClass} ${skin.card}`} style={skin.cardStyle}>
-                        <img src={image} alt="Preview product" className="aspect-square w-full object-cover" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : layoutTemplate === 'spotlight' ? (
-              <>
-                {agentIntro}
-                <div className="mt-4">{identityBlock}</div>
-                <div className="mt-3">{socialRow}</div>
-                <div className="mt-4 space-y-2">
-                  {['Asesorarte ahora', 'Ver piezas', 'Ultimo drop'].map((label) => (
-                    <div key={label} className={`rounded-[16px] px-4 py-3 text-center text-[11px] font-semibold ${s.componentStyle === 'neo_brutalism' ? 'border-2 border-[#111110] bg-white text-ink-900 shadow-[4px_4px_0_#111110]' : 'border border-white/12 bg-white/8 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-sm'}`}>
-                      {label}
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : layoutTemplate === 'column_story' ? (
-              <>
-                <div className="text-center">
-                  {identityBlock}
-                  {columnStoryLinks}
-                </div>
-                {columnStoryFooter}
-              </>
-            ) : layoutTemplate === 'swipe_story' ? (
-              <>
-                <div className="text-center">
-                  {identityBlock}
-                  {swipeStoryLinks}
-                  {s.showFeaturedProducts ? <div className="mt-6">{storefrontShelf}</div> : null}
-                </div>
-              </>
-            ) : layoutTemplate === 'storefront' ? (
-              <>
-                <div className={`rounded-[22px] px-4 py-4 ${skin.card}`} style={skin.cardStyle}>
-                  {identityBlock}
-                  <div className="mt-3">{socialRow}</div>
-                </div>
-                {storefrontShelf}
-              </>
-            ) : (
-              <>
-                <div className="text-center">
-                  {identityBlock}
-                  <div className="mt-3">{socialRow}</div>
-                </div>
-                {portraitLinks}
-                <div className="mt-4">{agentIntro}</div>
-              </>
-            )}
-            {layoutTemplate === 'split' || layoutTemplate === 'storefront' ? <div className="mt-4">{agentIntro}</div> : null}
-            {!s.showFeaturedProducts ? (
-              <div className={`mt-3 flex ${layoutTemplate === 'split' ? 'justify-start' : 'justify-center'}`}>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${miniStoreButtonClass}`}
-                  style={{ color: s.primaryColor }}
-                >
-                  <ShoppingBag size={12} />
-                  Ver tienda
-                </span>
-              </div>
-            ) : null}
-          </div>
-
-            {s.showFeaturedProducts ? (
-              <div className="mt-3 -mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <div className="flex gap-1.5">
-                {previewProducts.map((image) => (
-                    <div key={image} className={`shrink-0 overflow-hidden ${carouselCardClass} ${skin.card}`} style={{ ...skin.cardStyle, width: `${productCardWidth}px` }}>
-                    <img src={image} alt="Preview product" className="aspect-[0.74] h-full w-full object-cover" />
-                  </div>
-                ))}
-                  <div className={`flex shrink-0 flex-col items-center justify-center px-2 py-2 text-center ${carouselCardClass} ${skin.softCard}`} style={{ ...skin.softCardStyle, width: `${productCardWidth}px` }}>
-                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/70 text-ink-900">
-                      <ShoppingBag size={13} />
-                    </span>
-                    <span className="mt-1.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-500">Ver tienda</span>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            <div className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden border-t border-[rgba(17,17,16,0.05)] pt-2">
-            <div className="min-h-0 flex-1 overflow-hidden px-0.5 py-0.5">
-              <div className={`mx-auto flex min-h-full w-full flex-col justify-end text-[14px] ${messageGap}`}>
-                <div className="flex justify-start">
-                  <div className="flex max-w-[88%] items-end gap-2">
-                    {s.headerLogoUrl ? (
-                      <img src={s.headerLogoUrl} alt={s.appName} className="h-6 w-6 shrink-0 rounded-full object-cover ring-1 ring-slate-200" />
-                    ) : (
-                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white shadow-card" style={{ backgroundColor: s.primaryColor }}>
-                        {s.appName.slice(0, 2).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <div className={`rounded-[16px] border border-[rgba(17,17,16,0.07)] text-ink-800 shadow-[0_4px_12px_rgba(15,23,42,0.022)] ${bubblePadding}`} style={{ backgroundColor: s.agentBubbleColor || '#ffffff' }}>
-                        <p className={`line-clamp-3 whitespace-pre-wrap tracking-[-0.01em] ${bubbleTextClass}`}>{agentGreeting || 'Hola. En que podemos ayudarte?'}</p>
-                      </div>
-                      <span className="px-1 text-[10px] text-slate-400">12:41 p. m.</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-              <div className="shrink-0 border-t border-[rgba(17,17,16,0.05)] pt-2">
-              <div className="flex items-center gap-3 px-1">
-                <div className="relative flex-1">
-                  <span className={`pointer-events-none absolute left-0 top-1 text-[12.5px] text-[rgba(17,17,16,0.34)] transition-opacity duration-700 ${placeholderVisible ? 'opacity-100' : 'opacity-0'}`}>
-                    {previewPlaceholder}
-                  </span>
-                  <input value="" readOnly placeholder="" className={`w-full border-0 border-b border-[rgba(17,17,16,0.16)] bg-transparent px-0 pb-2 pt-1 text-[12.5px] text-ink-900 outline-none ${inputHeight}`} />
-                  <span className="pointer-events-none absolute bottom-0 left-0 h-px w-full" style={{ background: `linear-gradient(90deg, ${s.primaryColor}00 0%, ${s.primaryColor}66 20%, ${s.primaryColor} 50%, ${s.primaryColor}66 80%, ${s.primaryColor}00 100%)` }} />
-                </div>
-                <button className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition" style={{ color: s.primaryColor }}>
-                  <MessageCircleMore size={14} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
       </div>
     </div>
   );
@@ -1188,7 +990,7 @@ function Toggle({ checked, onChange, label, description }: {
   );
 }
 
-/* ── Color field ────────────────────────────────────────── */
+/* â”€â”€ Color field â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function ColorField({ label, value, onChange }: {
   label: string;
   value: string;
@@ -1210,7 +1012,7 @@ function ColorField({ label, value, onChange }: {
   );
 }
 
-/* ── Form field with label ──────────────────────────────── */
+/* â”€â”€ Form field with label â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
@@ -1223,7 +1025,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 const inputClass = 'w-full rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white/80 backdrop-blur-sm px-4 py-2.5 text-[13px] text-ink-800 outline-none placeholder:text-ink-300 focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 transition';
 const selectClass = `${inputClass} cursor-pointer appearance-none`;
 
-/* ── Glass section card ─────────────────────────────────── */
+/* â”€â”€ Glass section card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function SectionCard({ eyebrow, title, step, children }: { eyebrow: string; title?: string; step?: number; children: React.ReactNode }) {
   return (
     <div
@@ -1450,7 +1252,7 @@ export function AppChatPage() {
 
         {/* Header */}
         <PageHeader
-          eyebrow="Canales · App Chat"
+          eyebrow="Canales Â· App Chat"
           title="App Chat"
           description="Personaliza la identidad visual, publica el canal y conecta tu app movil."
         />
@@ -1526,7 +1328,7 @@ export function AppChatPage() {
         {/* Main grid */}
         <div className="grid min-h-0 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
 
-          {/* ── Left column / steps ─────────────────────────── */}
+          {/* â”€â”€ Left column / steps â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <div className="order-2 space-y-4 xl:order-1">
 
             <div
@@ -1701,14 +1503,14 @@ export function AppChatPage() {
                     <p className="text-[13px] text-ink-700 leading-relaxed">{agentGreeting || <span className="text-ink-400 italic">Sin mensaje configurado</span>}</p>
                     <div className="mt-2 flex items-center gap-1.5">
                       <span className="text-[10px] text-ink-400">Configurable en</span>
-                      <Link to="/admin/agents" className="text-[10px] font-semibold text-brand-600 hover:underline">Agentes → Identidad →</Link>
+                      <Link to="/admin/agents" className="text-[10px] font-semibold text-brand-600 hover:underline">Agentes â†’ Identidad â†’</Link>
                     </div>
                   </div>
                 </Field>
               </div>
               <div className="mt-3">
                 <Field label="Texto del banner ticker">
-                  <input value={settings.tickerText} onChange={(e) => set('tickerText', e.target.value)} placeholder="Nuevo drop hoy · envio gratis en compras desde 200k · 3 ultimas unidades" className={inputClass} />
+                  <input value={settings.tickerText} onChange={(e) => set('tickerText', e.target.value)} placeholder="Nuevo drop hoy Â· envio gratis en compras desde 200k Â· 3 ultimas unidades" className={inputClass} />
                 </Field>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -1907,7 +1709,7 @@ export function AppChatPage() {
             </div>
           </div>
 
-          {/* ── Right aside — first on mobile (hero), right column on xl ── */}
+          {/* â”€â”€ Right aside â€” first on mobile (hero), right column on xl â”€â”€ */}
           <aside className="order-1 xl:order-2">
             <div className="xl:sticky xl:top-3 xl:pr-1">
 
@@ -1916,7 +1718,7 @@ export function AppChatPage() {
                 className="overflow-hidden rounded-3xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md shadow-card"
                 style={{ boxShadow: 'var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70)' }}
               >
-                {/* Minimal header — just status badge */}
+                {/* Minimal header â€” just status badge */}
                 <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid rgba(17,17,16,0.07)' }}>
                   <div className="min-w-0">
                     <p className="page-eyebrow">Vista previa</p>
@@ -1960,7 +1762,7 @@ export function AppChatPage() {
                 <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarFile} />
                 <input ref={heroInputRef}   type="file" accept="image/*" className="hidden" onChange={handleHeroFile} />
 
-                {/* Scaled 1:1 preview — bleeds to card edges */}
+                {/* Scaled 1:1 preview â€” bleeds to card edges */}
                 <AppChatPreviewCard
                   s={settings}
                   agentGreeting={agentGreeting}
