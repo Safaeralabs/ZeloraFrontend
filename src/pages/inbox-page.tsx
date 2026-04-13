@@ -16,6 +16,7 @@ import type {
 } from '../services/api';
 import { useNotification } from '../contexts/NotificationContext';
 import { useWebSocket } from '../hooks/useWebSocket';
+import { useAutoRefreshConversations } from '../hooks/useAutoRefreshConversations';
 import { Button, Card } from '../components/ui/primitives';
 import { PageHeader } from '../components/ui/page-header';
 import { InboxConversationList } from '../components/inbox/inbox-conversation-list';
@@ -310,6 +311,11 @@ export function InboxPage() {
   useEffect(() => {
     void loadInbox();
   }, []);
+
+  // Auto-refresh conversation list when WebSocket messages arrive
+  useAutoRefreshConversations(() => {
+    void refreshInbox();
+  });
 
   async function loadInbox() {
     setListLoading(true);

@@ -1125,32 +1125,6 @@ export interface OrgProfileConfig {
   brand?: BrandProfileConfig;
 }
 
-export interface SalesAgentConfig {
-  enabled?: boolean;
-  name?: string;
-  persona?: string;
-  greeting_message?: string;
-  mission_statement?: string;
-  response_language?: 'auto' | 'es' | 'en';
-  max_response_length?: 'brief' | 'standard' | 'detailed';
-  model_name?: string;
-  autonomy_level?: 'asistido' | 'semi_autonomo' | 'full';
-  handoff_mode?: 'temprano' | 'balanceado' | 'estricto';
-  followup_mode?: 'apagado' | 'suave' | 'activo';
-  max_followups?: number;
-  recommendation_depth?: 1 | 2 | 3;
-  competitor_response?: string;
-  shipping_policy?: string;
-  shipping_coverage?: string;
-  shipping_avg_days?: string;
-  min_order_units?: number;
-  max_units_auto_approve?: number;
-  returns_window_days?: number;
-  playbook?: SalesPlaybookConfig;
-  buyer_model?: BuyerModelConfig;
-  commerce_rules?: CommerceRulesConfig;
-}
-
 export interface AiPlatformConfig {
   provider?: string;
   copilot_model?: string;
@@ -1188,7 +1162,6 @@ export interface OnboardingProfileApiItem {
   };
   // ── V2 canonical blocks (preferred) ──────────────────────────────────────
   org_profile?: OrgProfileConfig;
-  sales_agent?: SalesAgentConfig;
   ai_platform?: AiPlatformConfig;
   // ── V1 legacy fields (still accepted by backend normalizer) ──────────────
   /** @deprecated use org_profile.what_you_sell */
@@ -1197,25 +1170,6 @@ export interface OnboardingProfileApiItem {
   who_you_sell_to?: string;
   /** @deprecated use org_profile.payment_methods */
   payment_methods?: string[];
-  /** @deprecated use sales_agent block */
-  sales_agent_name?: string;
-  /** @deprecated use sales_agent block */
-  sales_agent_profile?: {
-    agent_persona?: string;
-    mission_statement?: string;
-    industry?: string;
-    country?: string;
-    website?: string;
-    response_language?: 'auto' | 'es' | 'en';
-    greeting_message?: string;
-    competitor_response?: string;
-    payment_methods?: string[];
-    shipping_policy?: string;
-    brand_profile?: BrandProfileConfig;
-    sales_playbook?: SalesPlaybookConfig;
-    buyer_model?: BuyerModelConfig;
-    commerce_rules?: CommerceRulesConfig & { payment_methods?: string[]; shipping_policy?: string };
-  };
   /** @deprecated use org_profile.brand */
   brand_profile?: BrandProfileConfig;
   /** @deprecated use sales_agent.playbook */
@@ -1306,35 +1260,6 @@ export interface SecurityAuditLogItem {
   user_agent: string;
   metadata: Record<string, unknown>;
   created_at: string;
-}
-
-export interface SalesAgentMetricsApiItem {
-  period_days: number;
-  executions: number;
-  conversations: number;
-  qualified_leads: number;
-  followups_created: number;
-  handoffs: number;
-  product_recommendations: number;
-  avg_confidence_pct: number;
-  evaluator?: {
-    evaluated_count: number;
-    distribution: {
-      send: number;
-      rewrite: number;
-      escalate: number;
-      send_pct: number;
-      rewrite_pct: number;
-      escalate_pct: number;
-    };
-    dimensions: {
-      coherencia: number;
-      naturalidad: number;
-      brand_fit: number;
-      cta_quality: number;
-    };
-    top_flags: Array<{ flag: string; count: number; pct: number }>;
-  };
 }
 
 export interface ProductRelationApiItem {
@@ -1837,8 +1762,6 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
-  getSalesAgentMetrics: (days = 30) =>
-    fetchApi<SalesAgentMetricsApiItem>(`/api/analytics/sales-agent/?days=${days}`),
   getHistoricalImports: () =>
     fetchApi<HistoricalImportApiItem[]>('/api/analytics/historical-imports/'),
   runHistoricalImport: (file: File, sourceName?: string) => {

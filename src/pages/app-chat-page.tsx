@@ -920,7 +920,6 @@ export function AppChatPage() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [agentGreeting, setAgentGreeting] = useState('');
   const [saving, setSaving] = useState(false);
-  const [technicalOpen, setTechnicalOpen] = useState(false);
   const [iosBundleText, setIosBundleText] = useState('');
   const [androidPackageText, setAndroidPackageText] = useState('');
   const [allowedOriginsText, setAllowedOriginsText] = useState('');
@@ -1535,43 +1534,6 @@ export function AppChatPage() {
                 <div className="pt-1"><Toggle label="Bloques de producto" description="Muestra hasta 3 productos destacados arriba del chat" checked={settings.showFeaturedProducts} onChange={(v) => set('showFeaturedProducts', v)} /></div>
               </div>
             </SectionCard>
-
-            {/* Avanzado */}
-            <div
-              className="overflow-hidden rounded-3xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md shadow-card"
-              style={{ boxShadow: 'var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70)' }}
-            >
-              <button type="button" onClick={() => setTechnicalOpen((v) => !v)} className="flex w-full items-center justify-between px-5 py-4 text-left transition hover:bg-[rgba(17,17,16,0.02)]">
-                <div>
-                  <p className="page-eyebrow">Avanzado</p>
-                  <p className="text-[13px] text-ink-500">Bundle IDs, origins permitidos y snippets del SDK</p>
-                </div>
-                <ChevronDown size={16} className={`text-ink-400 transition-transform duration-200 ${technicalOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {technicalOpen && (
-                <div className="border-t border-[rgba(17,17,16,0.07)] px-5 pb-5 pt-4">
-                  <div className="grid gap-4 xl:grid-cols-2">
-                    <Field label="iOS Bundle IDs (uno por linea)">
-                      <textarea value={iosBundleText} onChange={(e) => setIosBundleText(e.target.value)} rows={4} placeholder="com.empresa.app" className={inputClass} style={{ resize: 'none' }} />
-                    </Field>
-                    <Field label="Android Package Names (uno por linea)">
-                      <textarea value={androidPackageText} onChange={(e) => setAndroidPackageText(e.target.value)} rows={4} placeholder="com.empresa.app" className={inputClass} style={{ resize: 'none' }} />
-                    </Field>
-                    <Field label="Allowed Origins (uno por linea)">
-                      <textarea value={allowedOriginsText} onChange={(e) => setAllowedOriginsText(e.target.value)} rows={4} placeholder="https://tuapp.com" className={inputClass} style={{ resize: 'none' }} />
-                    </Field>
-                    <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.025)] p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">SDK Endpoint</p>
-                      <p className="mt-1.5 break-all font-mono text-[12px] text-ink-700">{settings.restEndpoint || <span className="text-ink-300">Pendiente</span>}</p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <button onClick={() => void copyValue(settings.androidSdkSnippet, 'Snippet Android')} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">Copiar Android</button>
-                        <button onClick={() => void copyValue(settings.iosSdkSnippet, 'Snippet iOS')} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">Copiar iOS</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
 
           {/* â”€â”€ Right aside â€” first on mobile (hero), right column on xl â”€â”€ */}
@@ -1623,6 +1585,13 @@ export function AppChatPage() {
                   </div>
                 </div>
 
+                <div className="border-b border-[rgba(17,17,16,0.07)] p-3">
+                  <Button className="w-full" size="sm" onClick={() => void save()} disabled={saving || uploadingMedia}>
+                    <Zap size={13} />
+                    {uploadingMedia ? 'Subiendo media...' : saving ? 'Guardando...' : 'Guardar cambios'}
+                  </Button>
+                </div>
+
                 {/* Hidden file inputs */}
                 <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarFile} />
                 <input ref={heroInputRef}   type="file" accept="image/*" className="hidden" onChange={handleHeroFile} />
@@ -1648,12 +1617,6 @@ export function AppChatPage() {
                     </a>
                   </div>
                 ) : null}
-                <div className="border-t border-[rgba(17,17,16,0.07)] p-3">
-                  <Button className="w-full" size="sm" onClick={() => void save()} disabled={saving || uploadingMedia}>
-                    <Zap size={13} />
-                    {uploadingMedia ? 'Subiendo media...' : saving ? 'Guardando...' : 'Guardar cambios'}
-                  </Button>
-                </div>
               </div>
 
             </div>
