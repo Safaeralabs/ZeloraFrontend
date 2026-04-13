@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import type { AppChatPublicConfig, MessageItem, PublicProductApiItem } from '../../services/api';
 import { formatTime, renderRichMessage } from './appchat-utils';
+import './appchat-escalation.css';
 
 function BotAvatar({ config }: { config: Pick<AppChatPublicConfig, 'header_logo_url' | 'app_name' | 'primary_color'> }) {
   if (config.header_logo_url) {
@@ -69,12 +70,12 @@ export function AppChatMessageList({
           const isUser = message.role === 'user';
           const isSystem = message.role === 'system';
 
-          // System messages: render as centered divider
+          // System messages: render as centered divider with animation
           if (isSystem) {
             return (
-              <div key={message.id} className="flex items-center gap-3 my-3 px-4">
+              <div key={message.id} className="escalation-divider flex items-center gap-3 my-3 px-4">
                 <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-xs text-gray-400 whitespace-nowrap font-medium">
+                <span className="escalation-text text-xs text-gray-400 whitespace-nowrap font-medium">
                   {message.content}
                 </span>
                 <div className="flex-1 h-px bg-gray-200" />
