@@ -127,16 +127,17 @@ export function AppChatShell({
     : config.carousel_style === 'compact'
       ? 'rounded-[11px] border border-[rgba(17,17,16,0.06)] shadow-[0_4px_10px_rgba(15,23,42,0.035)]'
       : 'rounded-[15px] border border-[rgba(17,17,16,0.06)] shadow-[0_5px_14px_rgba(15,23,42,0.03)]';
-  const miniStoreButtonClass =
-    config.carousel_style === 'editorial'
-      ? 'border border-white/70 bg-white/80 shadow-[0_10px_24px_rgba(15,23,42,0.08)] backdrop-blur-md'
-      : config.carousel_style === 'compact'
-        ? 'border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.03)] shadow-[0_6px_16px_rgba(15,23,42,0.04)]'
-        : 'border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.68)_0%,rgba(255,255,255,0.34)_100%)] shadow-[0_8px_18px_rgba(15,23,42,0.06)] backdrop-blur-md';
   const tickerLoop = buildTickerLoop(config.ticker_text);
   const primaryTickerOffset = `${40 - tickerProgress * 100}%`;
   const secondaryTickerOffset = `${140 - tickerProgress * 100}%`;
-
+  const storeButtonClass =
+    config.component_style === 'neo_brutalism'
+      ? 'border-2 border-[#111110] shadow-[4px_4px_0_#111110]'
+      : config.component_style === 'outline_minimal'
+        ? 'border border-[rgba(17,17,16,0.18)] shadow-none'
+        : config.component_style === 'glass'
+          ? 'border border-white/70 shadow-[0_10px_24px_rgba(15,23,42,0.08)] backdrop-blur-md'
+          : 'border border-[rgba(17,17,16,0.08)] shadow-[0_10px_24px_rgba(15,23,42,0.06)]';
   const messageListProps = {
     messages,
     typingMessage,
@@ -156,6 +157,7 @@ export function AppChatShell({
     sending,
     inputRef,
     inputHeightClass,
+    componentStyle: config.component_style,
     primaryColor: config.primary_color,
     placeholder,
     placeholderVisible,
@@ -207,8 +209,8 @@ export function AppChatShell({
         <a
           href="#catalogo"
           onClick={(e) => { e.preventDefault(); onOpenCatalog(); }}
-          className={`flex shrink-0 flex-col items-center justify-center px-2 py-3 text-center ${carouselCardClass} ${skin.softCard}`}
-          style={{ ...skin.softCardStyle, width: `${productCardWidth}px` }}
+          className={`flex shrink-0 flex-col items-center justify-center px-2 py-3 text-center ${carouselCardClass} ${storeButtonClass}`}
+          style={{ width: `${productCardWidth}px` }}
         >
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/70 text-ink-900">
             <ShoppingBag size={15} />
@@ -224,8 +226,8 @@ export function AppChatShell({
       <button
         type="button"
         onClick={onOpenCatalog}
-        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition hover:opacity-95 ${miniStoreButtonClass} ${config.component_style === 'neo_brutalism' ? 'border-2 border-[#111110] shadow-[4px_4px_0_#111110]' : ''}`}
-        style={{ ...skin.secondaryStyle, color: config.primary_color }}
+        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] transition hover:opacity-95 ${storeButtonClass}`}
+        style={{ color: config.primary_color }}
       >
         <ShoppingBag size={12} />
         Ver tienda
@@ -335,7 +337,7 @@ export function AppChatShell({
               ) : null}
               {!config.show_featured_products ? (
                 <div className="mt-2.5 flex justify-center">
-                  <button type="button" onClick={onOpenCatalog} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] transition hover:opacity-90 ${miniStoreButtonClass}`} style={{ ...skin.secondaryStyle, color: config.primary_color }}>
+                  <button type="button" onClick={onOpenCatalog} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] transition hover:opacity-90 ${storeButtonClass}`} style={{ color: config.primary_color }}>
                     <ShoppingBag size={10} />
                     Ver tienda
                   </button>
@@ -349,7 +351,7 @@ export function AppChatShell({
                         <img src={getPromoCardImage(product, index)} alt={product.title} className="aspect-[0.74] h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
                       </a>
                     ))}
-                    <a href="#catalogo" onClick={(e) => { e.preventDefault(); onOpenCatalog(); }} className={`flex shrink-0 flex-col items-center justify-center px-1.5 py-2 text-center ${carouselCardClass} ${skin.softCard}`} style={{ ...skin.softCardStyle, width: `${productCardWidth - 14}px` }}>
+                    <a href="#catalogo" onClick={(e) => { e.preventDefault(); onOpenCatalog(); }} className={`flex shrink-0 flex-col items-center justify-center px-1.5 py-2 text-center ${carouselCardClass} ${storeButtonClass}`} style={{ width: `${productCardWidth - 14}px` }}>
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/70 text-ink-900"><ShoppingBag size={10} /></span>
                       <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.14em] text-ink-500">Ver</span>
                     </a>

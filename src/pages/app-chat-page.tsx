@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Copy, ExternalLink, ChevronDown, Zap, MessageCircleMore, ShoppingBag, Sparkles, Globe, Instagram, MapPin, Music2 } from 'lucide-react';
+import { Camera, Copy, ExternalLink, ChevronDown, Zap, MessageCircleMore, ShoppingBag, Sparkles } from 'lucide-react';
 import { PageHeader } from '../components/ui/page-header';
 import { Button } from '../components/ui/primitives';
 import { CropModal } from '../components/ui/crop-modal';
@@ -159,139 +159,6 @@ function normalizeLayoutTemplate(value: string) {
       return 'storefront';
     default:
       return value || 'stack';
-  }
-}
-
-function getBackgroundFill(mode: string, treatment: string, base: string, primary: string, accent: string) {
-  if (mode === 'solid') return base;
-  if (treatment === 'plain') {
-    return mode === 'gradient'
-      ? `linear-gradient(180deg, ${base} 0%, ${primary}10 100%)`
-      : base;
-  }
-  if (treatment === 'grid') {
-    return `linear-gradient(180deg, ${base} 0%, ${base} 100%), linear-gradient(rgba(17,17,16,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(17,17,16,0.06) 1px, transparent 1px)`;
-  }
-  if (treatment === 'grain') {
-    return `radial-gradient(circle at 20% 20%, ${primary}12, transparent 28%), radial-gradient(circle at 80% 0%, ${accent}14, transparent 32%), linear-gradient(180deg, ${base} 0%, ${base} 100%)`;
-  }
-  if (treatment === 'canvas') {
-    return `radial-gradient(circle at 18% 16%, ${primary}28, transparent 24%), radial-gradient(circle at 78% 12%, ${accent}1f, transparent 30%), linear-gradient(180deg, ${base} 0%, ${base} 100%)`;
-  }
-  return `radial-gradient(circle at top, ${primary}16, transparent 24%), radial-gradient(circle at 85% 12%, ${accent}14, transparent 28%), linear-gradient(180deg, ${base} 0%, ${base} 100%)`;
-}
-
-function hexToRgba(hex: string, alpha: number) {
-  const normalized = hex.replace('#', '');
-  const safe = normalized.length === 3
-    ? normalized.split('').map((char) => `${char}${char}`).join('')
-    : normalized.padEnd(6, '0').slice(0, 6);
-  const int = Number.parseInt(safe, 16);
-  const r = (int >> 16) & 255;
-  const g = (int >> 8) & 255;
-  const b = int & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-function getComponentSkin(style: string, primary: string, accent: string, pageBackground: string) {
-  const primarySoft = hexToRgba(primary, 0.12);
-  const primaryMid = hexToRgba(primary, 0.22);
-  const accentSoft = hexToRgba(accent, 0.12);
-  const accentMid = hexToRgba(accent, 0.18);
-  const shared = {
-    cardStyle: { backgroundColor: hexToRgba(pageBackground, 0.82), borderColor: primarySoft },
-    softCardStyle: { background: `linear-gradient(180deg, ${hexToRgba(pageBackground, 0.88)} 0%, ${primarySoft} 100%)`, borderColor: primarySoft },
-    socialStyle: { backgroundColor: primarySoft, color: primary },
-    secondaryStyle: { backgroundColor: hexToRgba(pageBackground, 0.92), borderColor: primarySoft, color: primary },
-    agentStyle: { background: `linear-gradient(180deg, ${hexToRgba(pageBackground, 0.9)} 0%, ${accentSoft} 100%)`, borderColor: accentSoft },
-  };
-  switch (style) {
-    case 'glass':
-      return {
-        shell: 'backdrop-blur-md',
-        card: 'border border-white/65 bg-white/55 shadow-[0_12px_28px_rgba(15,23,42,0.08)]',
-        softCard: 'border border-white/55 bg-[linear-gradient(180deg,rgba(255,255,255,0.65)_0%,rgba(255,255,255,0.28)_100%)] shadow-[0_10px_24px_rgba(15,23,42,0.07)] backdrop-blur-md',
-        primaryCta: 'text-white shadow-[0_12px_24px_rgba(15,23,42,0.16)]',
-        secondaryCta: 'border border-white/60 bg-white/72 text-ink-700 shadow-[0_8px_18px_rgba(15,23,42,0.06)]',
-        social: 'bg-[rgba(255,255,255,0.72)] shadow-[0_8px_16px_rgba(15,23,42,0.06)]',
-        agent: 'border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.72)_0%,rgba(255,255,255,0.34)_100%)] text-ink-800 shadow-[0_12px_28px_rgba(15,23,42,0.08)]',
-        cardStyle: { backgroundColor: hexToRgba(pageBackground, 0.62), borderColor: hexToRgba(primary, 0.16) },
-        softCardStyle: { background: `linear-gradient(180deg, ${hexToRgba(pageBackground, 0.7)} 0%, ${hexToRgba(accent, 0.12)} 100%)`, borderColor: hexToRgba(primary, 0.14) },
-        socialStyle: { backgroundColor: hexToRgba(pageBackground, 0.74), color: primary },
-        secondaryStyle: { backgroundColor: hexToRgba(pageBackground, 0.78), borderColor: hexToRgba(primary, 0.14), color: primary },
-        agentStyle: { background: `linear-gradient(180deg, ${hexToRgba(pageBackground, 0.76)} 0%, ${hexToRgba(accent, 0.14)} 100%)`, borderColor: hexToRgba(primary, 0.14) },
-      };
-    case 'neo_brutalism':
-      return {
-        shell: '',
-        card: 'border-2 border-[#111110] bg-white shadow-[6px_6px_0_#111110]',
-        softCard: 'border-2 border-[#111110] bg-white shadow-[6px_6px_0_#111110]',
-        primaryCta: 'border-2 border-[#111110] text-white shadow-[4px_4px_0_#111110]',
-        secondaryCta: 'border-2 border-[#111110] bg-[#fffdf8] text-[#111110] shadow-[4px_4px_0_#111110]',
-        social: 'border-2 border-[#111110] bg-white shadow-[3px_3px_0_#111110]',
-        agent: 'border-2 border-[#111110] bg-[#fffdf8] text-ink-900 shadow-[6px_6px_0_#111110]',
-        cardStyle: { backgroundColor: hexToRgba(accent, 0.16) },
-        softCardStyle: { backgroundColor: hexToRgba(accent, 0.16) },
-        socialStyle: { backgroundColor: hexToRgba(primary, 0.12), color: '#111110' },
-        secondaryStyle: { backgroundColor: hexToRgba(pageBackground, 0.96), color: '#111110' },
-        agentStyle: { backgroundColor: hexToRgba(pageBackground, 0.96) },
-      };
-    case 'outline_minimal':
-      return {
-        shell: '',
-        card: 'border border-[rgba(17,17,16,0.14)] bg-transparent shadow-none',
-        softCard: 'border border-[rgba(17,17,16,0.14)] bg-transparent shadow-none',
-        primaryCta: 'border border-[rgba(17,17,16,0.14)] text-ink-900 shadow-none',
-        secondaryCta: 'border border-[rgba(17,17,16,0.14)] bg-transparent text-ink-700 shadow-none',
-        social: 'border border-[rgba(17,17,16,0.14)] bg-transparent shadow-none',
-        agent: 'border border-[rgba(17,17,16,0.14)] bg-transparent text-ink-800 shadow-none',
-        cardStyle: { borderColor: primaryMid, backgroundColor: hexToRgba(pageBackground, 0.24) },
-        softCardStyle: { borderColor: primaryMid, backgroundColor: hexToRgba(pageBackground, 0.12) },
-        socialStyle: { borderColor: primaryMid, color: primary, backgroundColor: 'transparent' },
-        secondaryStyle: { borderColor: primaryMid, color: primary, backgroundColor: 'transparent' },
-        agentStyle: { borderColor: accentMid, backgroundColor: 'transparent' },
-      };
-    case 'solid_pop':
-      return {
-        shell: '',
-        card: 'border border-transparent bg-white shadow-[0_14px_26px_rgba(15,23,42,0.08)]',
-        softCard: 'border border-transparent text-white shadow-[0_14px_26px_rgba(15,23,42,0.12)]',
-        primaryCta: 'text-white shadow-[0_12px_24px_rgba(15,23,42,0.14)]',
-        secondaryCta: 'border border-transparent bg-white text-ink-800 shadow-[0_10px_20px_rgba(15,23,42,0.08)]',
-        social: 'bg-white shadow-[0_8px_16px_rgba(15,23,42,0.08)]',
-        agent: 'border border-transparent text-white shadow-[0_12px_24px_rgba(15,23,42,0.10)]',
-        cardStyle: { backgroundColor: hexToRgba(pageBackground, 0.96) },
-        softCardStyle: { background: `linear-gradient(135deg, ${primary}, ${accent})` },
-        socialStyle: { backgroundColor: hexToRgba(pageBackground, 0.94), color: primary },
-        secondaryStyle: { backgroundColor: hexToRgba(pageBackground, 0.96), color: primary },
-        agentStyle: { background: `linear-gradient(135deg, ${primary}, ${accent})` },
-      };
-    default:
-      return {
-        shell: '',
-        card: 'border border-[rgba(17,17,16,0.08)] bg-white/78 shadow-[0_10px_24px_rgba(15,23,42,0.06)]',
-        softCard: 'border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.025)] shadow-[0_10px_24px_rgba(15,23,42,0.05)]',
-        primaryCta: 'text-white shadow-[0_10px_20px_rgba(15,23,42,0.12)]',
-        secondaryCta: 'border border-[rgba(17,17,16,0.08)] bg-white/76 text-ink-700 shadow-[0_8px_18px_rgba(15,23,42,0.05)]',
-        social: 'bg-[rgba(17,17,16,0.035)]',
-        agent: 'border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.025)] text-ink-800 shadow-[0_10px_24px_rgba(15,23,42,0.05)]',
-        ...shared,
-      };
-  }
-}
-
-function getLinkBlockShape(style: string) {
-  switch (style) {
-    case 'neo_brutalism':
-      return 'rounded-[16px]';
-    case 'outline_minimal':
-      return 'rounded-[18px]';
-    case 'glass':
-      return 'rounded-[22px]';
-    case 'solid_pop':
-      return 'rounded-[20px]';
-    default:
-      return 'rounded-full';
   }
 }
 
@@ -1407,9 +1274,7 @@ export function AppChatPage() {
                         ? 'border border-white/60 bg-white/50 shadow-[0_12px_28px_rgba(15,23,42,0.08)] backdrop-blur-md'
                         : style.id === 'outline_minimal'
                           ? 'border border-[rgba(17,17,16,0.18)] bg-transparent shadow-none'
-                          : style.id === 'solid_pop'
-                            ? 'border border-transparent bg-[linear-gradient(135deg,#111827,#ec4899)] shadow-[0_16px_28px_rgba(15,23,42,0.14)]'
-                            : 'border border-[rgba(17,17,16,0.08)] bg-white/80 shadow-[0_10px_24px_rgba(15,23,42,0.06)]';
+                          : 'border border-[rgba(17,17,16,0.08)] bg-white/80 shadow-[0_10px_24px_rgba(15,23,42,0.06)]';
                   return (
                     <button
                       key={style.id}

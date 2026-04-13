@@ -45,24 +45,52 @@ export function AppChatMessageList({
   bubblePadding: string;
   bubbleTextClass: string;
   productHrefMap: Map<string, PublicProductApiItem>;
-  config: Pick<AppChatPublicConfig, 'user_bubble_color' | 'agent_bubble_color' | 'header_logo_url' | 'app_name' | 'primary_color'>;
+  config: Pick<AppChatPublicConfig, 'user_bubble_color' | 'agent_bubble_color' | 'header_logo_url' | 'app_name' | 'primary_color' | 'component_style'>;
 }) {
   const resolveProduct = (href: string) => productHrefMap.get(href);
+  const userBubbleClass =
+    config.component_style === 'neo_brutalism'
+      ? `${bubbleRadius} border-2 border-[#111110] text-white shadow-[4px_4px_0_#111110] ${bubblePadding}`
+      : config.component_style === 'outline_minimal'
+        ? `${bubbleRadius} border border-[rgba(17,17,16,0.18)] text-white shadow-none ${bubblePadding}`
+        : config.component_style === 'glass'
+          ? `${bubbleRadius} border border-white/70 text-white shadow-[0_10px_24px_rgba(15,23,42,0.08)] backdrop-blur-md ${bubblePadding}`
+          : `${bubbleRadius} text-white shadow-[0_6px_18px_rgba(15,23,42,0.08)] ${bubblePadding}`;
+  const userBubbleStyle =
+    config.component_style === 'glass'
+      ? { backgroundColor: `${config.user_bubble_color}cc` }
+      : { backgroundColor: config.user_bubble_color };
+  const userTextClass = 'font-semibold text-white';
 
   return (
     <div ref={scrollerRef} className="min-h-0 flex-1 overflow-y-auto px-0.5 py-1">
       <div className={`mx-auto flex min-h-full w-full max-w-3xl flex-col justify-end ${messageGap}`} style={{ fontSize }}>
         {messages.map((message) => {
           const isUser = message.role === 'user';
+          const isSystem = message.role === 'system';
+
+          // System messages: render as centered divider
+          if (isSystem) {
+            return (
+              <div key={message.id} className="flex items-center gap-3 my-3 px-4">
+                <div className="flex-1 h-px bg-gray-200" />
+                <span className="text-xs text-gray-400 whitespace-nowrap font-medium">
+                  {message.content}
+                </span>
+                <div className="flex-1 h-px bg-gray-200" />
+              </div>
+            );
+          }
+
           return (
             <div key={message.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
               {isUser ? (
                 <div className="flex max-w-[84%] flex-col items-end gap-1">
                   <div
-                    className={`${bubbleRadius} text-white shadow-[0_4px_12px_rgba(15,23,42,0.025)] ${bubblePadding}`}
-                    style={{ backgroundColor: config.user_bubble_color }}
+                    className={userBubbleClass}
+                    style={userBubbleStyle}
                   >
-                    {renderRichMessage(message.content, bubbleTextClass, 'font-semibold text-white', resolveProduct)}
+                    {renderRichMessage(message.content, bubbleTextClass, userTextClass, resolveProduct)}
                   </div>
                   <span className="px-1 text-[10px] text-slate-400">{formatTime(message.timestamp)}</span>
                 </div>
