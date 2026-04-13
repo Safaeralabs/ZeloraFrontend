@@ -74,7 +74,20 @@ export function useWebSocket(path: string, authMode: WebSocketAuthMode = 'subpro
         };
         ws.onmessage = (e) => {
           try {
-            setLastMessage(JSON.parse(e.data as string) as Record<string, unknown>);
+            const message = JSON.parse(e.data as string) as Record<string, unknown>;
+            setLastMessage(message);
+
+            // Dispatch custom event for real-time updates (e.g., conversation updates)
+            if (message.type === 'new_message' || message.type === 'conversation.message') {
+              window.dispatchEvent(
+                new CustomEvent('conversation-update', { detail: message })
+              );
+            }
+            if (message.type === 'status_changed' || message.type === 'conversation_updated') {
+              window.dispatchEvent(
+                new CustomEvent('conversation-status-update', { detail: message })
+              );
+            }
           } catch {
             // ignore parse errors
           }
