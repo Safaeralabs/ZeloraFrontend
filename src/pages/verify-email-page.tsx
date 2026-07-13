@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CheckCircle2, XCircle, Loader2, MessageSquare } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { api, ApiError } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import { ZeloraLogo } from '../components/brand/zelora-logo';
+import { BrandBackground } from '../components/brand/brand-background';
+import { GRADIENT, GLASS, PAGE_BG, BRAND_FX_CSS } from '../components/brand/brand-styles';
 
 type State = 'verifying' | 'success' | 'error';
 
@@ -42,59 +45,62 @@ export function VerifyEmailPage() {
   if (!token) {
     return (
       <div
-        className="min-h-screen flex items-center justify-center px-4"
-        style={{ background: '#17103a', backgroundImage: 'radial-gradient(circle, rgba(124,58,237,0.18) 1px, transparent 1px)', backgroundSize: '28px 28px' }}
+        className="flex min-h-screen items-center justify-center px-4"
+        style={{ background: PAGE_BG, fontFamily: '"Manrope", system-ui, sans-serif' }}
       >
-        <p className="text-sm text-white/60">Enlace de verificación inválido.</p>
+        <style>{BRAND_FX_CSS}</style>
+        <BrandBackground />
+        <p className="relative z-10 text-sm text-white/60">Enlace de verificación inválido.</p>
       </div>
     );
   }
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center px-4 py-12"
-      style={{ background: '#17103a', backgroundImage: 'radial-gradient(circle, rgba(124,58,237,0.18) 1px, transparent 1px)', backgroundSize: '28px 28px' }}
+      className="flex min-h-screen flex-col items-center justify-center px-4 py-12"
+      style={{ background: PAGE_BG, fontFamily: '"Manrope", system-ui, sans-serif' }}
     >
+      <style>{BRAND_FX_CSS}</style>
+      <BrandBackground />
+
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="w-full max-w-sm"
+        className="relative z-10 w-full max-w-sm"
       >
         {/* Logo */}
-        <div className="mb-8 flex flex-col items-center gap-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-500 text-white shadow-card">
-            <MessageSquare size={22} />
-          </div>
-          <span className="text-xl font-black tracking-tight text-white">Zelora</span>
+        <div className="mb-8 flex justify-center">
+          <ZeloraLogo size={48} textSize={20} stacked />
         </div>
 
-        <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white px-7 py-10 shadow-float text-center">
+        <div className="rounded-[28px] px-7 py-10 text-center" style={{ ...GLASS, boxShadow: '0 8px 32px rgba(0,0,0,0.40)' }}>
           {state === 'verifying' && (
             <>
-              <Loader2 size={36} className="mx-auto mb-4 animate-spin text-brand-500" />
-              <h1 className="text-lg font-bold text-ink-900">Verificando tu correo…</h1>
+              <Loader2 size={36} className="mx-auto mb-4 animate-spin" style={{ color: '#a78bfa' }} />
+              <h1 className="font-sans text-lg font-bold text-white">Verificando tu correo…</h1>
             </>
           )}
 
           {state === 'success' && (
             <>
               <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                <CheckCircle2 size={40} className="mx-auto mb-4 text-emerald-500" />
+                <CheckCircle2 size={40} className="mx-auto mb-4 text-emerald-400" />
               </motion.div>
-              <h1 className="text-lg font-bold text-ink-900">¡Correo verificado!</h1>
-              <p className="mt-2 text-sm text-ink-500">Redirigiendo a la configuración inicial…</p>
+              <h1 className="font-sans text-lg font-bold text-white">¡Correo verificado!</h1>
+              <p className="mt-2 text-sm text-white/50">Redirigiendo a la configuración inicial…</p>
             </>
           )}
 
           {state === 'error' && (
             <>
-              <XCircle size={40} className="mx-auto mb-4 text-rose-500" />
-              <h1 className="text-lg font-bold text-ink-900">Enlace inválido o expirado</h1>
-              <p className="mt-2 text-sm text-ink-500">{errorMessage}</p>
+              <XCircle size={40} className="mx-auto mb-4 text-rose-400" />
+              <h1 className="font-sans text-lg font-bold text-white">Enlace inválido o expirado</h1>
+              <p className="mt-2 text-sm text-white/50">{errorMessage}</p>
               <Link
                 to="/login"
-                className="mt-5 inline-block rounded-full bg-brand-500 px-6 py-2.5 text-[13px] font-semibold text-white"
+                className="zl-btn mt-5 inline-flex items-center justify-center rounded-full px-6 py-3 text-[13px] font-bold text-white transition-transform hover:scale-[1.03]"
+                style={{ background: GRADIENT, boxShadow: '0 8px 28px rgba(124,58,237,0.4)' }}
               >
                 Volver al inicio de sesión
               </Link>

@@ -81,6 +81,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('comfa_token', data.access);
         localStorage.setItem('comfa_refresh', data.refresh);
         localStorage.setItem('comfa_agent', JSON.stringify(agentInfo));
+        // A fresh login is a fresh "session" for once-per-session prompts —
+        // otherwise a prompt shown for a previous account/org in this same
+        // browser tab silently never reappears for the new one.
+        sessionStorage.removeItem('zelora_channel_prompt_shown');
+        sessionStorage.removeItem('zelora_payment_prompt_shown');
         setToken(data.access);
         setAgent(agentInfo);
         apiSuccess = true;
@@ -113,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('comfa_token', data.access);
     localStorage.setItem('comfa_refresh', data.refresh);
     localStorage.setItem('comfa_agent', JSON.stringify(agentInfo));
+    sessionStorage.removeItem('zelora_channel_prompt_shown');
     setToken(data.access);
     setAgent(agentInfo);
   }, []);

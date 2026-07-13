@@ -8,12 +8,14 @@ import {
   Link2,
   MessageCircle,
   MessageCircleMore,
-  MoonStar,
   Moon,
   RotateCcw,
   ShoppingBag,
+  Sparkles,
   Sunrise,
 } from 'lucide-react';
+import { ZeloraLogo } from '../components/brand/zelora-logo';
+import { VIOLET, VIOLET_LIGHT, PINK, GRADIENT, GLASS, BRAND_FX_CSS } from '../components/brand/brand-styles';
 import ownerCalm from '../assets/landing-owner-calm.webp';
 import ownerWin from '../assets/landing-owner-win.webp';
 import shotCatalog from '../assets/landing-catalog.webp';
@@ -28,39 +30,19 @@ import shotAnalytics from '../assets/landing-analytics.webp';
    "watch it sell" skill switcher with real mini-conversations.
    ───────────────────────────────────────────────────────────── */
 
-const VIOLET = '#7c3aed';
-const VIOLET_LIGHT = '#a78bfa';
-const PINK = '#ec4899';
-const GRADIENT = `linear-gradient(135deg, ${VIOLET}, ${PINK})`;
-
-const GLASS: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.045)',
-  border: '1px solid rgba(255,255,255,0.09)',
-  backdropFilter: 'blur(12px)',
-};
-
-/** Page-scoped keyframes + hover effects (respect reduced motion). */
+/** Page-scoped keyframes + hover effects (respect reduced motion), on top of the shared brand FX. */
 const FX_CSS = `
+${BRAND_FX_CSS}
 @media (prefers-reduced-motion: no-preference) {
   @keyframes zl-float {
     0%, 100% { transform: translateY(0); }
     50%      { transform: translateY(-10px); }
-  }
-  @keyframes zl-drift-a {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50%      { transform: translate(60px, -40px) scale(1.15); }
-  }
-  @keyframes zl-drift-b {
-    0%, 100% { transform: translate(0, 0) scale(1.1); }
-    50%      { transform: translate(-50px, 50px) scale(0.95); }
   }
   @keyframes zl-glow-pulse {
     0%, 100% { opacity: 0.55; }
     50%      { opacity: 0.85; }
   }
   .zl-phone { animation: zl-float 7s ease-in-out infinite; }
-  .zl-orb-a { animation: zl-drift-a 18s ease-in-out infinite; }
-  .zl-orb-b { animation: zl-drift-b 22s ease-in-out infinite; }
   .zl-glow  { animation: zl-glow-pulse 5s ease-in-out infinite; }
 }
 .zl-card {
@@ -70,17 +52,6 @@ const FX_CSS = `
   transform: translateY(-5px);
   box-shadow: 0 20px 55px rgba(124, 58, 237, 0.22), inset 0 0 0 1px rgba(167, 139, 250, 0.30);
 }
-.zl-btn { position: relative; overflow: hidden; }
-.zl-btn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 32%, rgba(255,255,255,0.35) 50%, transparent 68%);
-  transform: translateX(-130%);
-  transition: transform 0.65s ease;
-  pointer-events: none;
-}
-.zl-btn:hover::after { transform: translateX(130%); }
 `;
 
 /** Staggered entrance for the hero column. */
@@ -98,35 +69,6 @@ const heroItem = {
   },
 };
 
-/* ─── Logo ("etiqueta Z") ────────────────────────────────────── */
-
-function ZeloraMark({ size = 30 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="zl-mark-grad" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
-          <stop stopColor={VIOLET} />
-          <stop offset="1" stopColor={PINK} />
-        </linearGradient>
-      </defs>
-      <path
-        d="M6 12C6 8.69 8.69 6 12 6H22.5C24.09 6 25.62 6.63 26.74 7.76L40.24 21.26C42.59 23.6 42.59 27.4 40.24 29.74L29.74 40.24C27.4 42.59 23.6 42.59 21.26 40.24L7.76 26.74C6.63 25.62 6 24.09 6 22.5V12Z"
-        fill="url(#zl-mark-grad)"
-      />
-      <circle cx="14.5" cy="14.5" r="3" stroke="#fff" strokeWidth="2.6" fill="none" />
-      <path d="M21 21.5H30.5L21 31H30.5" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function ZeloraLogo() {
-  return (
-    <span className="flex items-center gap-2.5">
-      <ZeloraMark />
-      <span className="font-sans text-[17px] font-bold tracking-[-0.02em] text-white">zelora</span>
-    </span>
-  );
-}
 
 /* ─── Chat primitives ───────────────────────────────────────── */
 
@@ -750,7 +692,7 @@ const CHANNELS = [
 export default function LandingPage() {
   useEffect(() => {
     const prev = document.title;
-    document.title = 'Zelora — Vende mientras duermes';
+    document.title = 'Zelora — Agente de ventas con IA para tu ecommerce';
     return () => {
       document.title = prev;
     };
@@ -820,8 +762,8 @@ export default function LandingPage() {
           <div>
             <motion.div variants={heroStagger} initial="hidden" animate="show">
               <motion.p variants={heroItem} className="mb-6 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold text-white/70" style={GLASS}>
-                <MoonStar size={14} style={{ color: VIOLET_LIGHT }} />
-                El turno de la noche, cubierto
+                <Sparkles size={14} style={{ color: VIOLET_LIGHT }} />
+                Agente de ventas con IA para tu ecommerce
               </motion.p>
 
               <motion.h1 variants={heroItem} className="font-sans text-[42px] font-bold leading-[1.05] tracking-[-0.025em] text-white sm:text-[58px] lg:text-[72px]">
@@ -840,9 +782,9 @@ export default function LandingPage() {
               </motion.h1>
 
               <motion.p variants={heroItem} className="mt-7 max-w-[46ch] text-[16px] leading-relaxed text-white/72 sm:text-[17.5px]">
-                Zelora atiende cada chat con la voz de tu marca: asesora, responde
-                objeciones, crea el pedido y hace seguimiento. Tú revisas las ventas
-                al despertar.
+                Zelora es el agente de ventas con IA que automatiza tu ecommerce:
+                asesora con la voz de tu marca, responde objeciones, crea el pedido
+                y hace seguimiento. Tú revisas las ventas al despertar.
               </motion.p>
 
               <motion.div variants={heroItem} className="mt-[34px] flex flex-wrap items-center gap-3">
@@ -996,7 +938,8 @@ export default function LandingPage() {
                   Duerme tranquilo. Zelora sigue vendiendo.
                 </h2>
                 <p className="mt-[18px] max-w-[44ch] text-[15.5px] leading-relaxed text-white/72">
-                  Crea tu vendedor, ponlo a prueba chateando con él y publícalo hoy mismo.
+                  Crea tu agente de ventas con IA, ponlo a prueba chateando con él
+                  y automatiza tu ecommerce hoy mismo.
                 </p>
                 <form
                   className="mt-7 flex max-w-[480px] flex-wrap items-center gap-2.5"
@@ -1045,9 +988,63 @@ export default function LandingPage() {
         </section>
 
         {/* ═══ Footer ═══ */}
-        <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 pb-11 pt-2 text-[13px] text-white/45 sm:px-8">
-          <span>© 2026 Zelora · Hecho para vender en LatAm</span>
-          <span>Bogotá, Colombia</span>
+        <footer style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
+            <div className="grid gap-10 sm:grid-cols-[1.4fr_1fr_1fr]">
+              <div>
+                <ZeloraLogo />
+                <p className="mt-4 max-w-xs text-[13.5px] leading-relaxed text-white/45">
+                  El vendedor de IA que cierra ventas por chat mientras no estás,
+                  hecho para ecommerce en Colombia.
+                </p>
+              </div>
+
+              <div>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/35">Producto</p>
+                <ul className="mt-4 space-y-3 text-[13.5px] font-medium text-white/55">
+                  <li>
+                    <a href="#v2-vende" className="transition-colors hover:text-white">
+                      Cómo vende
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#v2-control" className="transition-colors hover:text-white">
+                      Control
+                    </a>
+                  </li>
+                  <li>
+                    <Link to="/signup" className="transition-colors hover:text-white">
+                      Crear mi vendedor
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-white/35">Cuenta</p>
+                <ul className="mt-4 space-y-3 text-[13.5px] font-medium">
+                  <li>
+                    <Link to="/login" className="text-white/55 transition-colors hover:text-white">
+                      Iniciar sesión
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/signup" style={{ color: VIOLET_LIGHT }} className="transition-colors hover:brightness-125">
+                      Crear cuenta
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div
+              className="mt-12 flex flex-col items-center justify-between gap-3 pt-6 text-[13px] text-white/45 sm:flex-row"
+              style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
+            >
+              <p>© 2026 Zelora · Hecho para vender en LatAm</p>
+              <p>Bogotá, Colombia</p>
+            </div>
+          </div>
         </footer>
       </div>
     </div>

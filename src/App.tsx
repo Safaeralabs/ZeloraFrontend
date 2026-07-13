@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { useAuth } from './contexts/AuthContext';
 import MainLayout from './components/layout/main-layout';
+import { ErrorBoundary } from './components/error-boundary';
 
 const LandingPage = lazy(() => import('./pages/landing-page'));
 
@@ -27,6 +28,8 @@ const OnboardingPage = lazy(() => import('./pages/onboarding-page'));
 const SignupPage = lazy(() => import('./pages/signup-page'));
 const EmailVerificationPendingPage = lazy(() => import('./pages/email-verification-pending-page').then(m => ({ default: m.EmailVerificationPendingPage })));
 const VerifyEmailPage = lazy(() => import('./pages/verify-email-page').then(m => ({ default: m.VerifyEmailPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/forgot-password-page').then(m => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('./pages/reset-password-page').then(m => ({ default: m.ResetPasswordPage })));
 
 // Orders
 const OrdersPage = lazy(() => import('./pages/orders-page').then(m => ({ default: m.OrdersPage })));
@@ -55,6 +58,7 @@ function PageLoader() {
 
 export default function App() {
   return (
+    <ErrorBoundary>
     <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/" element={<HomeGate />} />
@@ -62,6 +66,8 @@ export default function App() {
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/email-verification-pending" element={<EmailVerificationPendingPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/web-widget/demo" element={<WebWidgetDemoPage />} />
         <Route path="/:orgSlug" element={<AppChatPublicPage />} />
@@ -154,5 +160,6 @@ export default function App() {
         </Route>
       </Routes>
     </Suspense>
+    </ErrorBoundary>
   );
 }

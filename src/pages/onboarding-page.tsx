@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Loader2, MessageSquare, Send, SkipForward, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Loader2, Send, SkipForward, Sparkles } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import type { OnboardingProfileApiItem, OnboardingProfilePayload } from '../services/api';
 import { useNotification } from '../contexts/NotificationContext';
+import { ZeloraLogo } from '../components/brand/zelora-logo';
+import { BrandBackground } from '../components/brand/brand-background';
+import { VIOLET, GRADIENT, GLASS, INPUT_DARK, PAGE_BG, BRAND_FX_CSS } from '../components/brand/brand-styles';
 
 type ActivationStep = 1 | 2 | 3;
 
@@ -16,16 +19,16 @@ const STEPS: Array<{ id: ActivationStep; title: string; description: string }> =
 
 const SELL_PLACEHOLDERS = [
   'Ej: Ropa deportiva para mujeres que compran por Instagram',
-  'Ej: Servicios de contabilidad para pymes en Colombia',
+  'Ej: Zapatillas urbanas para hombres de 18 a 30 años',
   'Ej: Suplementos deportivos al por mayor para gimnasios',
-  'Ej: Seguros de vida y salud para empleados de empresas',
+  'Ej: Accesorios de celular y tecnología para tiendas físicas',
 ];
 
 const TO_PLACEHOLDERS = [
   'Ej: Mujeres de 20-35 años que compran desde WhatsApp o Instagram',
-  'Ej: Dueños de negocios pequeños que necesitan llevar sus cuentas',
+  'Ej: Jóvenes que buscan tenis originales a buen precio',
   'Ej: Gerentes de gimnasios que compran al por mayor cada mes',
-  'Ej: Directores de RRHH que buscan beneficios para sus empleados',
+  'Ej: Dueños de tiendas que buscan productos para revender',
 ];
 
 function useCyclePlaceholder(items: string[], active: boolean, interval = 3000) {
@@ -39,6 +42,34 @@ function useCyclePlaceholder(items: string[], active: boolean, interval = 3000) 
 }
 
 type FormLevel = 'formal' | 'balanced' | 'casual';
+
+const STAR_CURRENCIES = ['COP', 'USD', 'EUR', 'MXN', 'ARS', 'CLP', 'PEN', 'BRL', 'GBP'];
+
+function formatStarPrice(raw: string, currency: string): string {
+  const value = Number(raw.replace(/[.,\s]/g, ''));
+  if (!Number.isFinite(value) || value <= 0) return '';
+  try {
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: ['COP', 'CLP', 'ARS'].includes(currency) ? 0 : 2,
+    }).format(value);
+  } catch {
+    return `${value.toLocaleString('es-CO')} ${currency}`;
+  }
+}
+
+function toneExample(level: FormLevel, sell: string, to: string): string {
+  const product = sell.trim() || 'lo que vendes';
+  const audience = to.trim() || 'tus clientes';
+  if (level === 'formal') {
+    return `Buenas tardes, un gusto saludarle. Contamos con ${product}, pensado especialmente para ${audience}. ¿En qué puedo ayudarle hoy?`;
+  }
+  if (level === 'casual') {
+    return `¡Ey, qué tal! 👋 Tenemos ${product}, ideal si eres de ${audience}. ¿Qué te muestro primero?`;
+  }
+  return `¡Hola! Soy tu asistente virtual. Tenemos ${product} pensado para ${audience}. Cuéntame qué buscas y te ayudo.`;
+}
 
 function emptyProfile(): OnboardingProfileApiItem {
   return {
@@ -115,6 +146,8 @@ function emptyProfile(): OnboardingProfileApiItem {
 }
 
 // ── Test chat: the merchant plays customer against their own live agent ──────
+// Visually mirrors the real App Chat widget (light bubbles, rounded avatar,
+// pill composer) so "Pruébalo" feels like the actual product, not a mockup.
 
 interface TestChatMessage {
   id: string;
@@ -156,6 +189,7 @@ function AgentTestChat({ agentName, onFirstReply }: { agentName: string; onFirst
   }, [messages, sending]);
 
   const ready = !!orgSlug && !!sessionToken;
+  const agentInitials = (agentName || 'ZE').trim().slice(0, 2).toUpperCase();
 
   async function send(text: string) {
     const trimmed = text.trim();
@@ -195,41 +229,42 @@ function AgentTestChat({ agentName, onFirstReply }: { agentName: string; onFirst
 
   if (setupError) {
     return (
-      <div className="rounded-2xl px-4 py-4 text-sm" style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.20)', color: 'rgba(255,255,255,0.65)' }}>
+      <div className="flex h-full items-center rounded-2xl px-4 py-4 text-sm" style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.20)', color: 'rgba(255,255,255,0.65)' }}>
         {setupError}
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-[24px]" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.10)' }}>
-      <div className="flex items-center gap-2.5 px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl text-white" style={{ background: '#7c3aed' }}>
-          <MessageSquare size={15} />
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[20px] shadow-[0_10px_30px_rgba(0,0,0,0.25)]" style={{ border: '1px solid rgba(255,255,255,0.10)' }}>
+      <div className="flex shrink-0 items-center gap-2.5 px-3.5 py-2.5" style={{ background: '#ffffff', borderBottom: '1px solid rgba(17,17,16,0.08)' }}>
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white" style={{ background: VIOLET }}>
+          {agentInitials}
         </div>
-        <div>
-          <p className="text-sm font-semibold text-white">{agentName || 'Tu agente'}</p>
-          <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.40)' }}>
-            Haz de cliente — respuestas reales con tu configuración
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-bold text-[#171717]">{agentName || 'Tu agente'}</p>
+          <p className="flex items-center gap-1 text-[10px] text-[#8a8a86]">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            En línea — modo prueba
           </p>
         </div>
       </div>
 
-      <div ref={scrollRef} className="h-64 space-y-3 overflow-y-auto px-4 py-4">
+      <div ref={scrollRef} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-3" style={{ background: '#f6f6f4' }}>
         {messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-3">
-            <p className="text-center text-sm" style={{ color: 'rgba(255,255,255,0.40)' }}>
+            <p className="text-center text-xs font-medium text-[#7a7a75]">
               {ready ? 'Escríbele como lo haría un cliente:' : 'Preparando tu agente…'}
             </p>
             {ready && (
-              <div className="flex flex-wrap justify-center gap-2">
+              <div className="flex flex-wrap justify-center gap-1.5">
                 {TEST_CHAT_SUGGESTIONS.map((suggestion) => (
                   <button
                     key={suggestion}
                     type="button"
                     onClick={() => void send(suggestion)}
-                    className="rounded-full px-3 py-1.5 text-xs font-medium transition hover:opacity-80"
-                    style={{ background: 'rgba(124,58,237,0.18)', border: '1px solid rgba(124,58,237,0.35)', color: 'rgba(255,255,255,0.80)' }}
+                    className="rounded-full px-2.5 py-1 text-[11px] font-semibold transition hover:opacity-80"
+                    style={{ background: 'rgba(124,58,237,0.10)', border: '1px solid rgba(124,58,237,0.25)', color: VIOLET }}
                   >
                     {suggestion}
                   </button>
@@ -239,13 +274,18 @@ function AgentTestChat({ agentName, onFirstReply }: { agentName: string; onFirst
           </div>
         )}
         {messages.map((message) => (
-          <div key={message.id} className={message.role === 'user' ? 'flex justify-end' : 'flex justify-start'}>
+          <div key={message.id} className={message.role === 'user' ? 'flex justify-end' : 'flex items-end gap-1.5'}>
+            {message.role === 'bot' && (
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white" style={{ background: VIOLET }}>
+                {agentInitials}
+              </div>
+            )}
             <div
-              className="max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed"
+              className="max-w-[80%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed"
               style={
                 message.role === 'user'
-                  ? { background: '#7c3aed', color: 'white' }
-                  : { background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.10)', color: 'rgba(255,255,255,0.85)' }
+                  ? { background: VIOLET, color: 'white' }
+                  : { background: '#ffffff', border: '1px solid rgba(17,17,16,0.07)', color: '#1f1f1d', boxShadow: '0 2px 8px rgba(15,23,42,0.04)' }
               }
             >
               {message.content}
@@ -253,10 +293,14 @@ function AgentTestChat({ agentName, onFirstReply }: { agentName: string; onFirst
           </div>
         ))}
         {sending && (
-          <div className="flex justify-start">
-            <div className="flex items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm" style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.50)' }}>
-              <Loader2 size={13} className="animate-spin" />
-              escribiendo…
+          <div className="flex items-end gap-1.5">
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white" style={{ background: VIOLET }}>
+              {agentInitials}
+            </div>
+            <div className="flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5" style={{ background: '#ffffff', border: '1px solid rgba(17,17,16,0.07)' }}>
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#adada8]" />
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#adada8] [animation-delay:120ms]" />
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#adada8] [animation-delay:240ms]" />
             </div>
           </div>
         )}
@@ -264,40 +308,29 @@ function AgentTestChat({ agentName, onFirstReply }: { agentName: string; onFirst
 
       <form
         onSubmit={(e) => { e.preventDefault(); void send(input); }}
-        className="flex items-center gap-2 px-3 py-3"
-        style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}
+        className="flex shrink-0 items-center gap-2 px-3 py-2.5"
+        style={{ background: '#ffffff', borderTop: '1px solid rgba(17,17,16,0.08)' }}
       >
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={!ready || sending}
           placeholder={ready ? 'Escribe como cliente…' : 'Preparando…'}
-          className="w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-white/30 disabled:opacity-50"
-          style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
+          className="w-full rounded-full px-3.5 py-2 text-[13px] text-[#171717] outline-none placeholder:text-[#adada8] disabled:opacity-50"
+          style={{ background: '#f6f6f4', border: '1px solid rgba(17,17,16,0.10)' }}
         />
         <button
           type="submit"
           disabled={!ready || sending || !input.trim()}
-          className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-white transition hover:opacity-90 disabled:opacity-40"
-          style={{ background: '#7c3aed' }}
+          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white transition hover:opacity-90 disabled:opacity-40"
+          style={{ background: VIOLET }}
         >
-          <Send size={15} />
+          <Send size={14} />
         </button>
       </form>
     </div>
   );
 }
-
-const DARK_BG = {
-  background: '#17103a',
-  backgroundImage: 'radial-gradient(circle, rgba(139,92,246,0.10) 1px, transparent 1px)',
-  backgroundSize: '28px 28px',
-} as const;
-
-const GLOW_ORBS = [
-  'radial-gradient(ellipse 60% 50% at 80% 10%, rgba(139,92,246,0.18) 0%, transparent 65%)',
-  'radial-gradient(ellipse 50% 45% at 15% 80%, rgba(109,40,217,0.14) 0%, transparent 60%)',
-].join(',');
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
@@ -310,9 +343,12 @@ export default function OnboardingPage() {
   const [agentName, setAgentName] = useState('');
   const [formality, setFormality] = useState<FormLevel>('balanced');
   const [greeting, setGreeting] = useState('');
+  const [aiToneExample, setAiToneExample] = useState<string | null>(null);
+  const toneRequestRef = useRef(0);
 
   const [starTitle, setStarTitle] = useState('');
   const [starPrice, setStarPrice] = useState('');
+  const [starCurrency, setStarCurrency] = useState('COP');
   const [starDescription, setStarDescription] = useState('');
   const [hasProducts, setHasProducts] = useState(false);
 
@@ -323,6 +359,27 @@ export default function OnboardingPage() {
       .catch(() => { /* catalog check is best-effort */ });
     return () => { cancelled = true; };
   }, []);
+
+  // AI-generated tone example — debounced so it doesn't fire on every
+  // keystroke, and never blocks the UI (the static toneExample() fallback
+  // renders instantly while this resolves, and stays if it fails).
+  useEffect(() => {
+    if (step !== 2) return;
+    const requestId = ++toneRequestRef.current;
+    setAiToneExample(null);
+    const timer = setTimeout(() => {
+      api.getTonePreview({
+        formality,
+        what_you_sell: profile.what_you_sell,
+        who_you_sell_to: profile.who_you_sell_to,
+      })
+        .then((res) => {
+          if (toneRequestRef.current === requestId) setAiToneExample(res.example);
+        })
+        .catch(() => { /* static fallback stays visible */ });
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [step, formality, profile.what_you_sell, profile.who_you_sell_to]);
 
   useEffect(() => {
     let cancelled = false;
@@ -350,8 +407,6 @@ export default function OnboardingPage() {
     return () => { cancelled = true; };
   }, [showError]);
 
-  const completionPct = useMemo(() => Math.round((step / STEPS.length) * 100), [step]);
-
   function updateProfile(patch: Partial<OnboardingProfileApiItem>) {
     setProfile((current) => ({ ...current, ...patch }));
   }
@@ -372,6 +427,15 @@ export default function OnboardingPage() {
 
   function stepOneValid() {
     return (profile.what_you_sell || '').trim().length >= 6 && (profile.who_you_sell_to || '').trim().length >= 6;
+  }
+
+  // Gate direct step-jumping: a step is only reachable once the required
+  // input from the previous one exists, so the top stepper can't be used to
+  // skip past step 1 without telling the agent what/who it's selling to.
+  function canReach(id: ActivationStep) {
+    if (id === 1) return true;
+    if (profile.initial_onboarding_completed || profile.completed_step >= id) return true;
+    return stepOneValid();
   }
 
   async function createStarProduct(): Promise<boolean> {
@@ -396,7 +460,7 @@ export default function OnboardingPage() {
         service_duration_minutes: 0,
         capacity: 0,
         fulfillment_notes: '',
-        attributes: {},
+        attributes: { currency: starCurrency },
         images: [],
         tags: [],
         status: 'active',
@@ -455,10 +519,20 @@ export default function OnboardingPage() {
   const sellPlaceholder = useCyclePlaceholder(SELL_PLACEHOLDERS, !profile.what_you_sell);
   const toPlaceholder = useCyclePlaceholder(TO_PLACEHOLDERS, !profile.who_you_sell_to);
 
+  const nextStepsChips = useMemo(
+    () => [
+      { title: 'Conocimiento', status: profile.activation_tasks.knowledge_status, href: '/knowledge-base' },
+      { title: 'Canales', status: profile.activation_tasks.channels_status, href: '/integrations' },
+      { title: 'Prueba en inbox', status: profile.activation_tasks.agent_test_status, href: '/inbox' },
+    ],
+    [profile.activation_tasks]
+  );
+
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center" style={DARK_BG}>
-        <div className="flex items-center gap-3 text-sm font-medium" style={{ color: 'rgba(255,255,255,0.55)' }}>
+      <div className="flex min-h-screen items-center justify-center" style={{ background: PAGE_BG }}>
+        <BrandBackground />
+        <div className="relative z-10 flex items-center gap-3 text-sm font-medium" style={{ color: 'rgba(255,255,255,0.55)' }}>
           <Loader2 size={18} className="animate-spin" />
           Preparando tu espacio...
         </div>
@@ -467,332 +541,338 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen min-h-dvh px-3 py-4 sm:px-4 sm:py-8" style={DARK_BG}>
-      <div aria-hidden style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 0, background: GLOW_ORBS }} />
+    <div className="h-dvh w-full overflow-y-auto px-3 py-2.5 sm:px-4 sm:py-4" style={{ background: PAGE_BG, fontFamily: '"Manrope", system-ui, sans-serif' }}>
+      <style>{BRAND_FX_CSS}</style>
+      <BrandBackground />
 
-      <div className="relative z-10 mx-auto max-w-4xl">
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-4xl flex-col sm:justify-center">
+        {/* Compact header */}
+        <div className="mb-2 flex shrink-0 items-center justify-between sm:mb-4">
+          <ZeloraLogo size={22} textSize={14} />
+          <p className="hidden text-[11px] font-semibold uppercase tracking-[0.18em] sm:block" style={{ color: 'rgba(139,92,246,0.85)' }}>
+            Tu espacio está activo
+          </p>
+        </div>
+
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.32 }}
-          className="rounded-[28px] p-5 sm:p-8"
-          style={{
-            background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(255,255,255,0.10)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.08)',
-          }}
+          transition={{ duration: 0.3 }}
+          className="flex min-h-0 flex-1 flex-col rounded-[22px] p-4 sm:flex-none sm:rounded-[28px] sm:p-7"
+          style={{ ...GLASS, boxShadow: '0 8px 32px rgba(0,0,0,0.40)', maxHeight: 'min(85vh, 700px)' }}
         >
-          {/* Header */}
-          <div className="mb-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: 'rgba(139,92,246,0.85)' }}>
-              Tu espacio está activo
-            </p>
-            <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl" style={{ letterSpacing: '-0.02em' }}>
+          {/* Title */}
+          <div className="mb-3 shrink-0 sm:mb-5">
+            <h1 className="text-lg font-bold text-white sm:text-2xl" style={{ letterSpacing: '-0.02em' }}>
               Entra rápido y empieza a ver valor
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.45)' }}>
-              Primero activamos tu cuenta. Después podrás ajustar cómo responde tu asistente con más detalle.
+            <p className="mt-1 hidden text-sm leading-relaxed sm:block" style={{ color: 'rgba(255,255,255,0.45)' }}>
+              Primero activamos tu cuenta. Después ajustas el detalle con más calma.
             </p>
           </div>
 
-          {/* Step indicators */}
-          <div className="mb-6 grid gap-2 sm:grid-cols-3">
-            {STEPS.map((item) => {
+          {/* Slim stepper */}
+          <div className="mb-3 flex shrink-0 items-center gap-1.5 sm:mb-6 sm:gap-2">
+            {STEPS.map((item, idx) => {
               const active = step === item.id;
               const completed = step > item.id || profile.completed_step > item.id || (item.id === 3 && profile.initial_onboarding_completed);
+              const reachable = canReach(item.id);
               return (
-                <button
-                  key={item.id}
-                  onClick={() => setStep(item.id)}
-                  className="rounded-2xl px-4 py-3 text-left transition"
-                  style={
-                    active
-                      ? { background: 'rgba(124,58,237,0.20)', border: '1px solid rgba(124,58,237,0.40)' }
-                      : { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }
-                  }
-                >
-                  <div
-                    className="mb-2 inline-flex h-8 w-8 items-center justify-center rounded-xl"
-                    style={
-                      completed || active
-                        ? { background: '#7c3aed', color: 'white' }
-                        : { background: 'rgba(255,255,255,0.10)', color: 'rgba(255,255,255,0.40)' }
-                    }
+                <div key={item.id} className="flex flex-1 items-center gap-1.5 sm:gap-2">
+                  <button
+                    type="button"
+                    onClick={() => reachable && setStep(item.id)}
+                    disabled={!reachable}
+                    className="flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-2.5 transition disabled:cursor-not-allowed disabled:opacity-40 sm:pr-3"
+                    style={active ? { background: 'rgba(124,58,237,0.20)', border: '1px solid rgba(124,58,237,0.45)' } : { border: '1px solid transparent' }}
                   >
-                    {completed ? <CheckCircle2 size={16} /> : <span className="text-sm font-bold">{item.id}</span>}
-                  </div>
-                  <p className="text-sm font-semibold text-white">{item.title}</p>
-                  <p className="mt-1 text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>{item.description}</p>
-                </button>
+                    <span
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+                      style={completed || active ? { background: VIOLET, color: 'white' } : { background: 'rgba(255,255,255,0.10)', color: 'rgba(255,255,255,0.40)' }}
+                    >
+                      {completed ? <CheckCircle2 size={12} /> : item.id}
+                    </span>
+                    <span
+                      className="hidden text-xs font-semibold sm:inline"
+                      style={{ color: active ? 'white' : 'rgba(255,255,255,0.55)' }}
+                    >
+                      {item.title}
+                    </span>
+                  </button>
+                  {idx < STEPS.length - 1 && (
+                    <span className="h-px flex-1" style={{ background: step > item.id || completed ? VIOLET : 'rgba(255,255,255,0.12)' }} />
+                  )}
+                </div>
               );
             })}
           </div>
 
-          {/* Progress bar */}
-          <div className="mb-8 h-2 rounded-full" style={{ background: 'rgba(255,255,255,0.10)' }}>
-            <div className="h-2 rounded-full transition-all" style={{ width: `${completionPct}%`, background: '#7c3aed' }} />
-          </div>
+          {/* Step content — scrolls internally as a fallback so short viewports
+              never clip content or force the user to zoom out. */}
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.24, ease: 'easeOut' }}
+                className="flex h-full flex-col"
+              >
+                {/* Step 1: Contexto */}
+                {step === 1 && (
+                  <div className="flex h-full flex-col justify-between gap-3">
+                    <div className="min-h-0 space-y-3">
+                      <label className="block space-y-1.5">
+                        <span className="block text-sm font-semibold text-white">¿Qué vendes?</span>
+                        <textarea
+                          value={profile.what_you_sell}
+                          onChange={(e) => updateProfile({ what_you_sell: e.target.value })}
+                          rows={2}
+                          placeholder={sellPlaceholder}
+                          className="w-full rounded-2xl px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-white/30"
+                          style={{ ...INPUT_DARK, resize: 'none' }}
+                        />
+                      </label>
 
-          {/* Step 1: Contexto */}
-          {step === 1 && (
-            <div className="space-y-5">
-              <label className="space-y-2">
-                <span className="block text-sm font-semibold text-white">¿Qué vendes?</span>
-                <textarea
-                  value={profile.what_you_sell}
-                  onChange={(e) => updateProfile({ what_you_sell: e.target.value })}
-                  rows={3}
-                  placeholder={sellPlaceholder}
-                  className="w-full rounded-2xl px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/30"
-                  style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', resize: 'none' }}
-                />
-              </label>
+                      <label className="block space-y-1.5">
+                        <span className="block text-sm font-semibold text-white">¿A quién le vendes?</span>
+                        <textarea
+                          value={profile.who_you_sell_to}
+                          onChange={(e) => updateProfile({ who_you_sell_to: e.target.value })}
+                          rows={2}
+                          placeholder={toPlaceholder}
+                          className="w-full rounded-2xl px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-white/30"
+                          style={{ ...INPUT_DARK, resize: 'none' }}
+                        />
+                      </label>
 
-              <label className="space-y-2">
-                <span className="block text-sm font-semibold text-white">¿A quién le vendes?</span>
-                <textarea
-                  value={profile.who_you_sell_to}
-                  onChange={(e) => updateProfile({ who_you_sell_to: e.target.value })}
-                  rows={3}
-                  placeholder={toPlaceholder}
-                  className="w-full rounded-2xl px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/30"
-                  style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', resize: 'none' }}
-                />
-              </label>
-
-              {!hasProducts ? (
-                <div className="space-y-3 rounded-2xl px-4 py-4" style={{ background: 'rgba(124,58,237,0.10)', border: '1px solid rgba(124,58,237,0.25)' }}>
-                  <div>
-                    <span className="block text-sm font-semibold text-white">Tu producto estrella</span>
-                    <p className="mt-1 text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>
-                      El que más vendes. Con esto tu agente podrá ofrecerlo de verdad en el chat de prueba del último paso.
-                    </p>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-                    <input
-                      value={starTitle}
-                      onChange={(e) => setStarTitle(e.target.value)}
-                      placeholder="Nombre — Ej: Leggings Push Up Negro"
-                      className="w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-white/30"
-                      style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
-                    />
-                    <input
-                      value={starPrice}
-                      onChange={(e) => setStarPrice(e.target.value)}
-                      placeholder="Precio — Ej: 89000"
-                      inputMode="numeric"
-                      className="w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-white/30"
-                      style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
-                    />
-                  </div>
-                  <input
-                    value={starDescription}
-                    onChange={(e) => setStarDescription(e.target.value)}
-                    placeholder="Una línea sobre el producto (opcional)"
-                    className="w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none placeholder:text-white/30"
-                    style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
-                  />
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 rounded-2xl px-4 py-3 text-sm" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.20)', color: 'rgba(255,255,255,0.65)' }}>
-                  <CheckCircle2 size={15} style={{ color: '#34d399' }} />
-                  Ya tienes productos en tu catálogo — tu agente los usará en el chat de prueba.
-                </div>
-              )}
-
-              <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
-                <p className="text-xs" style={{ color: 'rgba(255,255,255,0.40)' }}>
-                  Esto nos ayuda a empezar con el contexto correcto sin frenar tu entrada.
-                </p>
-                <button
-                  onClick={() => void handleNextFromStepOne()}
-                  disabled={saving}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
-                  style={{ background: '#7c3aed' }}
-                >
-                  Continuar
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Step 2: Tu asistente */}
-          {step === 2 && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-base font-bold text-white">Dale personalidad a tu asistente</h2>
-                <p className="mt-1 text-sm" style={{ color: 'rgba(255,255,255,0.45)' }}>
-                  Opcional — puedes ajustarlo después con más detalle.
-                </p>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-semibold text-white">Nombre del asistente</label>
-                <input
-                  value={agentName}
-                  onChange={(e) => setAgentName(e.target.value)}
-                  placeholder="Ej: Sara, Max, Asistente Zelora"
-                  className="w-full rounded-2xl px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/30"
-                  style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <span className="block text-sm font-semibold text-white">Tono de comunicación</span>
-                <div className="flex gap-2">
-                  {(['formal', 'balanced', 'casual'] as FormLevel[]).map((level) => {
-                    const labels: Record<FormLevel, string> = { formal: 'Formal', balanced: 'Balanceado', casual: 'Cercano' };
-                    const isActive = formality === level;
-                    return (
-                      <button
-                        key={level}
-                        type="button"
-                        onClick={() => setFormality(level)}
-                        className="flex-1 rounded-xl py-2.5 text-sm font-semibold transition"
-                        style={
-                          isActive
-                            ? { background: 'rgba(124,58,237,0.25)', border: '1px solid rgba(124,58,237,0.50)', color: 'white' }
-                            : { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.10)', color: 'rgba(255,255,255,0.60)' }
-                        }
-                      >
-                        {labels[level]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-sm font-semibold text-white">Mensaje de bienvenida</label>
-                <textarea
-                  value={greeting}
-                  onChange={(e) => setGreeting(e.target.value)}
-                  rows={3}
-                  placeholder="Ej: Hola, soy Sara. Estoy aquí para ayudarte a encontrar lo que necesitas."
-                  className="w-full rounded-2xl px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/30"
-                  style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', resize: 'none' }}
-                />
-              </div>
-
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <button
-                  onClick={() => setStep(1)}
-                  className="inline-flex items-center gap-2 text-sm font-semibold transition"
-                  style={{ color: 'rgba(255,255,255,0.55)' }}
-                >
-                  <ChevronLeft size={16} />
-                  Volver
-                </button>
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <button
-                    onClick={() => void handleSkipBrand()}
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition"
-                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)', color: 'rgba(255,255,255,0.65)' }}
-                  >
-                    <SkipForward size={16} />
-                    Omitir por ahora
-                  </button>
-                  <button
-                    onClick={() => void handleContinueFromBrand()}
-                    disabled={saving}
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
-                    style={{ background: '#7c3aed' }}
-                  >
-                    Continuar
-                    <ChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 3: Pruébalo */}
-          {step === 3 && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-bold text-white">Conoce a tu vendedor</h2>
-                <p className="mt-1 text-sm" style={{ color: 'rgba(255,255,255,0.55)' }}>
-                  Este es el agente que atenderá a tus clientes, configurado con lo que acabas de contarnos.
-                  Escríbele como si fueras un cliente y míralo vender.
-                </p>
-              </div>
-
-              <AgentTestChat agentName={agentName} onFirstReply={handleAgentTested} />
-
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: 'rgba(255,255,255,0.40)' }}>
-                  Qué sigue
-                </p>
-                <div className="mt-3 grid gap-3">
-                  {[
-                    { title: 'Carga conocimiento', description: 'Agrega información útil para responder mejor desde el primer día.', status: profile.activation_tasks.knowledge_status, actionLabel: 'Abrir conocimiento', href: '/knowledge-base' },
-                    { title: 'Activa un canal', description: 'Conecta App Chat o Web Widget para empezar a recibir conversaciones.', status: profile.activation_tasks.channels_status, actionLabel: 'Abrir canales', href: '/integrations' },
-                    { title: 'Prueba tu agente', description: 'Haz una prueba rápida para ver cómo se comporta dentro del producto.', status: profile.activation_tasks.agent_test_status, actionLabel: 'Abrir inbox', href: '/inbox' },
-                  ].map((item) => {
-                    const isCompleted = item.status === 'completed';
-                    const isInProgress = item.status === 'in_progress';
-                    const cardStyle = isCompleted
-                      ? { background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.20)' }
-                      : isInProgress
-                      ? { background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.20)' }
-                      : { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' };
-                    const pillStyle = isCompleted
-                      ? { background: 'rgba(16,185,129,0.15)', color: '#34d399', border: '1px solid rgba(16,185,129,0.25)' }
-                      : isInProgress
-                      ? { background: 'rgba(245,158,11,0.15)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.25)' }
-                      : { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.50)', border: '1px solid rgba(255,255,255,0.12)' };
-                    const statusLabel = isCompleted ? 'Completado' : isInProgress ? 'En progreso' : 'Pendiente';
-                    return (
-                      <div key={item.title} className="rounded-2xl px-4 py-4" style={cardStyle}>
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                          <div>
-                            <p className="text-sm font-semibold text-white">{item.title}</p>
-                            <p className="mt-1 text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>{item.description}</p>
+                      {!hasProducts ? (
+                        <div className="space-y-2.5 rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5" style={{ background: 'rgba(124,58,237,0.10)', border: '1px solid rgba(124,58,237,0.25)' }}>
+                          <span className="block text-sm font-semibold text-white">Tu producto estrella</span>
+                          <div className="grid gap-2.5 sm:grid-cols-[2fr_1fr]">
+                            <input
+                              value={starTitle}
+                              onChange={(e) => setStarTitle(e.target.value)}
+                              placeholder="Nombre — Ej: Leggings Push Up Negro"
+                              className="w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30"
+                              style={INPUT_DARK}
+                            />
+                            <div className="flex gap-1.5">
+                              <input
+                                value={starPrice}
+                                onChange={(e) => setStarPrice(e.target.value)}
+                                placeholder="Precio — Ej: 89000"
+                                inputMode="numeric"
+                                className="w-full min-w-0 rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30"
+                                style={INPUT_DARK}
+                              />
+                              <select
+                                value={starCurrency}
+                                onChange={(e) => setStarCurrency(e.target.value)}
+                                className="shrink-0 rounded-xl px-2 text-xs font-semibold text-white outline-none"
+                                style={INPUT_DARK}
+                              >
+                                {STAR_CURRENCIES.map((code) => (
+                                  <option key={code} value={code} style={{ color: 'black' }}>{code}</option>
+                                ))}
+                              </select>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <span className="rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide" style={pillStyle}>
-                              {statusLabel}
-                            </span>
-                            <Link
-                              to={item.href}
-                              className="rounded-xl px-3 py-2 text-xs font-semibold transition"
-                              style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.75)' }}
-                            >
-                              {item.actionLabel}
-                            </Link>
-                          </div>
+                          {starPrice.trim() && !!formatStarPrice(starPrice, starCurrency) && (
+                            <p className="text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                              Se mostrará como: {formatStarPrice(starPrice, starCurrency)}
+                            </p>
+                          )}
+                          <input
+                            value={starDescription}
+                            onChange={(e) => setStarDescription(e.target.value)}
+                            placeholder="Una línea sobre el producto (opcional)"
+                            className="hidden w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30 sm:block"
+                            style={INPUT_DARK}
+                          />
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                      ) : (
+                        <div className="flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.20)', color: 'rgba(255,255,255,0.65)' }}>
+                          <CheckCircle2 size={14} style={{ color: '#34d399' }} />
+                          Ya tienes productos en tu catálogo — tu agente los usará en el chat de prueba.
+                        </div>
+                      )}
+                    </div>
 
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <button
-                  onClick={() => setStep(2)}
-                  className="inline-flex items-center gap-2 text-sm font-semibold transition"
-                  style={{ color: 'rgba(255,255,255,0.55)' }}
-                >
-                  <ChevronLeft size={16} />
-                  Volver
-                </button>
-                <button
-                  onClick={() => void handleFinish()}
-                  disabled={saving}
-                  className="group inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold text-white shadow-card transition hover:opacity-90 disabled:opacity-60"
-                  style={{ background: '#7c3aed' }}
-                >
-                  <Sparkles size={16} className="transition group-hover:scale-110" />
-                  Ir a mi espacio
-                  <ArrowRight size={16} className="transition group-hover:translate-x-0.5" />
-                </button>
-              </div>
-            </div>
-          )}
+                    <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="hidden text-xs sm:block" style={{ color: 'rgba(255,255,255,0.40)' }}>
+                        Esto nos ayuda a empezar con el contexto correcto sin frenar tu entrada.
+                      </p>
+                      <button
+                        onClick={() => void handleNextFromStepOne()}
+                        disabled={saving}
+                        className="zl-btn inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100"
+                        style={{ background: GRADIENT, boxShadow: '0 8px 28px rgba(124,58,237,0.4)' }}
+                      >
+                        Continuar
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 2: Tu asistente */}
+                {step === 2 && (
+                  <div className="flex h-full flex-col justify-between gap-3">
+                    <div className="min-h-0 space-y-3">
+                      <div>
+                        <label className="mb-1.5 block text-sm font-semibold text-white">Nombre del asistente</label>
+                        <input
+                          value={agentName}
+                          onChange={(e) => setAgentName(e.target.value)}
+                          placeholder="Ej: Sara, Max, Asistente Zelora"
+                          className="w-full rounded-2xl px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-white/30"
+                          style={INPUT_DARK}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="block text-sm font-semibold text-white">Tono de comunicación</span>
+                        <div className="flex gap-2">
+                          {(['formal', 'balanced', 'casual'] as FormLevel[]).map((level) => {
+                            const labels: Record<FormLevel, string> = { formal: 'Formal', balanced: 'Balanceado', casual: 'Cercano' };
+                            const isActive = formality === level;
+                            return (
+                              <button
+                                key={level}
+                                type="button"
+                                onClick={() => setFormality(level)}
+                                className="flex-1 rounded-xl py-2 text-sm font-semibold transition"
+                                style={
+                                  isActive
+                                    ? { background: 'rgba(124,58,237,0.25)', border: '1px solid rgba(124,58,237,0.50)', color: 'white' }
+                                    : { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.10)', color: 'rgba(255,255,255,0.60)' }
+                                }
+                              >
+                                {labels[level]}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <AnimatePresence mode="wait">
+                          <motion.p
+                            key={formality}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.2, ease: 'easeOut' }}
+                            className="rounded-xl px-3.5 py-2.5 text-xs italic leading-relaxed"
+                            style={{ background: 'rgba(124,58,237,0.08)', border: '1px solid rgba(124,58,237,0.18)', color: 'rgba(255,255,255,0.65)' }}
+                          >
+                            "{aiToneExample || toneExample(formality, profile.what_you_sell || '', profile.who_you_sell_to || '')}"
+                          </motion.p>
+                        </AnimatePresence>
+                      </div>
+
+                      <div className="hidden sm:block">
+                        <label className="mb-1.5 block text-sm font-semibold text-white">Mensaje de bienvenida</label>
+                        <textarea
+                          value={greeting}
+                          onChange={(e) => setGreeting(e.target.value)}
+                          rows={2}
+                          placeholder="Ej: Hola, soy Sara. Estoy aquí para ayudarte a encontrar lo que necesitas."
+                          className="w-full rounded-2xl px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-white/30"
+                          style={{ ...INPUT_DARK, resize: 'none' }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <button
+                        onClick={() => setStep(1)}
+                        className="inline-flex items-center justify-center gap-2 text-sm font-semibold transition"
+                        style={{ color: 'rgba(255,255,255,0.55)' }}
+                      >
+                        <ChevronLeft size={16} />
+                        Volver
+                      </button>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => void handleSkipBrand()}
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition sm:flex-none"
+                          style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)', color: 'rgba(255,255,255,0.65)' }}
+                        >
+                          <SkipForward size={16} />
+                          Omitir
+                        </button>
+                        <button
+                          onClick={() => void handleContinueFromBrand()}
+                          disabled={saving}
+                          className="zl-btn inline-flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 sm:flex-none"
+                          style={{ background: GRADIENT, boxShadow: '0 8px 28px rgba(124,58,237,0.4)' }}
+                        >
+                          Continuar
+                          <ChevronRight size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 3: Pruébalo */}
+                {step === 3 && (
+                  <div className="flex h-full min-h-0 flex-col gap-2.5">
+                    <div className="shrink-0">
+                      <h2 className="text-base font-bold text-white">Conoce a tu vendedor</h2>
+                      <p className="mt-0.5 text-xs" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                        Escríbele como si fueras un cliente y míralo vender.
+                      </p>
+                    </div>
+
+                    <div className="min-h-0 flex-1 sm:h-[min(360px,42vh)] sm:flex-none">
+                      <AgentTestChat agentName={agentName} onFirstReply={handleAgentTested} />
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap gap-1.5">
+                      {nextStepsChips.map((item) => {
+                        const isCompleted = item.status === 'completed';
+                        const isInProgress = item.status === 'in_progress';
+                        const dotColor = isCompleted ? '#34d399' : isInProgress ? '#fbbf24' : 'rgba(255,255,255,0.30)';
+                        return (
+                          <Link
+                            key={item.title}
+                            to={item.href}
+                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition hover:opacity-80"
+                            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.10)', color: 'rgba(255,255,255,0.70)' }}
+                          >
+                            <span className="h-1.5 w-1.5 rounded-full" style={{ background: dotColor }} />
+                            {item.title}
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <button
+                        onClick={() => setStep(2)}
+                        className="inline-flex items-center justify-center gap-2 text-sm font-semibold transition"
+                        style={{ color: 'rgba(255,255,255,0.55)' }}
+                      >
+                        <ChevronLeft size={16} />
+                        Volver
+                      </button>
+                      <button
+                        onClick={() => void handleFinish()}
+                        disabled={saving}
+                        className="zl-btn group inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100"
+                        style={{ background: GRADIENT, boxShadow: '0 8px 28px rgba(124,58,237,0.4)' }}
+                      >
+                        <Sparkles size={16} className="transition group-hover:scale-110" />
+                        Ir a mi espacio
+                        <ArrowRight size={16} className="transition group-hover:translate-x-0.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </motion.div>
       </div>
     </div>

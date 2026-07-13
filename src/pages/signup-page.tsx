@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Building2, CheckCircle2, Eye, EyeOff, Loader2, Mail, MessageSquare, User } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, Eye, EyeOff, Loader2, Mail, User } from 'lucide-react';
 import { api } from '../services/api';
 import { useNotification } from '../contexts/NotificationContext';
+import { ZeloraLogo } from '../components/brand/zelora-logo';
+import { BrandBackground } from '../components/brand/brand-background';
+import { GRADIENT, VIOLET_LIGHT, GLASS, INPUT_DARK, PAGE_BG, BRAND_FX_CSS } from '../components/brand/brand-styles';
 
 const BRAND_NAME_PLACEHOLDERS = [
   'Ej: Valdiri Move',
@@ -38,6 +41,16 @@ function PasswordRequirement({ met, label }: { met: boolean; label: string }) {
   );
 }
 
+/** Focus/blur handlers that tint a pill input's border, matching the landing page's email field. */
+function focusRing(e: React.FocusEvent<HTMLInputElement>) {
+  e.currentTarget.parentElement!.style.borderColor = VIOLET_LIGHT;
+}
+function blurRing(defaultColor: string) {
+  return (e: React.FocusEvent<HTMLInputElement>) => {
+    e.currentTarget.parentElement!.style.borderColor = defaultColor;
+  };
+}
+
 export default function SignupPage() {
   const navigate = useNavigate();
   const { showError } = useNotification();
@@ -62,7 +75,7 @@ export default function SignupPage() {
 
   useEffect(() => {
     const trimmedEmail = email.trim();
-    if (!trimmedEmail) { setEmailExists(false); return; }
+    if (!/\S+@\S+\.\S+/.test(trimmedEmail)) { setEmailExists(false); return; }
     const timer = setTimeout(async () => {
       try {
         setCheckingEmail(true);
@@ -119,7 +132,7 @@ export default function SignupPage() {
     setError('');
     try {
       await api.signup({ name: name.trim(), company: company.trim(), email: email.trim(), password, plan: 'starter' });
-      navigate(`/email-verification-pending?email=${encodeURIComponent(email.trim())}`);
+      navigate(`/email-verification-pending?email=${encodeURIComponent(email.trim())}`, { replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'No se pudo crear la cuenta.';
       setError(message);
@@ -129,34 +142,22 @@ export default function SignupPage() {
     }
   }
 
-  const companyBg = company.trim().length > 1 && !companyAvailable && !checkingCompany ? 'rgba(239,68,68,0.10)' : 'rgba(255,255,255,0.07)';
-  const companyBorder = company.trim().length > 1 && !companyAvailable && !checkingCompany ? 'rgba(239,68,68,0.35)' : 'rgba(255,255,255,0.12)';
-  const emailBg = emailTouched && (!emailFormatValid || emailExists) ? 'rgba(239,68,68,0.10)' : 'rgba(255,255,255,0.07)';
-  const emailBorder = emailTouched && (!emailFormatValid || emailExists)
-    ? 'rgba(239,68,68,0.35)'
-    : emailTouched && emailFormatValid && !emailExists && !checkingEmail
-    ? 'rgba(16,185,129,0.40)'
-    : 'rgba(255,255,255,0.12)';
+  const companyDefaultBorder =
+    company.trim().length > 1 && !companyAvailable && !checkingCompany ? 'rgba(239,68,68,0.35)' : 'rgba(255,255,255,0.14)';
+  const emailDefaultBorder =
+    emailTouched && (!emailFormatValid || emailExists)
+      ? 'rgba(239,68,68,0.35)'
+      : emailTouched && emailFormatValid && !emailExists && !checkingEmail
+      ? 'rgba(16,185,129,0.40)'
+      : 'rgba(255,255,255,0.14)';
 
   return (
     <div
       className="flex min-h-screen flex-col items-center justify-center px-4 py-12"
-      style={{
-        background: '#17103a',
-        backgroundImage: 'radial-gradient(circle, rgba(139,92,246,0.10) 1px, transparent 1px)',
-        backgroundSize: '28px 28px',
-      }}
+      style={{ background: PAGE_BG, fontFamily: '"Manrope", system-ui, sans-serif' }}
     >
-      <div
-        aria-hidden
-        style={{
-          position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 0,
-          background: [
-            'radial-gradient(ellipse 60% 50% at 80% 10%, rgba(139,92,246,0.18) 0%, transparent 65%)',
-            'radial-gradient(ellipse 50% 45% at 15% 80%, rgba(109,40,217,0.14) 0%, transparent 60%)',
-          ].join(','),
-        }}
-      />
+      <style>{BRAND_FX_CSS}</style>
+      <BrandBackground />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -165,32 +166,17 @@ export default function SignupPage() {
         className="relative z-10 w-full max-w-[380px]"
       >
         {/* Logo */}
-        <div className="mb-8 flex flex-col items-center gap-3">
-          <div
-            className="flex h-12 w-12 items-center justify-center rounded-2xl shadow-float"
-            style={{ background: '#7c3aed' }}
-          >
-            <MessageSquare size={22} className="text-white" />
-          </div>
-          <span className="text-xl font-black tracking-tight text-white">Zelora</span>
+        <div className="mb-8 flex justify-center">
+          <ZeloraLogo size={48} textSize={20} stacked />
         </div>
 
         {/* Card */}
-        <div
-          className="rounded-3xl p-7"
-          style={{
-            background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(255,255,255,0.10)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.08)',
-          }}
-        >
+        <div className="rounded-[28px] p-7" style={{ ...GLASS, boxShadow: '0 8px 32px rgba(0,0,0,0.40)' }}>
           <div className="mb-6 text-center">
-            <h2 className="text-[22px] font-bold text-white" style={{ letterSpacing: '-0.02em' }}>
+            <h2 className="font-sans text-[22px] font-bold text-white" style={{ letterSpacing: '-0.02em' }}>
               {brandStepDone ? 'Crea tu acceso' : 'Elige el nombre de tu marca'}
             </h2>
-            <p className="mt-1 text-sm" style={{ color: 'rgba(255,255,255,0.45)' }}>
+            <p className="mt-1 text-sm text-white/45">
               {brandStepDone ? 'Un último paso y ya estás dentro.' : 'Comprobamos disponibilidad antes de registrarte.'}
             </p>
           </div>
@@ -199,36 +185,35 @@ export default function SignupPage() {
             {!brandStepDone ? (
               <>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                  <label className="mb-1.5 block text-xs font-semibold text-white/55">
                     Nombre de tu marca
                   </label>
                   <div
-                    className="flex items-center gap-2 rounded-2xl px-3 py-2.5"
-                    style={{ background: companyBg, border: `1px solid ${companyBorder}` }}
+                    className="flex items-center gap-2 rounded-full px-4 py-3"
+                    style={{ ...INPUT_DARK, borderColor: companyDefaultBorder }}
                   >
-                    <Building2 size={15} style={{ color: 'rgba(255,255,255,0.35)', flexShrink: 0 }} />
+                    <Building2 size={15} className="shrink-0 text-white/35" />
                     <input
                       value={company}
                       onChange={(e) => setCompany(e.target.value)}
                       placeholder={placeholder}
                       className="w-full bg-transparent text-[13px] text-white outline-none placeholder:text-white/30"
+                      onFocus={focusRing}
+                      onBlur={blurRing(companyDefaultBorder)}
                     />
                   </div>
                 </div>
 
-                <div
-                  className="rounded-2xl px-4 py-3.5"
-                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-                >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: 'rgba(255,255,255,0.40)' }}>
+                <div className="rounded-2xl px-4 py-3.5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">
                     Tu URL pública
                   </p>
                   <p className="mt-1.5 text-[13px] font-semibold text-white">
                     {companySlug ? `zelora.app/${companySlug}` : 'Escribe un nombre para generar tu URL'}
                   </p>
-                  <div className="mt-2 flex items-center gap-2">
+                  <div className="mt-2 flex min-h-[26px] items-center gap-2">
                     {checkingCompany ? (
-                      <span className="text-xs" style={{ color: 'rgba(255,255,255,0.40)' }}>Revisando...</span>
+                      <span className="text-xs text-white/40">Revisando...</span>
                     ) : null}
                     {!checkingCompany && company.trim().length > 1 && companyAvailable ? (
                       <span
@@ -253,8 +238,8 @@ export default function SignupPage() {
                   type="button"
                   onClick={handleContinueBrand}
                   disabled={!canContinueBrand}
-                  className="mt-1 flex w-full items-center justify-center rounded-full py-3 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-                  style={{ background: '#7c3aed' }}
+                  className="zl-btn mt-1 flex w-full items-center justify-center rounded-full py-3.5 text-[14px] font-bold text-white transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+                  style={{ background: GRADIENT, boxShadow: '0 8px 28px rgba(124,58,237,0.4)' }}
                 >
                   Continuar con esta marca
                 </button>
@@ -263,51 +248,51 @@ export default function SignupPage() {
               <>
                 <div
                   className="flex items-center justify-between rounded-2xl px-4 py-3"
-                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
+                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
                 >
                   <div className="min-w-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: 'rgba(255,255,255,0.40)' }}>Marca</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">Marca</p>
                     <p className="mt-0.5 truncate text-[13px] font-semibold text-white">{company}</p>
-                    <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.45)' }}>zelora.app/{companySlug}</p>
+                    <p className="text-[11px] text-white/45">zelora.app/{companySlug}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setBrandStepDone(false)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold transition"
-                    style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.70)' }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold text-white/70 transition hover:bg-white/[0.09] hover:text-white"
+                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }}
                   >
                     <ArrowLeft size={11} /> Cambiar
                   </button>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.55)' }}>Tu nombre</label>
-                  <div
-                    className="flex items-center gap-2 rounded-2xl px-3 py-2.5"
-                    style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
-                  >
-                    <User size={15} style={{ color: 'rgba(255,255,255,0.35)', flexShrink: 0 }} />
+                  <label className="mb-1.5 block text-xs font-semibold text-white/55">Tu nombre</label>
+                  <div className="flex items-center gap-2 rounded-full px-4 py-3" style={INPUT_DARK}>
+                    <User size={15} className="shrink-0 text-white/35" />
                     <input
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ej: Laura Gómez"
                       className="w-full bg-transparent text-[13px] text-white outline-none placeholder:text-white/30"
+                      onFocus={focusRing}
+                      onBlur={blurRing('rgba(255,255,255,0.14)')}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.55)' }}>Email</label>
+                  <label className="mb-1.5 block text-xs font-semibold text-white/55">Email</label>
                   <div
-                    className="flex items-center gap-2 rounded-2xl px-3 py-2.5"
-                    style={{ background: emailBg, border: `1px solid ${emailBorder}` }}
+                    className="flex items-center gap-2 rounded-full px-4 py-3"
+                    style={{ ...INPUT_DARK, borderColor: emailDefaultBorder }}
                   >
-                    <Mail size={15} style={{ color: 'rgba(255,255,255,0.35)', flexShrink: 0 }} />
+                    <Mail size={15} className="shrink-0 text-white/35" />
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      onBlur={() => setEmailTouched(true)}
+                      onBlur={(e) => { setEmailTouched(true); blurRing(emailDefaultBorder)(e); }}
+                      onFocus={focusRing}
                       placeholder="nombre@empresa.com"
                       className="w-full bg-transparent text-[13px] text-white outline-none placeholder:text-white/30"
                     />
@@ -315,22 +300,24 @@ export default function SignupPage() {
                       <CheckCircle2 size={15} className="shrink-0" style={{ color: '#34d399' }} />
                     ) : null}
                   </div>
-                  {checkingEmail ? <p className="mt-1 text-xs" style={{ color: 'rgba(255,255,255,0.40)' }}>Revisando...</p> : null}
-                  {emailTouched && !emailFormatValid ? <p className="mt-1 text-xs text-red-300">Ingresa un email válido.</p> : null}
-                  {emailTouched && emailFormatValid && emailExists ? <p className="mt-1 text-xs text-red-300">Este email ya tiene una cuenta.</p> : null}
+                  <div className="mt-1 min-h-[16px] text-xs">
+                    {checkingEmail ? (
+                      <p className="text-white/40">Revisando...</p>
+                    ) : emailTouched && !emailFormatValid ? (
+                      <p className="text-red-300">Ingresa un email válido.</p>
+                    ) : emailTouched && emailFormatValid && emailExists ? (
+                      <p className="text-red-300">Este email ya tiene una cuenta.</p>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'rgba(255,255,255,0.55)' }}>Contraseña</label>
-                  <div
-                    className="flex items-center gap-2 rounded-2xl px-3 py-2.5"
-                    style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)' }}
-                  >
+                  <label className="mb-1.5 block text-xs font-semibold text-white/55">Contraseña</label>
+                  <div className="flex items-center gap-2 rounded-full px-4 py-3" style={INPUT_DARK}>
                     <button
                       type="button"
                       onClick={() => setShowPass((v) => !v)}
-                      className="shrink-0 transition"
-                      style={{ color: 'rgba(255,255,255,0.35)' }}
+                      className="shrink-0 text-white/35 transition hover:text-white/60"
                     >
                       {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
@@ -338,7 +325,8 @@ export default function SignupPage() {
                       type={showPass ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      onBlur={() => setPasswordTouched(true)}
+                      onBlur={(e) => { setPasswordTouched(true); blurRing('rgba(255,255,255,0.14)')(e); }}
+                      onFocus={focusRing}
                       placeholder="Mínimo 8 caracteres"
                       className="w-full bg-transparent text-[13px] text-white outline-none placeholder:text-white/30"
                     />
@@ -367,8 +355,8 @@ export default function SignupPage() {
               <button
                 type="submit"
                 disabled={!canSubmit || loading}
-                className="mt-1 flex w-full items-center justify-center gap-2 rounded-full py-3 text-[13px] font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
-                style={{ background: '#7c3aed' }}
+                className="zl-btn mt-1 flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-[14px] font-bold text-white transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+                style={{ background: GRADIENT, boxShadow: '0 8px 28px rgba(124,58,237,0.4)' }}
               >
                 {loading ? <Loader2 size={15} className="animate-spin" /> : null}
                 Crear cuenta y entrar
@@ -376,7 +364,7 @@ export default function SignupPage() {
             ) : null}
           </form>
 
-          <p className="mt-5 text-center text-sm" style={{ color: 'rgba(255,255,255,0.40)' }}>
+          <p className="mt-5 text-center text-sm text-white/40">
             ¿Ya tienes cuenta?{' '}
             <Link to="/login" className="font-semibold text-white hover:opacity-80">
               Inicia sesión

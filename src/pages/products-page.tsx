@@ -528,6 +528,23 @@ function OfferEditor({
     setDraft((prev) => ({ ...prev, variants: prev.variants.filter((_, i) => i !== idx) }));
   }
 
+  // Shared fields (price, cost, stock, delivery mode...) inherited from the
+  // most recent variant so adding a new size/talla doesn't start every field
+  // at zero — `reserved` is deliberately excluded since it's live inventory
+  // state for an existing SKU, not a template default.
+  function templateFromLastVariant(): Partial<ProductVariant> {
+    const last = draft.variants[draft.variants.length - 1];
+    if (!last) return {};
+    return {
+      price: last.price,
+      cost: last.cost,
+      stock: last.stock,
+      capacity: last.capacity,
+      durationMinutes: last.durationMinutes,
+      deliveryMode: last.deliveryMode,
+    };
+  }
+
   function copyVariant(idx: number) {
     const original = draft.variants[idx];
     if (!original) return;
@@ -546,6 +563,7 @@ function OfferEditor({
     const slug = (draft.title || 'PRD').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
     const v: ProductVariant = {
       ...newVariant(),
+      ...templateFromLastVariant(),
       name: size,
       sku: `${slug}-${size.replace(/\s+/g, '')}-${Date.now().toString().slice(-3)}`,
     };
@@ -833,7 +851,7 @@ function OfferEditor({
                   <p className="mt-0.5 text-[11px] text-ink-400">Cada variante tiene su propio SKU, precio y stock.</p>
                 </div>
                 <button
-                  onClick={() => setDraft((prev) => ({ ...prev, variants: [...prev.variants, newVariant()] }))}
+                  onClick={() => setDraft((prev) => ({ ...prev, variants: [...prev.variants, { ...newVariant(), ...templateFromLastVariant() }] }))}
                   className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-[11px] font-semibold text-brand-700 transition hover:bg-brand-100"
                 >
                   + Agregar

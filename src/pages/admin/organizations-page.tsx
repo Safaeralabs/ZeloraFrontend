@@ -14,6 +14,7 @@ import {
   Download,
   ToggleLeft,
   ToggleRight,
+  Lock,
 } from 'lucide-react';
 import { useNotification } from '../../contexts/NotificationContext';
 import { api } from '../../services/api';
@@ -65,6 +66,19 @@ interface NotificationSetting {
 }
 
 type PaymentDetailTab = 'nequi' | 'transferencia bancaria' | 'efectivo';
+
+// Mirrors PAYMENT_METHOD_REQUIRED_FIELDS in backendv2/apps/accounts/views.py —
+// a method can't be switched on until these fields are filled in, since the
+// Sales Agent offers it to customers as soon as it's active.
+const PAYMENT_METHOD_REQUIRED_FIELDS: Record<PaymentDetailTab, string[]> = {
+  nequi: ['nequi_number', 'nequi_holder'],
+  'transferencia bancaria': ['bank_name', 'account_number', 'account_holder'],
+  efectivo: ['cash_instructions'],
+};
+
+function isPaymentMethodConfigured(method: PaymentDetailTab, settings: Record<string, unknown>): boolean {
+  return PAYMENT_METHOD_REQUIRED_FIELDS[method].every((field) => String(settings[field] ?? '').trim().length > 0);
+}
 
 const PLAN_BADGE: Record<string, string> = {
   enterprise: 'bg-purple-100 text-purple-700 border border-purple-200',
@@ -322,6 +336,68 @@ export function OrganizationsPage() {
         ...patch,
       },
     }) : currentProfile);
+  }
+
+  const PAYMENT_ENABLED_FLAG: Record<PaymentDetailTab, string> = {
+    nequi: 'nequi_enabled',
+    'transferencia bancaria': 'bank_transfer_enabled',
+    efectivo: 'cash_enabled',
+  };
+
+  const shippingAvgDays = onboardingProfile?.sales_agent?.shipping_avg_days || '';
+  const shipsSameDay = onboardingProfile?.sales_agent?.ships_same_day || false;
+
+  function updateShipping(patch: Partial<{ shipping_avg_days: string; ships_same_day: boolean }>) {
+    setOnboardingProfile((current) => current ? ({
+      ...current,
+      sales_agent: { ...(current.sales_agent || {}), ...patch },
+    }) : current);
+  }
+
+  async function saveShipping() {
+    setSavingOrganization(true);
+    try {
+      const saved = await api.updateOnboardingProfile({
+        sales_agent: { shipping_avg_days: shippingAvgDays, ships_same_day: shipsSameDay },
+      });
+      setOnboardingProfile(saved);
+      showSuccess('Organizacion', 'Configuracion de envios guardada.');
+    } catch (err) {
+      showError('Organizacion', err instanceof Error ? err.message : 'No se pudo guardar la configuracion de envios.');
+    } finally {
+      setSavingOrganization(false);
+    }
+  }
+
+  function handleTogglePaymentMethod(method: PaymentDetailTab) {
+    const nextValue = !paymentMethods.includes(method);
+    if (nextValue && !isPaymentMethodConfigured(method, paymentSettings)) {
+      setPaymentDetailTab(method);
+      showInfo('Organizacion', `Completa los datos de ${method} para poder activarlo.`);
+      return;
+    }
+    togglePaymentMethod(method, nextValue);
+    updatePaymentSettings({ [PAYMENT_ENABLED_FLAG[method]]: nextValue });
+  }
+
+  // Payment toggles/fields only update local state (see togglePaymentMethod /
+  // updatePaymentSettings above) — this is what actually persists them. Without
+  // it, a refresh silently reverts to whatever was last saved, which reads as
+  // "it re-activated itself" even though nothing server-side changed.
+  async function savePaymentMethods() {
+    setSavingOrganization(true);
+    try {
+      const saved = await api.updateOnboardingProfile({
+        payment_methods: paymentMethods,
+        payment_settings: paymentSettings,
+      });
+      setOnboardingProfile(saved);
+      showSuccess('Organizacion', 'Metodos de pago guardados.');
+    } catch (err) {
+      showError('Organizacion', err instanceof Error ? err.message : 'No se pudieron guardar los metodos de pago.');
+    } finally {
+      setSavingOrganization(false);
+    }
   }
 
   async function persistOrganization(patch?: OnboardingProfilePayload) {
@@ -642,11 +718,7 @@ export function OrganizationsPage() {
                 <div className="mt-4 grid gap-3 md:grid-cols-3">
                   <button
                     type="button"
-                    onClick={() => {
-                      const nextValue = !paymentMethods.includes('nequi');
-                      togglePaymentMethod('nequi', nextValue);
-                      updatePaymentSettings({ nequi_enabled: nextValue });
-                    }}
+                    onClick={() => handleTogglePaymentMethod('nequi')}
                     className={`rounded-2xl border p-4 text-left transition ${
                       paymentMethods.includes('nequi')
                         ? 'border-brand-300 bg-brand-50/70'
@@ -657,6 +729,11 @@ export function OrganizationsPage() {
                       <div>
                         <p className="text-sm font-semibold text-ink-900">Nequi</p>
                         <p className="mt-1 text-xs text-ink-500">Pago inmediato por numero celular o QR.</p>
+                        {!paymentMethods.includes('nequi') && !isPaymentMethodConfigured('nequi', paymentSettings) && (
+                          <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-600">
+                            <Lock size={11} /> Completa los datos para activarlo
+                          </p>
+                        )}
                       </div>
                       {paymentMethods.includes('nequi') ? (
                         <ToggleRight size={24} className="text-brand-500" />
@@ -668,11 +745,7 @@ export function OrganizationsPage() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      const nextValue = !paymentMethods.includes('transferencia bancaria');
-                      togglePaymentMethod('transferencia bancaria', nextValue);
-                      updatePaymentSettings({ bank_transfer_enabled: nextValue });
-                    }}
+                    onClick={() => handleTogglePaymentMethod('transferencia bancaria')}
                     className={`rounded-2xl border p-4 text-left transition ${
                       paymentMethods.includes('transferencia bancaria')
                         ? 'border-brand-300 bg-brand-50/70'
@@ -683,6 +756,11 @@ export function OrganizationsPage() {
                       <div>
                         <p className="text-sm font-semibold text-ink-900">Transferencia bancaria</p>
                         <p className="mt-1 text-xs text-ink-500">Disponible para que el asesor la ofrezca en el chat y en el cierre.</p>
+                        {!paymentMethods.includes('transferencia bancaria') && !isPaymentMethodConfigured('transferencia bancaria', paymentSettings) && (
+                          <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-600">
+                            <Lock size={11} /> Completa los datos para activarlo
+                          </p>
+                        )}
                       </div>
                       {paymentMethods.includes('transferencia bancaria') ? (
                         <ToggleRight size={24} className="text-brand-500" />
@@ -694,11 +772,7 @@ export function OrganizationsPage() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      const nextValue = !paymentMethods.includes('efectivo');
-                      togglePaymentMethod('efectivo', nextValue);
-                      updatePaymentSettings({ cash_enabled: nextValue });
-                    }}
+                    onClick={() => handleTogglePaymentMethod('efectivo')}
                     className={`rounded-2xl border p-4 text-left transition ${
                       paymentMethods.includes('efectivo')
                         ? 'border-brand-300 bg-brand-50/70'
@@ -709,6 +783,11 @@ export function OrganizationsPage() {
                       <div>
                         <p className="text-sm font-semibold text-ink-900">Efectivo</p>
                         <p className="mt-1 text-xs text-ink-500">Disponible como alternativa cuando el negocio permita pago presencial o contraentrega.</p>
+                        {!paymentMethods.includes('efectivo') && !isPaymentMethodConfigured('efectivo', paymentSettings) && (
+                          <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-600">
+                            <Lock size={11} /> Completa los datos para activarlo
+                          </p>
+                        )}
                       </div>
                       {paymentMethods.includes('efectivo') ? (
                         <ToggleRight size={24} className="text-brand-500" />
@@ -878,6 +957,13 @@ export function OrganizationsPage() {
                     </div>
                   )}
                 </div>
+                <button
+                  onClick={() => void savePaymentMethods()}
+                  disabled={savingOrganization}
+                  className="mt-4 w-full rounded-full bg-brand-500 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60 transition"
+                >
+                  {savingOrganization ? 'Guardando...' : 'Guardar metodos de pago'}
+                </button>
               </div>
               </div>
             </div>
@@ -964,6 +1050,41 @@ export function OrganizationsPage() {
           </div>
 
           <div className="space-y-4">
+            <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-5 shadow-card">
+              <h2 className="mb-1 text-sm font-bold text-ink-900">Envios</h2>
+              <p className="mb-4 text-xs text-ink-400">
+                Para que el agente responda con precision cuando pregunten si envian o si llega el mismo dia.
+              </p>
+              <div className="flex items-center justify-between rounded-xl border border-[rgba(17,17,16,0.09)] bg-[rgba(17,17,16,0.025)] px-4 py-3">
+                <div>
+                  <p className="text-sm font-medium text-ink-700">Despachamos el mismo dia</p>
+                  <p className="text-xs text-ink-400">Si el pedido se hace antes del corte habitual de tu operacion.</p>
+                </div>
+                <button onClick={() => updateShipping({ ships_same_day: !shipsSameDay })} className="text-brand-600">
+                  {shipsSameDay ? <ToggleRight size={24} /> : <ToggleLeft size={24} className="text-ink-300" />}
+                </button>
+              </div>
+              <label className="mt-3 block">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Tiempo estimado de entrega</span>
+                <input
+                  value={shippingAvgDays}
+                  onChange={(e) => updateShipping({ shipping_avg_days: e.target.value })}
+                  placeholder="Ej: 2-3 dias habiles"
+                  className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.09)] px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                />
+                <span className="mt-1 block text-[11px] text-ink-400">
+                  Cuando llega a la direccion del cliente — distinto de cuando se despacha.
+                </span>
+              </label>
+              <button
+                onClick={() => void saveShipping()}
+                disabled={savingOrganization}
+                className="mt-4 w-full rounded-full bg-brand-500 py-2 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60 transition"
+              >
+                {savingOrganization ? 'Guardando...' : 'Guardar envios'}
+              </button>
+            </div>
+
             <div className="rounded-2xl border border-[rgba(17,17,16,0.09)] bg-[rgba(17,17,16,0.025)] p-5 text-sm text-ink-600">
               <p className="font-semibold text-ink-800">Apariencia del widget</p>
               <p className="mt-1">No la repito aqui para evitar duplicados. El color, launcher, saludo y look del chat se ajustan desde <span className="font-semibold text-ink-800">Canales</span>, porque dependen del canal concreto.</p>

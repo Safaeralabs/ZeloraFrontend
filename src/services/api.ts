@@ -14,6 +14,26 @@ export class ApiError extends Error {
   }
 }
 
+// DRF returns `detail` as a plain string for most errors, but as an object of
+// field -> message(s) for serializer validation errors — normalize both to text
+// so callers always get a displayable message instead of "[object Object]".
+function extractErrorMessage(data: { detail?: unknown }, status: number): string {
+  const { detail } = data;
+  if (typeof detail === 'string' && detail) {
+    return detail;
+  }
+  if (detail && typeof detail === 'object') {
+    const parts = Object.values(detail as Record<string, unknown>)
+      .flat()
+      .map((item) => String(item))
+      .filter(Boolean);
+    if (parts.length) {
+      return parts.join(' ');
+    }
+  }
+  return `Error ${status}`;
+}
+
 async function fetchApi<T>(path: string, options?: RequestInit): Promise<T> {
   const token = getToken();
   const isFormData = typeof FormData !== 'undefined' && options?.body instanceof FormData;
@@ -29,8 +49,8 @@ async function fetchApi<T>(path: string, options?: RequestInit): Promise<T> {
       localStorage.removeItem('comfa_agent');
       window.location.href = '/login';
     }
-    const data = await res.json().catch(() => ({})) as { detail?: string };
-    throw new ApiError(res.status, data.detail ?? `Error ${res.status}`);
+    const data = await res.json().catch(() => ({})) as { detail?: unknown };
+    throw new ApiError(res.status, extractErrorMessage(data, res.status));
   }
   if (res.status === 204 || res.status === 205) {
     return undefined as T;
@@ -1461,6 +1481,10 @@ export interface OnboardingProfileApiItem {
     handoff_mode?: 'temprano' | 'balanceado' | 'estricto';
     max_response_length?: 'brief' | 'standard' | 'detailed';
     competitor_response?: string;
+    shipping_policy?: string;
+    shipping_coverage?: string;
+    shipping_avg_days?: string;
+    ships_same_day?: boolean;
     playbook?: SalesPlaybookConfig;
     buyer_model?: BuyerModelConfig;
     commerce_rules?: CommerceRulesConfig & { payment_methods?: string[]; shipping_policy?: string };
@@ -1677,6 +1701,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email }),
     }),
+  requestPasswordReset: (email: string) =>
+    fetchApi<{ message: string }>('/api/auth/password-reset/request/', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+  confirmPasswordReset: (token: string, newPassword: string) =>
+    fetchApi<{ message: string }>('/api/auth/password-reset/confirm/', {
+      method: 'POST',
+      body: JSON.stringify({ token, new_password: newPassword }),
+    }),
   getMyAgentProfile: () => fetchApi<MyAgentProfileApiItem>('/api/auth/agents/me/'),
   updateMyAgentProfile: (data: { nombre?: string; apellido?: string; telefono?: string }) =>
     fetchApi<MyAgentProfileApiItem>('/api/auth/agents/me/', {
@@ -1759,6 +1793,11 @@ export const api = {
     fetchApi<AISummaryResponse>('/api/ai/summarize/', {
       method: 'POST',
       body: JSON.stringify({ conversation_id: conversationId }),
+    }),
+  getTonePreview: (data: { formality: 'formal' | 'balanced' | 'casual'; what_you_sell?: string; who_you_sell_to?: string }) =>
+    fetchApi<{ example: string; source: 'ai' | 'fallback' }>('/api/ai/tone-preview/', {
+      method: 'POST',
+      body: JSON.stringify(data),
     }),
 
   // Metrics

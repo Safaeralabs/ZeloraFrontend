@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, MessageSquare, Loader2, CheckCircle2 } from 'lucide-react';
+import { Mail, Loader2, CheckCircle2 } from 'lucide-react';
 import { api, ApiError } from '../services/api';
+import { ZeloraLogo } from '../components/brand/zelora-logo';
+import { BrandBackground } from '../components/brand/brand-background';
+import { VIOLET_LIGHT, GLASS, PAGE_BG, BRAND_FX_CSS } from '../components/brand/brand-styles';
 
 const RESEND_COOLDOWN = 60;
 
@@ -44,57 +47,63 @@ export function EmailVerificationPendingPage() {
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center px-4 py-12"
-      style={{ background: '#17103a', backgroundImage: 'radial-gradient(circle, rgba(124,58,237,0.18) 1px, transparent 1px)', backgroundSize: '28px 28px' }}
+      className="flex min-h-screen flex-col items-center justify-center px-4 py-12"
+      style={{ background: PAGE_BG, fontFamily: '"Manrope", system-ui, sans-serif' }}
     >
+      <style>{BRAND_FX_CSS}</style>
+      <BrandBackground />
+
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="w-full max-w-sm"
+        className="relative z-10 w-full max-w-sm"
       >
         {/* Logo */}
-        <div className="mb-8 flex flex-col items-center gap-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-500 text-white shadow-card">
-            <MessageSquare size={22} />
-          </div>
-          <span className="text-xl font-black tracking-tight text-white">Zelora</span>
+        <div className="mb-8 flex justify-center">
+          <ZeloraLogo size={48} textSize={20} stacked />
         </div>
 
-        <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white px-7 py-8 shadow-float">
+        <div className="rounded-[28px] px-7 py-8" style={{ ...GLASS, boxShadow: '0 8px 32px rgba(0,0,0,0.40)' }}>
           {/* Icon */}
           <div className="mb-5 flex justify-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50">
-              <Mail size={26} className="text-brand-500" />
+            <div
+              className="flex h-14 w-14 items-center justify-center rounded-2xl"
+              style={{ background: 'rgba(124,58,237,0.16)', border: '1px solid rgba(167,139,250,0.25)' }}
+            >
+              <Mail size={26} style={{ color: VIOLET_LIGHT }} />
             </div>
           </div>
 
           <div className="mb-6 text-center">
-            <h1 className="text-xl font-bold text-ink-900">Revisa tu correo</h1>
-            <p className="mt-2 text-sm text-ink-500 leading-relaxed">
+            <h1 className="font-sans text-xl font-bold text-white">Revisa tu correo</h1>
+            <p className="mt-2 text-sm leading-relaxed text-white/50">
               Enviamos un enlace de verificación a
               {email ? (
-                <span className="block mt-1 font-semibold text-ink-700">{email}</span>
+                <span className="mt-1 block font-semibold text-white/80">{email}</span>
               ) : ' tu correo electrónico.'}
             </p>
           </div>
 
           <div className="space-y-3">
             {resent && (
-              <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-                <CheckCircle2 size={15} className="shrink-0 text-emerald-600" />
-                <p className="text-sm text-emerald-700">Correo reenviado correctamente.</p>
+              <div className="flex items-center gap-2 rounded-2xl px-4 py-3" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)' }}>
+                <CheckCircle2 size={15} className="shrink-0 text-emerald-400" />
+                <p className="text-sm text-emerald-300">Correo reenviado correctamente.</p>
               </div>
             )}
 
             {error && (
-              <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>
+              <p className="rounded-2xl px-4 py-3 text-sm text-red-300" style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.25)' }}>
+                {error}
+              </p>
             )}
 
             <button
               onClick={handleResend}
               disabled={countdown > 0 || resending}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[rgba(17,17,16,0.12)] bg-white py-3 text-[13px] font-semibold text-ink-700 transition hover:bg-[rgba(17,17,16,0.04)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full py-3 text-[13px] font-semibold text-white/80 transition hover:bg-white/[0.09] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+              style={GLASS}
             >
               {resending && <Loader2 size={14} className="animate-spin" />}
               {countdown > 0
@@ -105,10 +114,10 @@ export function EmailVerificationPendingPage() {
             </button>
           </div>
 
-          <div className="mt-5 space-y-1 text-center text-xs text-ink-400">
+          <div className="mt-5 space-y-1 text-center text-xs text-white/40">
             <p>¿No ves el correo? Revisa tu carpeta de spam.</p>
             <p>
-              <Link to="/login" className="font-semibold text-ink-600 hover:text-ink-800">
+              <Link to="/login" className="font-semibold text-white/70 hover:text-white">
                 Volver al inicio de sesión
               </Link>
             </p>

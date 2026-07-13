@@ -298,6 +298,16 @@ export default function DashboardPage() {
         tone: 'danger',
       });
     }
+    if (!(onboarding?.payment_methods || []).length) {
+      attentionItems.push({
+        id: 'no-payment-method',
+        title: 'Todavia no tienes un metodo de pago configurado',
+        description: 'El Sales Agent no podra cerrar ventas hasta que actives al menos uno con sus datos completos.',
+        href: '/admin/organizations',
+        cta: 'Configurar pago',
+        tone: 'warning',
+      });
+    }
     if (outOfStockProducts > 0) {
       attentionItems.push({
         id: 'out-of-stock',

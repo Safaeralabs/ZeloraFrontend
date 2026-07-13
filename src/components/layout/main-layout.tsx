@@ -19,10 +19,12 @@ import {
   ChevronRight,
   Menu,
   X,
+  CreditCard,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWebSocket } from '../../hooks/useWebSocket';
 import { NotificationBell } from '../ui/NotificationBell';
+import { ZeloraLogo } from '../brand/zelora-logo';
 
 const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
   LayoutDashboard, MessageSquare, BookOpen, Plug, Package,
@@ -118,9 +120,11 @@ export default function MainLayout() {
   const currentPath = location.pathname;
 
   // ── Channel visibility: hide channel-specific entries while inactive and
-  // prompt once per session when the org has no active channel at all. ──────
+  // prompt once per login when the org has no active channel at all. Payment
+  // gets the same once-per-login popup treatment, shown only after the
+  // channel prompt has been resolved so we never stack two modals. ─────────
   const [activeChannels, setActiveChannels] = useState<Record<'app', boolean>>({ app: false });
-  const [showChannelPrompt, setShowChannelPrompt] = useState(false);
+  const [activePrompt, setActivePrompt] = useState<'channel' | 'payment' | null>(null);
   const [channelsRefreshKey, setChannelsRefreshKey] = useState(0);
   const prevPathRef = useRef(currentPath);
 
@@ -130,27 +134,35 @@ export default function MainLayout() {
       api.getAppChatConnection(),
       api.getWebWidgetConnection(),
       api.getWhatsAppConnection(),
-    ]).then(([appResult, webResult, waResult]) => {
+      api.getOnboardingProfile(),
+    ]).then(([appResult, webResult, waResult, profileResult]) => {
       if (cancelled) return;
       const appActive = appResult.status === 'fulfilled' ? (appResult.value.is_active ?? false) : false;
       const webActive = webResult.status === 'fulfilled' ? (webResult.value.is_active ?? false) : false;
       const waActive = waResult.status === 'fulfilled' ? (waResult.value.is_active ?? false) : false;
       setActiveChannels({ app: appActive });
-      const anyActive = appActive || webActive || waActive;
-      if (anyActive) {
-        setShowChannelPrompt(false);
-      } else if (!sessionStorage.getItem('zelora_channel_prompt_shown')) {
+      const anyChannelActive = appActive || webActive || waActive;
+      const hasPaymentMethod = profileResult.status === 'fulfilled'
+        ? (profileResult.value.payment_methods || []).length > 0
+        : true; // unknown → don't nag on a failed fetch
+
+      if (!anyChannelActive && !sessionStorage.getItem('zelora_channel_prompt_shown')) {
         sessionStorage.setItem('zelora_channel_prompt_shown', '1');
-        setShowChannelPrompt(true);
+        setActivePrompt('channel');
+      } else if (!hasPaymentMethod && !sessionStorage.getItem('zelora_payment_prompt_shown')) {
+        sessionStorage.setItem('zelora_payment_prompt_shown', '1');
+        setActivePrompt('payment');
       }
     });
     return () => { cancelled = true; };
   }, [channelsRefreshKey]);
 
-  // Re-check when leaving the integrations page — the user may have just
-  // activated a channel there.
+  // Re-check when leaving the integrations or organizations page — the user
+  // may have just activated a channel or configured a payment method.
   useEffect(() => {
-    if (prevPathRef.current.startsWith('/integrations') && !currentPath.startsWith('/integrations')) {
+    const leftIntegrations = prevPathRef.current.startsWith('/integrations') && !currentPath.startsWith('/integrations');
+    const leftOrganizations = prevPathRef.current.startsWith('/admin/organizations') && !currentPath.startsWith('/admin/organizations');
+    if (leftIntegrations || leftOrganizations) {
       setChannelsRefreshKey((k) => k + 1);
     }
     prevPathRef.current = currentPath;
@@ -182,17 +194,7 @@ export default function MainLayout() {
         className="flex items-center justify-between px-4 pb-4 pt-5"
         style={{ borderBottom: '1px solid rgba(124,58,237,0.14)' }}
       >
-        <div className="flex items-center gap-2.5">
-          <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-card"
-            style={{ background: '#7c3aed' }}
-          >
-            <MessageSquare size={14} className="text-white" />
-          </div>
-          <span className="text-[15px] font-bold text-white" style={{ letterSpacing: '-0.01em' }}>
-            Zelora
-          </span>
-        </div>
+        <ZeloraLogo size={28} textSize={15} />
         <button
           className="rounded-xl p-1.5 transition-colors lg:hidden"
           style={{ color: 'rgba(255,255,255,0.40)' }}
@@ -411,13 +413,13 @@ export default function MainLayout() {
         </nav>
       </div>
 
-      {/* No-active-channel prompt (once per session) */}
-      {showChannelPrompt && !currentPath.startsWith('/integrations') && (
+      {/* No-active-channel prompt (once per login) */}
+      {activePrompt === 'channel' && !currentPath.startsWith('/integrations') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
           <div
             className="absolute inset-0"
             style={{ background: 'rgba(17,8,40,0.55)', backdropFilter: 'blur(4px)' }}
-            onClick={() => setShowChannelPrompt(false)}
+            onClick={() => setActivePrompt(null)}
           />
           <div
             className="relative w-full max-w-sm rounded-3xl bg-white px-6 py-7 text-center shadow-float"
@@ -436,7 +438,7 @@ export default function MainLayout() {
             </p>
             <div className="mt-5 flex flex-col gap-2">
               <button
-                onClick={() => { setShowChannelPrompt(false); navigate('/integrations'); }}
+                onClick={() => { setActivePrompt(null); navigate('/integrations'); }}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
                 style={{ background: '#7c3aed' }}
               >
@@ -444,7 +446,50 @@ export default function MainLayout() {
                 <ChevronRight size={15} />
               </button>
               <button
-                onClick={() => setShowChannelPrompt(false)}
+                onClick={() => setActivePrompt(null)}
+                className="rounded-2xl px-5 py-2.5 text-sm font-semibold text-ink-400 transition hover:text-ink-600"
+              >
+                Después
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* No-payment-method prompt (once per login, after the channel prompt) */}
+      {activePrompt === 'payment' && !currentPath.startsWith('/admin/organizations') && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div
+            className="absolute inset-0"
+            style={{ background: 'rgba(17,8,40,0.55)', backdropFilter: 'blur(4px)' }}
+            onClick={() => setActivePrompt(null)}
+          />
+          <div
+            className="relative w-full max-w-sm rounded-3xl bg-white px-6 py-7 text-center shadow-float"
+            style={{ border: '1px solid rgba(17,17,16,0.08)' }}
+          >
+            <div
+              className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl text-white"
+              style={{ background: '#7c3aed' }}
+            >
+              <CreditCard size={20} />
+            </div>
+            <h2 className="text-lg font-bold text-ink-900">Configura un metodo de pago</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-500">
+              Tu agente aun no puede cerrar ventas — activa Nequi, transferencia o efectivo
+              con los datos reales para que pueda cobrarle a tus clientes.
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                onClick={() => { setActivePrompt(null); navigate('/admin/organizations'); }}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+                style={{ background: '#7c3aed' }}
+              >
+                Configurar pago
+                <ChevronRight size={15} />
+              </button>
+              <button
+                onClick={() => setActivePrompt(null)}
                 className="rounded-2xl px-5 py-2.5 text-sm font-semibold text-ink-400 transition hover:text-ink-600"
               >
                 Después
