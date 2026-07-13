@@ -1,7 +1,7 @@
 import type { CSSProperties, RefObject } from 'react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Camera, ShoppingBag } from 'lucide-react';
-import type { AppChatPublicConfig, MessageItem, PublicProductApiItem } from '../../services/api';
+import type { AppChatPublicConfig, ChatCheckoutCompactPayload, ChatProductCard, MessageItem, PublicProductApiItem } from '../../services/api';
 import { AppChatCatalogPanel } from './appchat-catalog-grid';
 import { AppChatChatInput } from './appchat-chat-input';
 import { AppChatMessageList } from './appchat-message-list';
@@ -40,6 +40,14 @@ type AppChatShellProps = {
   onCloseCatalog: () => void;
   onCatalogQueryChange: (value: string) => void;
   onAskAbout: (product: PublicProductApiItem) => void;
+  onAddToCart?: (product: PublicProductApiItem) => void;
+  onSelectProduct?: (card: ChatProductCard) => void;
+  onSubmitShippingForm?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+  onSubmitCompactCheckout?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+  onConfirmOrder?: () => void;
+  onRemoveCartItem?: (productId: string, title: string) => void;
+  cartSummary?: ChatCheckoutCompactPayload | null;
+  cartLocked?: boolean;
   onHeroClick?: () => void;
   onAvatarClick?: () => void;
   surfaceHeight: string;
@@ -71,12 +79,33 @@ export function AppChatShell({
   onCloseCatalog,
   onCatalogQueryChange,
   onAskAbout,
+  onAddToCart,
+  onSelectProduct,
+  onSubmitShippingForm,
+  onSubmitCompactCheckout,
+  onConfirmOrder,
+  onRemoveCartItem,
+  cartSummary,
+  cartLocked = false,
   onHeroClick,
   onAvatarClick,
   surfaceHeight,
   phoneClassName = '',
   phoneStyle,
 }: AppChatShellProps) {
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartPulse, setCartPulse] = useState(false);
+
+  useEffect(() => {
+    if (!cartSummary || !cartSummary.cart_items?.length) {
+      setCartOpen(false);
+      return;
+    }
+    setCartPulse(true);
+    const timeoutId = window.setTimeout(() => setCartPulse(false), 900);
+    return () => window.clearTimeout(timeoutId);
+  }, [cartSummary]);
+
   const filteredProducts = useMemo(() => {
     const query = catalogQuery.trim().toLowerCase();
     const sorted = [...products].sort((a, b) => {
@@ -150,6 +179,10 @@ export function AppChatShell({
     bubbleTextClass,
     productHrefMap,
     config,
+    onSelectProduct,
+    onSubmitShippingForm,
+    onSubmitCompactCheckout,
+    onConfirmOrder,
   };
 
   const chatInputProps = {
@@ -164,6 +197,97 @@ export function AppChatShell({
     onChange: onInputChange,
     onSend,
   };
+
+  const cartItemCount = (cartSummary?.cart_items || []).reduce((acc, item) => acc + Number(item.qty || 0), 0);
+  const cartTotalLabel = `$${Math.round(cartSummary?.total || 0).toLocaleString()} ${cartSummary?.currency || 'COP'}`;
+  const cartWidget = cartSummary ? (
+    <div className="pointer-events-none absolute bottom-16 right-3 z-[22]">
+      {cartOpen ? (
+        <div className="pointer-events-auto mb-2 w-[292px] overflow-hidden rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/96 shadow-[0_22px_44px_rgba(15,23,42,0.2)] backdrop-blur-md">
+          <div className="bg-gradient-to-r from-[rgba(29,78,216,0.08)] via-[rgba(14,165,233,0.07)] to-[rgba(16,185,129,0.08)] px-3 py-2.5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-700">Carrito</p>
+                <p className="mt-0.5 text-[10px] text-ink-500">{cartItemCount} item(s) - {cartTotalLabel}</p>
+              </div>
+              {cartLocked ? (
+                <span className="rounded-full border border-[rgba(16,185,129,0.35)] bg-[rgba(16,185,129,0.14)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.09em] text-emerald-700">
+                  Confirmado
+                </span>
+              ) : null}
+            </div>
+          </div>
+          <div className="px-3 pt-2">
+            {cartLocked ? (
+              <p className="rounded-lg border border-[rgba(16,185,129,0.2)] bg-[rgba(16,185,129,0.08)] px-2.5 py-1.5 text-[10px] font-medium text-emerald-700">
+                Pedido confirmado. Ya no puedes quitar productos de este carrito.
+              </p>
+            ) : null}
+          </div>
+          <div className="flex items-center justify-between px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setCartOpen(false)}
+              className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-ink-500 transition hover:bg-[rgba(17,17,16,0.06)]"
+            >
+              Cerrar
+            </button>
+            <span className="text-[10px] font-medium text-ink-400">Resumen rapido</span>
+          </div>
+          <div className="max-h-[186px] space-y-2 overflow-y-auto px-3 pb-2">
+            {cartSummary.cart_items.map((item, index) => (
+              <div
+                key={`${item.product_id || item.title}-${index}`}
+                className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-[linear-gradient(155deg,rgba(255,255,255,0.92),rgba(248,250,252,0.9))] px-2.5 py-2.5"
+              >
+                <p className="line-clamp-2 text-[12px] font-semibold text-ink-800">{item.title}</p>
+                <div className="mt-1 flex items-center justify-between text-[11px] text-ink-500">
+                  <span className="rounded-full bg-[rgba(17,17,16,0.06)] px-2 py-0.5 font-semibold">x{item.qty}</span>
+                  <span className="font-semibold text-ink-900">${Math.round(item.subtotal || 0).toLocaleString()}</span>
+                </div>
+                {onRemoveCartItem ? (
+                  <div className="mt-1.5 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (cartLocked) return;
+                        // Close the cart so the user lands back in the conversation,
+                        // where the agent's reply about the removal appears.
+                        setCartOpen(false);
+                        onRemoveCartItem(item.product_id, item.title);
+                      }}
+                      disabled={cartLocked}
+                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold transition ${
+                        cartLocked
+                          ? 'cursor-not-allowed border-[rgba(148,163,184,0.4)] bg-slate-100 text-slate-400'
+                          : 'border-[rgba(220,38,38,0.25)] bg-red-50 text-red-700 hover:bg-red-100'
+                      }`}
+                    >
+                      {cartLocked ? 'Bloqueado' : 'Quitar'}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+          <div className="border-t border-[rgba(17,17,16,0.08)] px-3 pb-2 pt-2">
+            <p className="text-[12px] font-semibold text-ink-900">Total: {cartTotalLabel}</p>
+          </div>
+        </div>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => setCartOpen((open) => !open)}
+        className={`pointer-events-auto relative flex h-11 w-11 items-center justify-center rounded-full border border-[rgba(17,17,16,0.12)] bg-white text-ink-800 shadow-[0_10px_24px_rgba(15,23,42,0.16)] transition hover:-translate-y-0.5 ${cartPulse ? 'animate-bounce' : ''}`}
+        aria-label="Abrir carrito"
+      >
+        <ShoppingBag size={16} />
+        <span className="absolute -right-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white">
+          {cartItemCount}
+        </span>
+      </button>
+    </div>
+  ) : null;
 
   const identityBlock = (
     <div className={layoutTemplate === 'split' ? 'text-left' : 'text-center'}>
@@ -379,7 +503,9 @@ export function AppChatShell({
             onQueryChange={onCatalogQueryChange}
             onClose={onCloseCatalog}
             onAskAbout={onAskAbout}
+            onAddToCart={onAddToCart}
           />
+          {cartWidget}
 
           <div className="absolute inset-x-0 bottom-0 z-[15] flex h-[52px] items-center justify-around border-t border-[rgba(17,17,16,0.06)]" style={{ backgroundColor: config.page_background_color }}>
             <button type="button" onClick={onOpenCatalog} className="flex h-9 w-9 items-center justify-center rounded-full transition hover:opacity-70" style={{ color: config.primary_color }} aria-label="Abrir tienda">
@@ -522,7 +648,9 @@ export function AppChatShell({
             onQueryChange={onCatalogQueryChange}
             onClose={onCloseCatalog}
             onAskAbout={onAskAbout}
+            onAddToCart={onAddToCart}
           />
+          {cartWidget}
         </section>
       </div>
     </div>

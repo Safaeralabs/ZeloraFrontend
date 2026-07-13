@@ -93,6 +93,8 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled';
 export type OrderKind = 'purchase' | 'booking' | 'quote_request';
+export type PaymentStatus = 'pending' | 'paid' | 'partially_paid' | 'refunded' | 'voided';
+export type FulfillmentStatus = 'unfulfilled' | 'partial' | 'fulfilled' | 'returned';
 
 export interface ProductVariant {
   id: string;
@@ -140,18 +142,79 @@ export interface InventoryMovement {
   createdAt: string;
 }
 
+export interface OrderLineItem {
+  id: string;
+  product: string | null;
+  variant: string | null;
+  title: string;
+  sku: string;
+  quantity: number;
+  unit_price: number;
+  discount: number;
+  tax: number;
+  offer_type: OfferType;
+  properties: Record<string, unknown>;
+}
+
+export interface OrderEvent {
+  id: string;
+  event_type: string;
+  message: string;
+  actor: string | null;
+  actor_name: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface OrderAddress {
+  name?: string;
+  address1?: string;
+  address2?: string;
+  city?: string;
+  province?: string;
+  country?: string;
+  zip?: string;
+  phone?: string;
+}
+
 export interface EcommerceOrder {
   id: string;
+  order_number: number;
+  display_order_number: string;
   customerName: string;
+  customer_name: string;
+  contact: string | null;
+  contact_name?: string;
   orderKind: OrderKind;
+  order_kind: OrderKind;
   channel: 'ecommerce' | 'whatsapp' | 'instagram' | 'web' | 'app';
   status: OrderStatus;
+  payment_status: PaymentStatus;
+  fulfillment_status: FulfillmentStatus;
   total: number;
-  currency: 'COP';
+  subtotal: number;
+  discount_total: number;
+  tax_amount: number;
+  shipping_cost: number;
+  currency: string;
   items: { sku: string; qty: number; unitPrice: number; title: string; offerType: OfferType }[];
+  line_items?: OrderLineItem[];
+  events?: OrderEvent[];
+  scheduled_for?: string;
   scheduledFor?: string;
+  service_location?: string;
   serviceLocation?: string;
+  fulfillment_summary?: Record<string, unknown>;
   fulfillmentSummary?: Record<string, unknown>;
+  shipping_address?: OrderAddress;
+  billing_address?: OrderAddress;
+  payment_method?: string;
+  tags: string[];
+  tracking_number?: string;
+  notes?: string;
+  created_by?: string;
+  created_at: string;
   createdAt: string;
+  updated_at: string;
   updatedAt: string;
 }

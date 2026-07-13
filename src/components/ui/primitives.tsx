@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { TrendingUp, TrendingDown } from 'lucide-react';
-import type { Channel, OrderStatus, Sentiment, Status, StockStatus } from '../../types';
+import type { Channel, FulfillmentStatus, OrderStatus, PaymentStatus, Sentiment, Status, StockStatus } from '../../types';
 
 /* ─────────────────────────────────────────────────────────────
    CARD  — floating lab panel
@@ -183,6 +183,51 @@ const orderStatusConfig: Record<OrderStatus, { label: string; className: string 
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const cfg = orderStatusConfig[status];
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${cfg.className}`}
+      style={{ letterSpacing: '0.08em' }}
+    >
+      {cfg.label}
+    </span>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   PAYMENT STATUS BADGE
+───────────────────────────────────────────────────────────── */
+const paymentStatusConfig: Record<PaymentStatus, { label: string; className: string }> = {
+  pending:        { label: 'Pendiente',         className: 'bg-amber-50/80 text-amber-700' },
+  paid:           { label: 'Pagado',            className: 'bg-emerald-50/80 text-emerald-700' },
+  partially_paid: { label: 'Pago parcial',      className: 'bg-amber-50/80 text-amber-700' },
+  refunded:       { label: 'Reembolsado',       className: 'bg-blue-50/80 text-blue-700' },
+  voided:         { label: 'Anulado',           className: 'bg-red-50/80 text-red-600' },
+};
+
+export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
+  const cfg = paymentStatusConfig[status] ?? paymentStatusConfig.pending;
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${cfg.className}`}
+      style={{ letterSpacing: '0.08em' }}
+    >
+      {cfg.label}
+    </span>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────
+   FULFILLMENT STATUS BADGE
+───────────────────────────────────────────────────────────── */
+const fulfillmentStatusConfig: Record<FulfillmentStatus, { label: string; className: string }> = {
+  unfulfilled: { label: 'Sin enviar',         className: 'bg-amber-50/80 text-amber-700' },
+  partial:     { label: 'Envio parcial',      className: 'bg-blue-50/80 text-blue-700' },
+  fulfilled:   { label: 'Enviado',            className: 'bg-emerald-50/80 text-emerald-700' },
+  returned:    { label: 'Devuelto',           className: 'bg-red-50/80 text-red-600' },
+};
+
+export function FulfillmentStatusBadge({ status }: { status: FulfillmentStatus }) {
+  const cfg = fulfillmentStatusConfig[status] ?? fulfillmentStatusConfig.unfulfilled;
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${cfg.className}`}

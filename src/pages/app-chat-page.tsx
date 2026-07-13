@@ -269,7 +269,7 @@ function normalizeWebsite(value: string) {
   return `https://${trimmed}`;
 }
 
-/* â”€â”€ 1:1 live preview â€” mirrors AppChatPublicPage exactly â”€â”€ */
+/* ── 1:1 live preview — mirrors AppChatPublicPage exactly ── */
 export function LivePreview({ s, onAvatarClick, onHeroClick }: {
   s: Settings;
   onAvatarClick?: () => void;
@@ -284,9 +284,9 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
     : `"${s.fontFamily}", "Segoe UI", sans-serif`;
 
   /* Natural card width: 430px (same as public page max-w-[430px]).
-     Scale so it fills 360px (aside width): 360/430 â‰ˆ 0.837.
-     Natural height (hero 220 + profile ~450) â‰ˆ 670px Ã— 0.837 â‰ˆ 561px.
-     Add ~30px bottom breathing room â†’ 590px container.
+     Scale so it fills 360px (aside width): 360/430 ≈ 0.837.
+     Natural height (hero 220 + profile ~450) ≈ 670px × 0.837 ≈ 561px.
+     Add ~30px bottom breathing room → 590px container.
      Center horizontally so scaled content sits flush on both sides. */
   const CARD_W = 430;
   const SCALE  = 0.837;
@@ -310,9 +310,9 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
           fontFamily: fontStack,
         }}
       >
-        {/* â”€â”€ exact structure from AppChatPublicPage â”€â”€ */}
+        {/* ── exact structure from AppChatPublicPage ── */}
         <div className="overflow-hidden rounded-[34px] border border-white/70 bg-white/90 shadow-[0_24px_90px_rgba(15,23,42,0.14)] backdrop-blur">
-          {/* Hero â€” click to change background */}
+          {/* Hero — click to change background */}
           <section
               className="group relative h-[220px] overflow-hidden"
               style={{
@@ -338,7 +338,7 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
 
           {/* Profile body */}
           <section className="relative bg-white/70 backdrop-blur-sm px-5 pb-6 pt-0">
-            {/* Avatar â€” click to change */}
+            {/* Avatar — click to change */}
             <div className="absolute inset-x-0 top-0 flex -translate-y-1/2 justify-center">
               <div
                 className="group/avatar relative"
@@ -389,7 +389,7 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
               {s.tickerEnabled && s.tickerText ? (
                 <div className="overflow-hidden rounded-[18px] border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.03)] px-0 py-2">
                   <div className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-500">
-                    {s.tickerText} Â· {s.tickerText}
+                    {s.tickerText} · {s.tickerText}
                   </div>
                 </div>
               ) : null}
@@ -402,7 +402,7 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
               </div>
               <div className="flex w-full items-center justify-center gap-2 rounded-[22px] border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.025)] px-5 py-4 text-[15px] font-medium text-ink-800 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
                 <ShoppingBag size={17} />
-                Ver catÃ¡logo
+                Ver catálogo
               </div>
               {s.handoffEnabled ? (
                 <div className="flex w-full items-center justify-center gap-2 rounded-[22px] border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.025)] px-5 py-4 text-[15px] font-medium text-ink-800 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
@@ -418,7 +418,7 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
   );
 }
 
-/* â”€â”€ Layout wireframe thumbnails â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Layout wireframe thumbnails ──────────────────────────── */
 function LayoutWireframe({ id }: { id: string }) {
   const pid = `lw-${id}`;
   const c = {
@@ -857,7 +857,7 @@ function Toggle({ checked, onChange, label, description }: {
   );
 }
 
-/* â”€â”€ Color field â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Color field ────────────────────────────────────────── */
 function ColorField({ label, value, onChange }: {
   label: string;
   value: string;
@@ -879,7 +879,7 @@ function ColorField({ label, value, onChange }: {
   );
 }
 
-/* â”€â”€ Form field with label â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Form field with label ──────────────────────────────── */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
@@ -892,7 +892,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 const inputClass = 'w-full rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white/80 backdrop-blur-sm px-4 py-2.5 text-[13px] text-ink-800 outline-none placeholder:text-ink-300 focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 transition';
 const selectClass = `${inputClass} cursor-pointer appearance-none`;
 
-/* â”€â”€ Glass section card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Glass section card ─────────────────────────────────── */
 function SectionCard({ eyebrow, title, step, children }: { eyebrow: string; title?: string; step?: number; children: React.ReactNode }) {
   return (
     <div
@@ -1118,7 +1118,7 @@ export function AppChatPage() {
 
         {/* Header */}
         <PageHeader
-          eyebrow="Canales Â· App Chat"
+          eyebrow="Canales · App Chat"
           title="App Chat"
           description="Personaliza la identidad visual, publica el canal y conecta tu app movil."
         />
@@ -1194,7 +1194,7 @@ export function AppChatPage() {
         {/* Main grid */}
         <div className="grid min-h-0 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
 
-          {/* â”€â”€ Left column / steps â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          {/* ── Left column / steps ─────────────────────────── */}
           <div className="order-2 space-y-4 xl:order-1">
 
             <div
@@ -1367,14 +1367,14 @@ export function AppChatPage() {
                     <p className="text-[13px] text-ink-700 leading-relaxed">{agentGreeting || <span className="text-ink-400 italic">Sin mensaje configurado</span>}</p>
                     <div className="mt-2 flex items-center gap-1.5">
                       <span className="text-[10px] text-ink-400">Configurable en</span>
-                      <Link to="/admin/agents" className="text-[10px] font-semibold text-brand-600 hover:underline">Agentes â†’ Identidad â†’</Link>
+                      <Link to="/admin/agents" className="text-[10px] font-semibold text-brand-600 hover:underline">Agentes → Identidad →</Link>
                     </div>
                   </div>
                 </Field>
               </div>
               <div className="mt-3">
                 <Field label="Texto del banner ticker">
-                  <input value={settings.tickerText} onChange={(e) => set('tickerText', e.target.value)} placeholder="Nuevo drop hoy Â· envio gratis en compras desde 200k Â· 3 ultimas unidades" className={inputClass} />
+                  <input value={settings.tickerText} onChange={(e) => set('tickerText', e.target.value)} placeholder="Nuevo drop hoy · envio gratis en compras desde 200k · 3 ultimas unidades" className={inputClass} />
                 </Field>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -1536,7 +1536,7 @@ export function AppChatPage() {
             </SectionCard>
           </div>
 
-          {/* â”€â”€ Right aside â€” first on mobile (hero), right column on xl â”€â”€ */}
+          {/* ── Right aside — first on mobile (hero), right column on xl ── */}
           <aside className="order-1 xl:order-2">
             <div className="xl:sticky xl:top-3 xl:pr-1">
 
@@ -1545,7 +1545,7 @@ export function AppChatPage() {
                 className="overflow-hidden rounded-3xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md shadow-card"
                 style={{ boxShadow: 'var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70)' }}
               >
-                {/* Minimal header â€” just status badge */}
+                {/* Minimal header — just status badge */}
                 <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid rgba(17,17,16,0.07)' }}>
                   <div className="min-w-0">
                     <p className="page-eyebrow">Vista previa</p>
@@ -1596,7 +1596,7 @@ export function AppChatPage() {
                 <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarFile} />
                 <input ref={heroInputRef}   type="file" accept="image/*" className="hidden" onChange={handleHeroFile} />
 
-                {/* Scaled 1:1 preview â€” bleeds to card edges */}
+                {/* Scaled 1:1 preview — bleeds to card edges */}
                 <AppChatPreviewCard
                   s={settings}
                   agentGreeting={agentGreeting}

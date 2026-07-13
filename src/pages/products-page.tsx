@@ -1,13 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { CalendarClock, Copy, ImagePlus, Loader2, Package, Pencil, Plus, Search, Trash2, Wrench } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, ImagePlus, Loader2, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { getProductAvailableUnits } from '../data/ecommerce';
 import { Button, Card, Tag } from '../components/ui/primitives';
 import { PageHeader } from '../components/ui/page-header';
 import { CropModal } from '../components/ui/crop-modal';
-import type { OfferType, PriceType, Product, ProductVariant } from '../types';
+import type { PriceType, Product, ProductVariant } from '../types';
 import { api } from '../services/api';
-import type { ProductApiItem, ProductPayload, ProductRelationApiItem, ProductVariantPayload } from '../services/api';
+import type {
+  ProductApiItem,
+  ProductPayload,
+  ProductRelationApiItem,
+  ProductRelationPayload,
+  ProductRelationUpdatePayload,
+  ProductVariantPayload,
+  PromotionApiItem,
+} from '../services/api';
 import { useNotification } from '../contexts/NotificationContext';
 
 /* ─── helpers ─── */
@@ -40,18 +48,6 @@ function formatPrice(value: number, currency = 'COP') {
   } catch {
     return `${value.toLocaleString('es-CO')} ${currency}`;
   }
-}
-
-function getOfferTypeBadge(type: OfferType) {
-  if (type === 'physical') return 'bg-sky-100/70 text-sky-600';
-  if (type === 'service') return 'bg-violet-100/70 text-violet-600';
-  return 'bg-amber-100/70 text-amber-600';
-}
-
-function getOfferTypeLabel(type: OfferType) {
-  if (type === 'physical') return 'Producto físico';
-  if (type === 'service') return 'Servicio';
-  return 'Híbrido';
 }
 
 function getPriceTypeLabel(type: PriceType) {
@@ -101,10 +97,56 @@ function newOffer(): Product {
 const DEFAULT_CATEGORIES = [
   'Ropa', 'Calzado', 'Accesorios', 'Belleza', 'Cuidado personal',
   'Hogar', 'Tecnologia', 'Mascotas', 'Salud y bienestar',
-  'Alimentos y bebidas', 'Servicios', 'Suscripciones',
+  'Alimentos y bebidas',
 ];
 
 const QUICK_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Única'];
+const RELATION_TYPE_LABELS: Record<ProductRelationApiItem['relation_type'], string> = {
+  combina_con: 'Combina con',
+  bundle_con: 'Bundle con',
+  alternativa_premium: 'Alternativa premium',
+  alternativa_barata: 'Alternativa barata',
+  similar_a: 'Similar a',
+  evita_con: 'Evita con',
+};
+
+function getProductStatusLabel(status: Product['status']) {
+  if (status === 'active') return 'Activo';
+  if (status === 'draft') return 'Borrador';
+  return 'Archivado';
+}
+
+function getProductStatusColor(status: Product['status']) {
+  if (status === 'active') return 'bg-brand-100/70 text-brand-700';
+  if (status === 'draft') return 'bg-amber-100/70 text-amber-700';
+  return 'bg-ink-100/80 text-ink-500';
+}
+
+interface ProductRecommendationSignals {
+  isBestseller: boolean;
+  popularityScore: number;
+  occasion: string[];
+  style: string;
+}
+
+function isPromotionActiveNow(promotion: PromotionApiItem) {
+  if (!promotion.is_active) return false;
+  const now = Date.now();
+  const startsAt = promotion.starts_at ? new Date(promotion.starts_at).getTime() : null;
+  const endsAt = promotion.ends_at ? new Date(promotion.ends_at).getTime() : null;
+  if (startsAt && now < startsAt) return false;
+  if (endsAt && now > endsAt) return false;
+  return true;
+}
+
+function promotionAppliesToProduct(promotion: PromotionApiItem, product: Product) {
+  if (promotion.scope !== 'product') return false;
+  if (promotion.applies_to === 'all_products') return true;
+  if (promotion.applies_to === 'category') {
+    return String(promotion.category || '').trim().toLowerCase() === String(product.category || '').trim().toLowerCase();
+  }
+  return (promotion.products || []).includes(product.id);
+}
 
 function copyOffer(product: Product): Product {
   const idSuffix = `${Date.now()}`.slice(-5);
@@ -275,13 +317,32 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
 interface OfferEditorProps {
   product: Product;
   categories: string[];
+  products: Product[];
   productTitles: Record<string, string>;
   relations: ProductRelationApiItem[];
+  recommendationSignals?: ProductRecommendationSignals;
+  liveProductPromotions: PromotionApiItem[];
   onClose: () => void;
   onSave: (product: Product) => Promise<void>;
+  onCreateRelation: (payload: ProductRelationPayload) => Promise<ProductRelationApiItem>;
+  onUpdateRelation: (id: string, payload: ProductRelationUpdatePayload) => Promise<ProductRelationApiItem>;
+  onDeleteRelation: (id: string) => Promise<void>;
 }
 
-function OfferEditor({ product, categories, productTitles, relations, onClose, onSave }: OfferEditorProps) {
+function OfferEditor({
+  product,
+  categories,
+  products,
+  productTitles,
+  relations,
+  recommendationSignals,
+  liveProductPromotions,
+  onClose,
+  onSave,
+  onCreateRelation,
+  onUpdateRelation,
+  onDeleteRelation,
+}: OfferEditorProps) {
   const [draft, setDraft] = useState<Product>(product);
   const [tagsInput, setTagsInput] = useState(product.tags.join(', '));
   const [cropSrc, setCropSrc] = useState<string | null>(null);
@@ -289,23 +350,102 @@ function OfferEditor({ product, categories, productTitles, relations, onClose, o
   const [uploadingImage, setUploadingImage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [attemptedSave, setAttemptedSave] = useState(false);
+  const [relationTargetId, setRelationTargetId] = useState('');
+  const [relationType, setRelationType] = useState<ProductRelationApiItem['relation_type']>('combina_con');
+  const [relationWeight, setRelationWeight] = useState('1');
+  const [relationError, setRelationError] = useState('');
+  const [creatingRelation, setCreatingRelation] = useState(false);
+  const [editingRelationId, setEditingRelationId] = useState<string | null>(null);
+  const [editRelationType, setEditRelationType] = useState<ProductRelationApiItem['relation_type']>('combina_con');
+  const [editRelationWeight, setEditRelationWeight] = useState('1');
+  const [updatingRelationId, setUpdatingRelationId] = useState<string | null>(null);
+  const [deletingRelationId, setDeletingRelationId] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [pendingSlot, setPendingSlot] = useState<number | null>(null);
 
   const promo = getPromotion(draft);
-  const recommendationMeta = (draft.attributes?.recommendation_score as Record<string, unknown> | undefined) || {};
-  const aestheticFit = Math.max(0, Math.min(1, Number(recommendationMeta.aesthetic_fit ?? 0)));
-  const intentFit = Math.max(0, Math.min(1, Number(recommendationMeta.intent_fit ?? 0)));
-  const commercialFit = Math.max(0, Math.min(1, Number(recommendationMeta.commercial_fit ?? 0)));
-  const popularity = Math.max(0, Math.min(1, Number(recommendationMeta.popularity ?? 0)));
-  const graphBonus = Math.max(0, Math.min(0.2, Number(recommendationMeta.graph_bonus ?? 0)));
-  const baseScore = Math.max(
-    0,
-    Math.min(1, 0.45 * aestheticFit + 0.3 * intentFit + 0.15 * commercialFit + 0.1 * popularity + graphBonus),
-  );
   const relatedToDraft = relations.filter(
     (relation) => relation.source_product === draft.id || relation.target_product === draft.id,
   );
+  const relationCandidates = products.filter((item) => item.id !== draft.id && item.status !== 'archived');
+  const canEditRelations = !draft.id.startsWith('offer-');
+
+  async function handleCreateRelation() {
+    if (!canEditRelations) {
+      setRelationError('Guarda el producto primero para poder crear conexiones.');
+      return;
+    }
+    if (!relationTargetId) {
+      setRelationError('Selecciona un producto relacionado.');
+      return;
+    }
+
+    const parsedWeight = Number(relationWeight);
+    if (!Number.isFinite(parsedWeight) || parsedWeight <= 0) {
+      setRelationError('El peso debe ser mayor que 0.');
+      return;
+    }
+
+    setRelationError('');
+    setCreatingRelation(true);
+    try {
+      await onCreateRelation({
+        source_product: draft.id,
+        target_product: relationTargetId,
+        relation_type: relationType,
+        weight: parsedWeight,
+      });
+      setRelationTargetId('');
+      setRelationWeight('1');
+    } catch (error) {
+      setRelationError(error instanceof Error ? error.message : 'No se pudo crear la conexión.');
+    } finally {
+      setCreatingRelation(false);
+    }
+  }
+
+  async function handleDeleteRelation(id: string) {
+    setDeletingRelationId(id);
+    try {
+      await onDeleteRelation(id);
+    } finally {
+      setDeletingRelationId((current) => (current === id ? null : current));
+    }
+  }
+
+  function beginEditRelation(relation: ProductRelationApiItem) {
+    setEditingRelationId(relation.id);
+    setEditRelationType(relation.relation_type);
+    setEditRelationWeight(String(relation.weight));
+    setRelationError('');
+  }
+
+  function cancelEditRelation() {
+    setEditingRelationId(null);
+    setRelationError('');
+  }
+
+  async function handleUpdateRelation(id: string) {
+    const parsedWeight = Number(editRelationWeight);
+    if (!Number.isFinite(parsedWeight) || parsedWeight <= 0) {
+      setRelationError('El peso debe ser mayor que 0.');
+      return;
+    }
+
+    setRelationError('');
+    setUpdatingRelationId(id);
+    try {
+      await onUpdateRelation(id, {
+        relation_type: editRelationType,
+        weight: parsedWeight,
+      });
+      setEditingRelationId(null);
+    } catch (error) {
+      setRelationError(error instanceof Error ? error.message : 'No se pudo actualizar la conexión.');
+    } finally {
+      setUpdatingRelationId((current) => (current === id ? null : current));
+    }
+  }
 
   function appendImage(url: string) {
     setDraft((prev) => ({ ...prev, images: [...prev.images, url].slice(0, 5) }));
@@ -901,33 +1041,179 @@ function OfferEditor({ product, categories, productTitles, relations, onClose, o
               )}
             </Card>
 
-            {/* ── Card 5: Logística ── */}
+            {/* ── Card 5: Conexiones y recomendación ── */}
             <Card className="p-5">
-              <p className="mb-4 text-[13px] font-bold text-ink-900">Logística de entrega</p>
+              <div className="mb-3 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[13px] font-bold text-ink-900">Conexiones entre productos</p>
+                  <p className="mt-0.5 text-[11px] text-ink-500">Cómo se relaciona este producto con los demás del catálogo.</p>
+                </div>
+                <Tag text={`${relatedToDraft.length} conexiones`} color="bg-ink-100/70 text-ink-600" />
+              </div>
 
-              <div className="mb-4 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/80 p-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.10em] text-ink-400">Recommendation score</p>
-                <p className="mt-1 text-[20px] font-bold text-ink-900">{baseScore.toFixed(2)} / 1.00</p>
+              <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/80 p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.10em] text-ink-400">Señales que usa el motor (backend)</p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.10em] text-ink-400">Popularidad</p>
+                    <p className="mt-0.5 text-[12px] font-semibold text-ink-800">
+                      {recommendationSignals?.isBestseller ? 'Bestseller' : 'Normal'} · Score: {(recommendationSignals?.popularityScore ?? 0).toFixed(2)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.10em] text-ink-400">Promociones activas</p>
+                    <p className="mt-0.5 text-[12px] font-semibold text-ink-800">{liveProductPromotions.length} aplicables</p>
+                  </div>
+                </div>
                 <div className="mt-2 space-y-1.5 text-[11px] text-ink-600">
-                  <p>Aesthetic: {aestheticFit.toFixed(2)} · Intent: {intentFit.toFixed(2)}</p>
-                  <p>Commercial: {commercialFit.toFixed(2)} · Popularity: {popularity.toFixed(2)} · Graph: +{graphBonus.toFixed(2)}</p>
+                  <p>Ocasiones: {recommendationSignals?.occasion?.length ? recommendationSignals.occasion.slice(0, 3).join(' · ') : 'Sin ocasiones definidas'}</p>
+                  <p>Estilo: {(recommendationSignals?.style || '').trim() || 'Sin estilo definido'}</p>
+                </div>
+              </div>
+
+              <div className="mt-3 space-y-1.5">
+                <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/80 p-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.10em] text-ink-400">Agregar conexión</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_170px_96px_auto]">
+                    <select
+                      value={relationTargetId}
+                      onChange={(e) => setRelationTargetId(e.target.value)}
+                      disabled={!canEditRelations || creatingRelation}
+                      className={`${INPUT} py-2 text-[12px]`}
+                    >
+                      <option value="">Producto relacionado</option>
+                      {relationCandidates.map((item) => (
+                        <option key={item.id} value={item.id}>{item.title}</option>
+                      ))}
+                    </select>
+                    <select
+                      value={relationType}
+                      onChange={(e) => setRelationType(e.target.value as ProductRelationApiItem['relation_type'])}
+                      disabled={!canEditRelations || creatingRelation}
+                      className={`${INPUT} py-2 text-[12px]`}
+                    >
+                      {Object.entries(RELATION_TYPE_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      min={0.1}
+                      step={0.1}
+                      value={relationWeight}
+                      onChange={(e) => setRelationWeight(e.target.value)}
+                      disabled={!canEditRelations || creatingRelation}
+                      className={`${INPUT} py-2 text-[12px]`}
+                      placeholder="Peso"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleCreateRelation()}
+                      disabled={!canEditRelations || creatingRelation}
+                      className="rounded-full bg-brand-500 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-brand-600 disabled:opacity-50"
+                    >
+                      {creatingRelation ? '...' : 'Agregar'}
+                    </button>
+                  </div>
+                  {relationError ? <p className="mt-2 text-[11px] font-medium text-red-600">{relationError}</p> : null}
+                  {!canEditRelations ? (
+                    <p className="mt-2 text-[11px] text-ink-500">Guarda el producto para habilitar conexiones.</p>
+                  ) : null}
                 </div>
                 {relatedToDraft.length > 0 ? (
-                  <div className="mt-2 space-y-1">
-                    {relatedToDraft.slice(0, 5).map((relation) => {
-                      const counterpart = relation.source_product === draft.id ? relation.target_product : relation.source_product;
-                      return (
-                        <div key={relation.id} className="flex items-center justify-between rounded-xl bg-[rgba(17,17,16,0.03)] px-2 py-1 text-[11px]">
-                          <span>{relation.relation_type.replaceAll('_', ' ')}: {productTitles[counterpart] || 'Producto relacionado'}</span>
-                          <span className="font-semibold">{relation.weight.toFixed(2)}</span>
+                  relatedToDraft.slice(0, 6).map((relation) => {
+                    const counterpart = relation.source_product === draft.id ? relation.target_product : relation.source_product;
+                    const isEditing = editingRelationId === relation.id;
+                    return (
+                      <div key={relation.id} className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2 text-[12px]">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-ink-700">{productTitles[counterpart] || 'Producto relacionado'}</p>
+                            {!isEditing ? <p className="text-[11px] text-ink-500">{RELATION_TYPE_LABELS[relation.relation_type]}</p> : null}
+                          </div>
+                          {!isEditing ? (
+                            <div className="flex items-center gap-1.5">
+                              <Tag text={`Peso ${relation.weight.toFixed(2)}`} color="bg-brand-100/60 text-brand-700" />
+                              <button
+                                type="button"
+                                onClick={() => beginEditRelation(relation)}
+                                className="rounded-lg border border-[rgba(17,17,16,0.14)] p-1 text-ink-500 transition hover:bg-[rgba(17,17,16,0.06)]"
+                                title="Editar conexion"
+                              >
+                                <Pencil size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteRelation(relation.id)}
+                                disabled={deletingRelationId === relation.id}
+                                className="rounded-lg border border-red-200/70 p-1 text-red-500 transition hover:bg-red-50 disabled:opacity-50"
+                                title="Eliminar conexion"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </div>
+                          ) : null}
                         </div>
-                      );
-                    })}
-                  </div>
+                        {isEditing ? (
+                          <div className="mt-2 grid gap-2 sm:grid-cols-[170px_96px_auto_auto]">
+                            <select
+                              value={editRelationType}
+                              onChange={(e) => setEditRelationType(e.target.value as ProductRelationApiItem['relation_type'])}
+                              className={`${INPUT} py-2 text-[12px]`}
+                            >
+                              {Object.entries(RELATION_TYPE_LABELS).map(([value, label]) => (
+                                <option key={value} value={value}>{label}</option>
+                              ))}
+                            </select>
+                            <input
+                              type="number"
+                              min={0.1}
+                              step={0.1}
+                              value={editRelationWeight}
+                              onChange={(e) => setEditRelationWeight(e.target.value)}
+                              className={`${INPUT} py-2 text-[12px]`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void handleUpdateRelation(relation.id)}
+                              disabled={updatingRelationId === relation.id}
+                              className="rounded-full bg-brand-500 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-brand-600 disabled:opacity-50"
+                            >
+                              {updatingRelationId === relation.id ? '...' : 'Guardar'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelEditRelation}
+                              className="rounded-full border border-[rgba(17,17,16,0.14)] px-3 py-2 text-[11px] font-semibold text-ink-600 transition hover:bg-[rgba(17,17,16,0.04)]"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })
                 ) : (
-                  <p className="mt-2 text-[11px] text-ink-500">Sin relaciones de grafo para este producto.</p>
+                  <p className="rounded-xl border border-dashed border-[rgba(17,17,16,0.14)] bg-[rgba(17,17,16,0.02)] px-3 py-2 text-[11px] text-ink-500">
+                    Este producto aún no tiene conexiones definidas.
+                  </p>
                 )}
+                {liveProductPromotions.length > 0 ? (
+                  <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.10em] text-ink-400">Promos aplicables</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {liveProductPromotions.slice(0, 3).map((promotion) => (
+                        <Tag key={promotion.id} text={promotion.title} color="bg-brand-100/60 text-brand-700" />
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </div>
+            </Card>
+
+            {/* ── Card 6: Logística ── */}
+            <Card className="p-5">
+              <p className="mb-4 text-[13px] font-bold text-ink-900">Logística de entrega</p>
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between rounded-xl border border-[rgba(17,17,16,0.09)] bg-white/70 px-4 py-3">
@@ -947,7 +1233,7 @@ function OfferEditor({ product, categories, productTitles, relations, onClose, o
                     value={draft.fulfillmentNotes}
                     onChange={(e) => setDraft((prev) => ({ ...prev, fulfillmentNotes: e.target.value }))}
                     rows={3}
-                    placeholder="Ej: Despacho desde bodega central en 24–48h. Retiro disponible en Bogotá."
+                    placeholder="Ej: Despacho desde bodega central en 24-48h. Retiro disponible en Bogotá."
                     className={`${INPUT} resize-none`}
                   />
                 </label>
@@ -1009,9 +1295,10 @@ export function ProductsPage() {
   const { showError, showSuccess } = useNotification();
   const [products, setProducts] = useState<Product[]>([]);
   const [productRelations, setProductRelations] = useState<ProductRelationApiItem[]>([]);
+  const [promotions, setPromotions] = useState<PromotionApiItem[]>([]);
+  const [productSignals, setProductSignals] = useState<Record<string, ProductRecommendationSignals>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [offerType, setOfferType] = useState<'all' | OfferType>('all');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const categories = useMemo(
@@ -1027,33 +1314,72 @@ export function ProductsPage() {
       product.title.toLowerCase().includes(q) ||
       product.brand.toLowerCase().includes(q) ||
       product.tags.some((tag) => tag.toLowerCase().includes(q));
-    const matchesType = offerType === 'all' || product.offerType === offerType;
     const matchesCategory = category === 'all' || product.category === category;
-    return matchesSearch && matchesType && matchesCategory;
+    return matchesSearch && matchesCategory;
   });
 
   const summary = useMemo(() => ({
-    physical: products.filter((p) => p.offerType === 'physical').length,
-    service: products.filter((p) => p.offerType === 'service').length,
-    hybrid: products.filter((p) => p.offerType === 'hybrid').length,
+    total: products.length,
+    active: products.filter((p) => p.status === 'active').length,
+    outOfStock: products.filter((p) => getProductAvailableUnits(p) <= 0).length,
   }), [products]);
   const productTitles = useMemo(
     () => Object.fromEntries(products.map((item) => [item.id, item.title])),
     [products],
   );
+  const productConnectionSummary = useMemo(() => {
+    const summaryByProduct: Record<string, { count: number; labels: string[] }> = {};
+
+    productRelations.forEach((relation) => {
+      [relation.source_product, relation.target_product].forEach((productId) => {
+        const label = RELATION_TYPE_LABELS[relation.relation_type];
+        const current = summaryByProduct[productId] ?? { count: 0, labels: [] };
+        const nextLabels = current.labels.includes(label) ? current.labels : [...current.labels, label];
+        summaryByProduct[productId] = { count: current.count + 1, labels: nextLabels };
+      });
+    });
+
+    return summaryByProduct;
+  }, [productRelations]);
+  const livePromotionsByProduct = useMemo(() => {
+    const result: Record<string, PromotionApiItem[]> = {};
+
+    products.forEach((product) => {
+      result[product.id] = promotions.filter(
+        (promotion) => isPromotionActiveNow(promotion) && promotionAppliesToProduct(promotion, product),
+      );
+    });
+
+    return result;
+  }, [products, promotions]);
 
   useEffect(() => {
     let cancelled = false;
     async function loadProducts() {
       setLoading(true);
       try {
-        const [data, relations] = await Promise.all([
+        const [data, relations, activePromotions] = await Promise.all([
           api.getProducts(),
           api.getProductRelations().catch(() => []),
+          api.getPromotions({ scope: 'product', is_active: true }).catch(() => []),
         ]);
         if (!cancelled) {
           setProducts(data.map(mapApiProductToUi));
           setProductRelations(relations);
+          setPromotions(activePromotions.filter(isPromotionActiveNow));
+          setProductSignals(
+            Object.fromEntries(
+              data.map((item) => [
+                item.id,
+                {
+                  isBestseller: Boolean(item.is_bestseller),
+                  popularityScore: Number(item.popularity_score ?? 0),
+                  occasion: item.occasion ?? [],
+                  style: item.style ?? '',
+                },
+              ]),
+            ),
+          );
         }
       } catch (error) {
         if (!cancelled) showError('Catálogo', error instanceof Error ? error.message : 'No se pudo cargar el catálogo.');
@@ -1095,13 +1421,48 @@ export function ProductsPage() {
     }
   }
 
+  async function handleCreateRelation(payload: ProductRelationPayload) {
+    try {
+      const relation = await api.createProductRelation(payload);
+      setProductRelations((prev) => [relation, ...prev.filter((item) => item.id !== relation.id)]);
+      showSuccess('Conexión guardada');
+      return relation;
+    } catch (error) {
+      showError('Conexiones', error instanceof Error ? error.message : 'No se pudo crear la conexión.');
+      throw error;
+    }
+  }
+
+  async function handleUpdateRelation(id: string, payload: ProductRelationUpdatePayload) {
+    try {
+      const relation = await api.updateProductRelation(id, payload);
+      setProductRelations((prev) => prev.map((item) => (item.id === relation.id ? relation : item)));
+      showSuccess('Conexión actualizada');
+      return relation;
+    } catch (error) {
+      showError('Conexiones', error instanceof Error ? error.message : 'No se pudo actualizar la conexión.');
+      throw error;
+    }
+  }
+
+  async function handleDeleteRelation(id: string) {
+    try {
+      await api.deleteProductRelation(id);
+      setProductRelations((prev) => prev.filter((relation) => relation.id !== id));
+      showSuccess('Conexión eliminada');
+    } catch (error) {
+      showError('Conexiones', error instanceof Error ? error.message : 'No se pudo eliminar la conexión.');
+      throw error;
+    }
+  }
+
   return (
     <div className="page-shell overflow-hidden">
       <div className="page-stack overflow-hidden">
         <PageHeader
-          eyebrow="Catálogo comercial"
-          title="Catálogo comercial"
-          description="Gestiona tu catálogo de productos físicos, con variantes, stock y logística."
+          eyebrow="Tu tienda"
+          title="Catálogo"
+          description="Gestiona tus productos, con variantes, stock y logística de envío."
           actions={
             <Button variant="primary" onClick={() => setSelectedProduct(newOffer())}>
               <Plus size={14} /> Agregar producto
@@ -1115,9 +1476,9 @@ export function ProductsPage() {
 
         <div className="grid shrink-0 gap-3 md:grid-cols-3">
           {[
-            { label: 'Físicos', value: summary.physical, tone: 'bg-sky-100/70 text-sky-600', icon: Package },
-            { label: 'Servicios', value: summary.service, tone: 'bg-violet-100/70 text-violet-600', icon: CalendarClock },
-            { label: 'Híbridos', value: summary.hybrid, tone: 'bg-amber-100/70 text-amber-600', icon: Wrench },
+            { label: 'Productos', value: summary.total, tone: 'bg-sky-100/70 text-sky-600', icon: Package },
+            { label: 'Activos', value: summary.active, tone: 'bg-brand-100/70 text-brand-700', icon: CheckCircle2 },
+            { label: 'Sin stock', value: summary.outOfStock, tone: 'bg-amber-100/70 text-amber-600', icon: AlertTriangle },
           ].map((item) => (
             <Card key={item.label} className="p-3">
               <div className="flex items-center justify-between">
@@ -1138,7 +1499,7 @@ export function ProductsPage() {
               {filteredProducts.length} de {products.length}
             </p>
           </div>
-          <div className="mt-2 grid gap-2 lg:grid-cols-[minmax(0,1.5fr)_150px_170px_auto]">
+          <div className="mt-2 grid gap-2 lg:grid-cols-[minmax(0,1.5fr)_170px_auto]">
             <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-2">
               <Search size={13} className="text-ink-400" />
               <input
@@ -1148,19 +1509,6 @@ export function ProductsPage() {
                 className="w-full bg-transparent text-[13px] text-ink-700 outline-none placeholder:text-ink-300"
               />
             </div>
-            <label className="flex min-w-0 items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2">
-              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">Tipo</span>
-              <select
-                value={offerType}
-                onChange={(e) => setOfferType(e.target.value as 'all' | OfferType)}
-                className="w-full bg-transparent text-[12px] font-medium text-ink-700 outline-none"
-              >
-                <option value="all">Todos</option>
-                <option value="physical">{getOfferTypeLabel('physical')}</option>
-                <option value="service">{getOfferTypeLabel('service')}</option>
-                <option value="hybrid">{getOfferTypeLabel('hybrid')}</option>
-              </select>
-            </label>
             <label className="flex min-w-0 items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2">
               <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">Categoría</span>
               <select
@@ -1174,7 +1522,7 @@ export function ProductsPage() {
               </select>
             </label>
             <button
-              onClick={() => { setSearch(''); setOfferType('all'); setCategory('all'); }}
+              onClick={() => { setSearch(''); setCategory('all'); }}
               className="rounded-full border border-[rgba(17,17,16,0.08)] px-3 py-2 text-[11px] font-semibold text-ink-500 transition hover:bg-[rgba(17,17,16,0.04)]"
             >
               Limpiar
@@ -1184,7 +1532,9 @@ export function ProductsPage() {
 
         <div className="min-h-0 flex-1 overflow-y-auto pr-1">
           <div className="grid gap-2.5 lg:grid-cols-2 2xl:grid-cols-3">
-            {filteredProducts.map((product) => (
+            {filteredProducts.map((product) => {
+              const relationSummary = productConnectionSummary[product.id];
+              return (
               <Card key={product.id} className="overflow-hidden">
                 <div className="grid grid-cols-1 gap-0 sm:grid-cols-[92px_1fr]">
                   <div className="h-[128px] rounded-l-3xl sm:h-full sm:min-h-[128px]" style={{ background: 'rgba(17,17,16,0.05)' }}>
@@ -1194,8 +1544,8 @@ export function ProductsPage() {
                   </div>
                   <div className="space-y-2.5 p-3">
                     <div className="flex flex-wrap items-center gap-1">
-                      <Tag text={getOfferTypeLabel(product.offerType)} color={getOfferTypeBadge(product.offerType)} />
                       <Tag text={getPriceTypeLabel(product.priceType)} color="bg-ink-100/60 text-ink-500" />
+                      <Tag text={getProductStatusLabel(product.status)} color={getProductStatusColor(product.status)} />
                       {formatPromotionLabel(product) ? (
                         <Tag text={formatPromotionLabel(product)} color="bg-brand-100/70 text-brand-700" />
                       ) : null}
@@ -1219,6 +1569,15 @@ export function ProductsPage() {
                           {formatPrice(product.variants[0]?.price ?? 0, getCurrency(product))}
                         </p>
                       </div>
+                    </div>
+                    <div className="rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.025)] px-2.5 py-2">
+                      <p className="lab-stat-label">Conexiones de catálogo</p>
+                      <p className="mt-0.5 text-[12px] font-bold text-ink-800">
+                        {relationSummary?.count ?? 0} relacionadas
+                      </p>
+                      <p className="mt-0.5 line-clamp-1 text-[11px] text-ink-500">
+                        {relationSummary?.labels.length ? relationSummary.labels.slice(0, 2).join(' · ') : 'Sin conexiones'}
+                      </p>
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex flex-wrap gap-1">
@@ -1250,7 +1609,8 @@ export function ProductsPage() {
                   </div>
                 </div>
               </Card>
-            ))}
+            );
+            })}
           </div>
         </div>
       </div>
@@ -1259,10 +1619,16 @@ export function ProductsPage() {
         <OfferEditor
           product={selectedProduct}
           categories={categories.filter((item) => item !== 'all')}
+          products={products}
           productTitles={productTitles}
           relations={productRelations}
+          recommendationSignals={productSignals[selectedProduct.id]}
+          liveProductPromotions={livePromotionsByProduct[selectedProduct.id] ?? []}
           onClose={() => setSelectedProduct(null)}
           onSave={handleSaveProduct}
+          onCreateRelation={handleCreateRelation}
+          onUpdateRelation={handleUpdateRelation}
+          onDeleteRelation={handleDeleteRelation}
         />
       )}
     </div>

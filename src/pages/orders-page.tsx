@@ -1,232 +1,305 @@
-import { useMemo, useState } from 'react';
-import { CalendarClock, PackageCheck, Search, Wrench } from 'lucide-react';
-import { ecommerceOrders } from '../data/ecommerce';
-import { Card, OrderStatusBadge, SectionTitle, Tag } from '../components/ui/primitives';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { CalendarClock, PackageCheck, Plus, Search, Wrench } from 'lucide-react';
+import { api } from '../services/api';
+import type { OrderApiItem } from '../services/api';
+import { Button, Card, OrderStatusBadge, PaymentStatusBadge, Tag } from '../components/ui/primitives';
 import { PageHeader } from '../components/ui/page-header';
-import type { EcommerceOrder, OfferType, OrderKind } from '../types';
+import type { OrderKind, OrderStatus, PaymentStatus } from '../types';
 
 function formatCop(value: number) {
-  if (value <= 0) return 'Pendiente de cotizar';
-  return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
+  if (value <= 0) return 'Pendiente';
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
 function formatDate(ts: string) {
-  return new Date(ts).toLocaleString('es-CO', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(ts).toLocaleString('es-CO', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
-function getOrderKindLabel(kind: OrderKind) {
+function getOrderKindLabel(kind: string) {
   if (kind === 'purchase') return 'Compra';
   if (kind === 'booking') return 'Reserva';
-  return 'Solicitud de cotización';
+  return 'Cotizacion';
 }
 
-function getOrderKindColor(kind: OrderKind) {
+function getOrderKindColor(kind: string) {
   if (kind === 'purchase') return 'bg-blue-100 text-blue-700';
   if (kind === 'booking') return 'bg-violet-100 text-violet-700';
   return 'bg-amber-100 text-amber-700';
 }
 
-function getOfferTypeColor(type: OfferType) {
-  if (type === 'physical') return 'bg-blue-50 text-blue-700';
-  if (type === 'service') return 'bg-violet-50 text-violet-700';
-  return 'bg-amber-50 text-amber-700';
+function getStatusLabel(status: OrderStatus | 'all') {
+  if (status === 'all') return 'Todos';
+  if (status === 'new') return 'Nuevo';
+  if (status === 'paid') return 'Pagado';
+  if (status === 'processing') return 'Procesando';
+  if (status === 'shipped') return 'Enviado';
+  if (status === 'delivered') return 'Entregado';
+  return 'Cancelado';
 }
 
+function getPaymentStatusLabel(status: PaymentStatus | 'all') {
+  if (status === 'all') return 'Todos';
+  if (status === 'pending') return 'Pendiente';
+  if (status === 'paid') return 'Pagado';
+  if (status === 'partially_paid') return 'Parcial';
+  if (status === 'refunded') return 'Reembolsado';
+  return 'Anulado';
+}
+
+const channelColors: Record<string, string> = {
+  ecommerce: 'bg-violet-100 text-violet-800',
+  whatsapp: 'bg-emerald-100 text-emerald-800',
+  instagram: 'bg-pink-100 text-pink-800',
+  web: 'bg-blue-100 text-blue-800',
+  app: 'bg-slate-100 text-slate-800',
+};
+
 export function OrdersPage() {
+  const navigate = useNavigate();
+  const [orders, setOrders] = useState<OrderApiItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<'all' | EcommerceOrder['status']>('all');
-  const [kind, setKind] = useState<'all' | OrderKind>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all');
+  const [kindFilter, setKindFilter] = useState<'all' | OrderKind>('all');
+  const [paymentFilter, setPaymentFilter] = useState<'all' | PaymentStatus>('all');
 
-  const statuses = useMemo(() => ['all', ...Array.from(new Set(ecommerceOrders.map((order) => order.status)))], []);
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params: Record<string, string> = {};
+      if (statusFilter !== 'all') params.status = statusFilter;
+      if (kindFilter !== 'all') params.order_kind = kindFilter;
+      if (paymentFilter !== 'all') params.payment_status = paymentFilter;
+      if (search.trim()) params.search = search.trim();
+      const data = await api.getOrders(params);
+      setOrders(data);
+    } catch {
+      setOrders([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [kindFilter, paymentFilter, search, statusFilter]);
 
-  const filtered = ecommerceOrders.filter((order) => {
-    const q = search.toLowerCase();
-    const statusOk = status === 'all' || order.status === status;
-    const kindOk = kind === 'all' || order.orderKind === kind;
-    const searchOk =
-      !q ||
-      order.id.toLowerCase().includes(q) ||
-      order.customerName.toLowerCase().includes(q) ||
-      order.items.some((item) => item.sku.toLowerCase().includes(q) || item.title.toLowerCase().includes(q));
-    return statusOk && kindOk && searchOk;
-  });
+  useEffect(() => {
+    const timer = setTimeout(loadOrders, search ? 320 : 0);
+    return () => clearTimeout(timer);
+  }, [loadOrders, search]);
 
-  const summary = useMemo(() => ({
-    purchase: ecommerceOrders.filter((order) => order.orderKind === 'purchase').length,
-    booking: ecommerceOrders.filter((order) => order.orderKind === 'booking').length,
-    quote: ecommerceOrders.filter((order) => order.orderKind === 'quote_request').length,
-  }), []);
+  const summary = useMemo(
+    () => ({
+      purchase: orders.filter((item) => item.order_kind === 'purchase').length,
+      booking: orders.filter((item) => item.order_kind === 'booking').length,
+      quote: orders.filter((item) => item.order_kind === 'quote_request').length,
+    }),
+    [orders],
+  );
 
   return (
-    <div className="page-shell">
-      <div className="page-stack">
+    <div className="page-shell overflow-hidden">
+      <div className="page-stack overflow-hidden">
         <PageHeader
-          eyebrow="Operacion comercial"
-          title="Pedidos y solicitudes"
-          description="Aquí conviven compras, reservas de servicio y solicitudes híbridas o de cotización."
+          eyebrow="Comercio"
+          title="Pedidos"
+          description="Gestiona compras, reservas y cotizaciones en un solo flujo operativo."
+          actions={
+            <Button variant="primary" onClick={() => navigate('/orders/new')}>
+              <Plus size={14} /> Nuevo pedido
+            </Button>
+          }
         />
 
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card className="p-4">
+        <div className="grid shrink-0 gap-3 md:grid-cols-3">
+          <Card className="p-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-ink-400">Compras</p>
-              <div className="rounded-lg bg-blue-100 p-2 text-blue-700"><PackageCheck size={15} /></div>
+              <p className="text-[11px] font-semibold text-ink-400">Compras</p>
+              <div className="rounded-lg bg-blue-100 p-1.5 text-blue-700">
+                <PackageCheck size={14} />
+              </div>
             </div>
-            <p className="mt-2 text-2xl font-bold text-ink-900">{summary.purchase}</p>
+            <p className="mt-1.5 text-[24px] font-bold text-ink-900">{summary.purchase}</p>
           </Card>
-          <Card className="p-4">
+          <Card className="p-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-ink-400">Reservas</p>
-              <div className="rounded-lg bg-violet-100 p-2 text-violet-700"><CalendarClock size={15} /></div>
+              <p className="text-[11px] font-semibold text-ink-400">Reservas</p>
+              <div className="rounded-lg bg-violet-100 p-1.5 text-violet-700">
+                <CalendarClock size={14} />
+              </div>
             </div>
-            <p className="mt-2 text-2xl font-bold text-ink-900">{summary.booking}</p>
+            <p className="mt-1.5 text-[24px] font-bold text-ink-900">{summary.booking}</p>
           </Card>
-          <Card className="p-4">
+          <Card className="p-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-ink-400">Cotizaciones</p>
-              <div className="rounded-lg bg-amber-100 p-2 text-amber-700"><Wrench size={15} /></div>
+              <p className="text-[11px] font-semibold text-ink-400">Cotizaciones</p>
+              <div className="rounded-lg bg-amber-100 p-1.5 text-amber-700">
+                <Wrench size={14} />
+              </div>
             </div>
-            <p className="mt-2 text-2xl font-bold text-ink-900">{summary.quote}</p>
+            <p className="mt-1.5 text-[24px] font-bold text-ink-900">{summary.quote}</p>
           </Card>
         </div>
 
-        <Card className="p-3">
-          <SectionTitle title="Filtrar operación comercial" subtitle="Distingue rápido entre una compra, una reserva de servicio y una oportunidad híbrida." />
-          <div className="mt-3 flex flex-col gap-2 xl:flex-row">
-            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[rgba(17,17,16,0.09)] bg-[rgba(17,17,16,0.025)] px-3 py-2">
-              <Search size={14} className="text-ink-400" />
+        <Card className="shrink-0 p-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[12px] font-semibold text-ink-700">Filtrar pedidos</p>
+            <p className="rounded-full bg-[rgba(17,17,16,0.05)] px-2.5 py-1 text-[10px] font-semibold text-ink-500">
+              {orders.length} resultados
+            </p>
+          </div>
+          <div className="mt-2 grid gap-2">
+            <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-2">
+              <Search size={13} className="text-ink-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por pedido, cliente, oferta o SKU..."
-                className="w-full bg-transparent text-sm text-ink-700 outline-none placeholder:text-ink-400"
+                placeholder="Buscar por cliente o notas..."
+                className="w-full bg-transparent text-[13px] text-ink-700 outline-none placeholder:text-ink-300"
               />
             </div>
-            <div className="flex flex-wrap gap-1">
-              {(['all', 'purchase', 'booking', 'quote_request'] as Array<'all' | OrderKind>).map((item) => (
+
+            <div className="flex flex-wrap gap-1.5">
+              {(['all', 'purchase', 'booking', 'quote_request'] as const).map((item) => (
                 <button
                   key={item}
-                  onClick={() => setKind(item)}
-                  className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                    kind === item ? 'bg-brand-500 text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.08)]'
+                  onClick={() => setKindFilter(item)}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                    kindFilter === item ? 'bg-brand-500 text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.09)]'
                   }`}
                 >
-                  {item === 'all' ? 'Todos los tipos' : getOrderKindLabel(item)}
+                  {item === 'all' ? 'Tipo: todos' : `Tipo: ${getOrderKindLabel(item)}`}
                 </button>
               ))}
             </div>
-            <div className="flex flex-wrap gap-1">
-              {statuses.map((item) => (
+
+            <div className="flex flex-wrap gap-1.5">
+              {(['all', 'new', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'] as const).map((item) => (
                 <button
                   key={item}
-                  onClick={() => setStatus(item as typeof status)}
-                  className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                    status === item ? 'bg-slate-900 text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.08)]'
+                  onClick={() => setStatusFilter(item)}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                    statusFilter === item ? 'bg-[#111110] text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.09)]'
                   }`}
                 >
-                  {item === 'all' ? 'Todos los estados' : item}
+                  Estado: {getStatusLabel(item)}
                 </button>
               ))}
             </div>
-          </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            <div className="rounded-xl border border-blue-100 bg-blue-50 p-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-blue-700">Compra</p>
-              <p className="mt-1 text-sm text-blue-900">Se factura, se prepara y se entrega o despacha.</p>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(['all', 'pending', 'paid', 'partially_paid', 'refunded', 'voided'] as const).map((item) => (
+                <button
+                  key={item}
+                  onClick={() => setPaymentFilter(item)}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                    paymentFilter === item ? 'bg-violet-500 text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.09)]'
+                  }`}
+                >
+                  Pago: {getPaymentStatusLabel(item)}
+                </button>
+              ))}
             </div>
-            <div className="rounded-xl border border-violet-100 bg-violet-50 p-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-violet-700">Reserva</p>
-              <p className="mt-1 text-sm text-violet-900">Se agenda, se confirma y luego se presta el servicio.</p>
-            </div>
-            <div className="rounded-xl border border-amber-100 bg-amber-50 p-3">
-              <p className="text-xs font-bold uppercase tracking-wide text-amber-700">Cotización</p>
-              <p className="mt-1 text-sm text-amber-900">Se arma una propuesta comercial antes del cierre.</p>
+
+            <div className="flex justify-end">
+              <button
+                onClick={() => {
+                  setSearch('');
+                  setStatusFilter('all');
+                  setKindFilter('all');
+                  setPaymentFilter('all');
+                }}
+                className="rounded-full border border-[rgba(17,17,16,0.08)] px-3 py-2 text-[11px] font-semibold text-ink-500 transition hover:bg-[rgba(17,17,16,0.04)]"
+              >
+                Limpiar filtros
+              </button>
             </div>
           </div>
         </Card>
 
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1040px] text-left text-sm">
-              <thead className="bg-[rgba(17,17,16,0.025)] text-xs uppercase tracking-wide text-ink-400">
-                <tr>
-                  <th className="px-4 py-3">Operación</th>
-                  <th className="px-4 py-3">Cliente</th>
-                  <th className="px-4 py-3">Tipo</th>
-                  <th className="px-4 py-3">Detalle</th>
-                  <th className="px-4 py-3">Canal</th>
-                  <th className="px-4 py-3">Valor</th>
-                  <th className="px-4 py-3">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((order) => (
-                  <tr key={order.id} className="border-t border-[rgba(17,17,16,0.06)] align-top">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-ink-800">{order.id}</p>
-                      <p className="text-xs text-ink-400">{formatDate(order.updatedAt)}</p>
-                    </td>
-                    <td className="px-4 py-3 text-ink-700">{order.customerName}</td>
-                    <td className="px-4 py-3">
-                      <Tag text={getOrderKindLabel(order.orderKind)} color={getOrderKindColor(order.orderKind)} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="space-y-1">
-                        {order.items.map((item) => (
-                          <div key={`${order.id}-${item.sku}`} className="rounded-lg bg-[rgba(17,17,16,0.025)] px-3 py-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-xs font-semibold text-ink-800">{item.title}</p>
-                              <Tag
-                                text={item.offerType === 'physical' ? 'Físico' : item.offerType === 'service' ? 'Servicio' : 'Híbrido'}
-                                color={getOfferTypeColor(item.offerType)}
-                              />
-                            </div>
-                            <p className="mt-1 text-xs text-ink-400">{item.sku} · {item.qty} unidad(es)</p>
-                          </div>
-                        ))}
-                        {order.orderKind === 'booking' && (
-                          <p className="text-xs text-violet-700">Agendado para {order.scheduledFor ? formatDate(order.scheduledFor) : 'pendiente'} · {order.serviceLocation}</p>
-                        )}
-                        {order.orderKind === 'quote_request' && (
-                          <p className="text-xs text-amber-700">Pendiente de propuesta comercial · {order.serviceLocation}</p>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Tag
-                        text={order.channel}
-                        color={
-                          order.channel === 'ecommerce'
-                            ? 'bg-violet-100 text-violet-800'
-                            : order.channel === 'whatsapp'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : order.channel === 'instagram'
-                                ? 'bg-pink-100 text-pink-800'
-                                : 'bg-blue-100 text-blue-800'
-                        }
-                      />
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-ink-900">{formatCop(order.total)}</td>
-                    <td className="px-4 py-3">
-                      <OrderStatusBadge status={order.status} />
-                    </td>
+        <Card className="min-h-0 flex-1 overflow-auto p-0">
+          {loading ? (
+            <div className="p-4 text-[13px] text-ink-400">Cargando pedidos...</div>
+          ) : orders.length === 0 ? (
+            <div className="p-8 text-center text-[13px] text-ink-500">
+              No hay pedidos con los filtros actuales.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1100px] text-left text-sm">
+                <thead className="bg-[rgba(17,17,16,0.025)] text-[11px] uppercase tracking-[0.08em] text-ink-400">
+                  <tr>
+                    <th className="px-4 py-3">Pedido</th>
+                    <th className="px-4 py-3">Cliente</th>
+                    <th className="px-4 py-3">Tipo</th>
+                    <th className="px-4 py-3">Items</th>
+                    <th className="px-4 py-3">Canal</th>
+                    <th className="px-4 py-3">Total</th>
+                    <th className="px-4 py-3">Pago</th>
+                    <th className="px-4 py-3">Estado</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-
-        <Card className="p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <PackageCheck size={14} className="text-brand-600" />
-            <p className="text-sm font-semibold text-ink-900">Lectura operativa</p>
-          </div>
-          <p className="text-sm text-ink-600">
-            Si el cliente vende servicios, aquí debe hablarse de <span className="font-semibold">reservas</span> y <span className="font-semibold">capacidad</span>. Si vende físicos, de <span className="font-semibold">pedidos</span> y <span className="font-semibold">despacho</span>. Y si vende híbridos, de ambas cosas al mismo tiempo.
-          </p>
+                </thead>
+                <tbody>
+                  {orders.map((order) => (
+                    <tr
+                      key={order.id}
+                      className="border-t border-[rgba(17,17,16,0.06)] align-top transition hover:bg-[rgba(17,17,16,0.015)]"
+                    >
+                      <td className="px-4 py-3">
+                        <Link to={`/orders/${order.id}`} className="block">
+                          <p className="font-semibold text-brand-600">{order.display_order_number}</p>
+                          <p className="text-xs text-ink-400">{formatDate(order.created_at)}</p>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link to={`/orders/${order.id}`} className="text-ink-700">
+                          {order.customer_name || 'Sin nombre'}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Tag text={getOrderKindLabel(order.order_kind)} color={getOrderKindColor(order.order_kind)} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="space-y-0.5">
+                          {(order.items || []).slice(0, 3).map((item, index) => (
+                            <p key={`${order.id}-${index}`} className="text-xs text-ink-600">
+                              {item.title} x{item.qty}
+                            </p>
+                          ))}
+                          {(order.items || []).length > 3 ? (
+                            <p className="text-xs text-ink-400">+{order.items.length - 3} mas</p>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Tag
+                          text={order.channel}
+                          color={channelColors[order.channel] || 'bg-slate-100 text-slate-700'}
+                        />
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-ink-900">{formatCop(order.total)}</td>
+                      <td className="px-4 py-3">
+                        <PaymentStatusBadge status={order.payment_status} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <OrderStatusBadge status={order.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Card>
       </div>
     </div>
   );
 }
+

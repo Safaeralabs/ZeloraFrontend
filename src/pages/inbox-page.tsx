@@ -129,6 +129,7 @@ function buildDetail(summary: InboxConversationSummary, detail: ConvDetail | nul
   return {
     ...summary,
     metadata: (detail?.metadata as Record<string, unknown> | undefined) || {},
+    salesSession: detail?.sales_session || null,
     contactMemory: detail?.contact_memory || null,
     nextStep: detail?.next_step || summary.nextStep,
     summary: detail?.conversation_summary || summary.summary,
@@ -307,19 +308,24 @@ export function InboxPage() {
   const [appChat, setAppChat] = useState<AppChatConnectionApiItem | null>(null);
   const [webWidget, setWebWidget] = useState<WebWidgetConnectionApiItem | null>(null);
   const [whatsapp, setWhatsApp] = useState<WhatsAppConnectionApiItem | null>(null);
+  const initialLoadDoneRef = useRef(false);
 
   useEffect(() => {
-    void loadInbox();
+    void loadInbox({ initial: true });
   }, []);
 
   // Auto-refresh conversation list when WebSocket messages arrive
   useAutoRefreshConversations(() => {
-    void refreshInbox();
-  });
+    void refreshInbox({ silent: true });
+  }, true, { enablePolling: !connected, pollingMs: 15000 });
 
-  async function loadInbox() {
-    setListLoading(true);
-    setError(null);
+  async function loadInbox(options?: { initial?: boolean; silent?: boolean }) {
+    const isInitial = Boolean(options?.initial) && !initialLoadDoneRef.current;
+    const isSilent = Boolean(options?.silent);
+    if (isInitial) {
+      setListLoading(true);
+      setError(null);
+    }
     try {
       const [conversations, productsResult, articlesResult, documentsResult, ordersResult, appChatResult, webWidgetResult, whatsappResult] = await Promise.all([
         api.getConversations(),
@@ -344,18 +350,28 @@ export function InboxPage() {
       if (!selectedId && conversations.length > 0) {
         setSelectedId(conversations[0].id);
       }
+      initialLoadDoneRef.current = true;
     } catch (loadError) {
       const message = loadError instanceof Error ? loadError.message : 'No se pudo cargar el inbox.';
-      setError(message);
+      if (!isSilent) {
+        setError(message);
+      }
     } finally {
-      setListLoading(false);
-      setRefreshing(false);
+      if (isInitial) {
+        setListLoading(false);
+      }
+      if (!isSilent) {
+        setRefreshing(false);
+      }
     }
   }
 
-  async function refreshInbox() {
-    setRefreshing(true);
-    await loadInbox();
+  async function refreshInbox(options?: { silent?: boolean }) {
+    const isSilent = Boolean(options?.silent);
+    if (!isSilent) {
+      setRefreshing(true);
+    }
+    await loadInbox({ silent: isSilent });
   }
 
   async function refreshConversation(id: string) {

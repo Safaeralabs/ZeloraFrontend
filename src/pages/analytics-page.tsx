@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { BarChart3, CalendarRange, Lightbulb, TrendingUp } from 'lucide-react';
+import { CalendarRange, TrendingUp } from 'lucide-react';
 import { KpiCard } from '../components/ui/primitives';
 import { PageHeader } from '../components/ui/page-header';
 import { api } from '../services/api';
@@ -204,21 +204,7 @@ export function AnalyticsPage() {
           eyebrow="Analitica conversacional"
           title="Analytics"
           description="Vista historica para analizar tendencias, comparativos y decisiones de crecimiento."
-          meta={(
-            <div className="flex items-center gap-2 rounded-full border border-indigo-200 bg-white/70 px-3 py-1.5 text-xs font-semibold text-indigo-700 backdrop-blur-sm">
-              <BarChart3 size={14} />
-              Comparativo por periodos
-            </div>
-          )}
-        >
-          <div className="flex items-start gap-2 rounded-xl border border-indigo-100 bg-white/70 p-3 text-xs text-ink-600 backdrop-blur-sm">
-            <Lightbulb size={14} className="mt-0.5 text-indigo-500" />
-            <p>
-              Diferencia clave: <span className="font-semibold">Dashboard</span> es operativo en tiempo real.
-              <span className="font-semibold"> Analytics</span> es analisis de tendencias, comparativos y planeacion.
-            </p>
-          </div>
-        </PageHeader>
+        />
 
         <div className="page-section-card py-3">
           <div className="flex flex-wrap items-center gap-2">

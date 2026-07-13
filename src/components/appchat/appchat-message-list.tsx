@@ -1,7 +1,163 @@
+import { useState } from 'react';
 import type { RefObject } from 'react';
-import type { AppChatPublicConfig, MessageItem, PublicProductApiItem } from '../../services/api';
+import type { AppChatPublicConfig, ChatCheckoutCompactPayload, ChatCheckoutShippingFormPayload, ChatProductCard, MessageItem, PublicProductApiItem } from '../../services/api';
+import { AppChatProductCards } from './appchat-product-cards';
 import { formatTime, renderRichMessage } from './appchat-utils';
 import './appchat-escalation.css';
+
+function ShippingFormCard({
+  payload,
+  onSubmit,
+}: {
+  payload: ChatCheckoutShippingFormPayload;
+  onSubmit: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+}) {
+  const [values, setValues] = useState<Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>>(payload.initial_values || {});
+  const [error, setError] = useState('');
+
+  function handleSubmit(event: { preventDefault: () => void }) {
+    event.preventDefault();
+    const missing = payload.required_fields.filter((field) => !String(values[field] || '').trim());
+    if (missing.length > 0) {
+      setError('Completa los campos obligatorios antes de enviar.');
+      return;
+    }
+    setError('');
+    onSubmit(values);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-2 rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/85 p-2.5">
+      <p className="text-[11px] font-semibold text-ink-700">{payload.title}</p>
+      <div className="mt-2 grid gap-2">
+        {payload.fields.map((field) => (
+          <label key={field.key} className="block">
+            <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-500">
+              {field.label}{field.required ? ' *' : ''}
+            </span>
+            <input
+              type={field.input_type === 'tel' ? 'tel' : 'text'}
+              value={values[field.key] || ''}
+              placeholder={field.placeholder}
+              onChange={(e) => setValues((current) => ({ ...current, [field.key]: e.target.value }))}
+              className="w-full rounded-lg border border-[rgba(17,17,16,0.10)] bg-white px-2.5 py-2 text-[12px] text-ink-800 outline-none focus:border-brand-400"
+            />
+          </label>
+        ))}
+      </div>
+      {error ? <p className="mt-2 text-[11px] font-medium text-red-600">{error}</p> : null}
+      <button
+        type="submit"
+        className="mt-2 rounded-full bg-brand-500 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-600"
+      >
+        {payload.submit_label || 'Enviar datos'}
+      </button>
+    </form>
+  );
+}
+
+function CheckoutCompactCard({
+  payload,
+  onSubmit,
+}: {
+  payload: ChatCheckoutCompactPayload;
+  onSubmit: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+}) {
+  if ((payload.cart_items || []).length === 0) {
+    return (
+      <div className="mt-2 rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/90 p-2.5">
+        <p className="text-[11px] font-semibold text-ink-700">{payload.title || 'Carrito vacio'}</p>
+        <p className="mt-1 text-[12px] text-ink-600">Tu carrito quedo vacio. Si quieres, puedo ayudarte a volver a agregar el producto.</p>
+      </div>
+    );
+  }
+
+  const [values, setValues] = useState<Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>>(payload.initial_values || {});
+  const [error, setError] = useState('');
+  const paymentOptions = payload.payment_options || [];
+  const selectedPaymentMethod = String(values.payment_method || '');
+
+  function handleSubmit(event: { preventDefault: () => void }) {
+    event.preventDefault();
+    const missing = payload.required_fields.filter((field) => !String(values[field] || '').trim());
+    if (missing.length > 0) {
+      setError('Completa los campos obligatorios antes de confirmar.');
+      return;
+    }
+    setError('');
+    onSubmit(values);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-2 rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/90 p-2.5">
+      <p className="text-[11px] font-semibold text-ink-700">{payload.title}</p>
+      <div className="mt-2 rounded-lg border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.02)] p-2">
+        {payload.cart_items.map((item) => (
+          <div key={`${item.product_id}-${item.title}`} className="flex items-center justify-between py-1 text-[11px]">
+            <span className="font-medium text-ink-700">{item.title} x{item.qty}</span>
+            <span className="font-semibold text-ink-900">${Math.round(item.subtotal).toLocaleString()}</span>
+          </div>
+        ))}
+        <div className="mt-1 border-t border-[rgba(17,17,16,0.08)] pt-1.5 text-[11px] font-semibold text-ink-900">
+          Total: ${Math.round(payload.total || 0).toLocaleString()} {payload.currency}
+        </div>
+      </div>
+      {paymentOptions.length > 0 ? (
+        <div className="mt-2 rounded-lg border border-[rgba(17,17,16,0.08)] bg-white p-2">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-500">Metodo de pago</p>
+          <div className="mt-1.5 grid gap-1.5">
+            {paymentOptions.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => setValues((current) => ({ ...current, payment_method: option.id }))}
+                className={`rounded-lg border px-2 py-1.5 text-left transition ${
+                  selectedPaymentMethod === option.id
+                    ? 'border-brand-300 bg-brand-50/70'
+                    : 'border-[rgba(17,17,16,0.09)] bg-[rgba(17,17,16,0.02)]'
+                }`}
+              >
+                <p className="text-[11px] font-semibold text-ink-800">{option.label}</p>
+                {option.description ? <p className="mt-0.5 text-[10px] text-ink-500">{option.description}</p> : null}
+              </button>
+            ))}
+          </div>
+          {selectedPaymentMethod ? (
+            <p className="mt-2 text-[10px] text-ink-600">
+              {
+                paymentOptions.find((option) => option.id === selectedPaymentMethod)?.instructions
+                || 'Te compartiremos los pasos de pago al confirmar.'
+              }
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="mt-2 grid gap-2">
+        {payload.fields.map((field) => (
+          <label key={field.key} className="block">
+            <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-500">
+              {field.label}{field.required ? ' *' : ''}
+            </span>
+            <input
+              type={field.input_type === 'tel' ? 'tel' : field.input_type === 'email' ? 'email' : 'text'}
+              value={values[field.key] || ''}
+              placeholder={field.placeholder}
+              onChange={(e) => setValues((current) => ({ ...current, [field.key]: e.target.value }))}
+              className="w-full rounded-lg border border-[rgba(17,17,16,0.10)] bg-white px-2.5 py-2 text-[12px] text-ink-800 outline-none focus:border-brand-400"
+            />
+          </label>
+        ))}
+      </div>
+      {error ? <p className="mt-2 text-[11px] font-medium text-red-600">{error}</p> : null}
+      <button
+        type="submit"
+        className="mt-2 rounded-full bg-brand-500 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-600"
+      >
+        {payload.submit_label || 'Confirmar pedido'}
+      </button>
+    </form>
+  );
+}
 
 function BotAvatar({ config }: { config: Pick<AppChatPublicConfig, 'header_logo_url' | 'app_name' | 'primary_color'> }) {
   if (config.header_logo_url) {
@@ -35,6 +191,10 @@ export function AppChatMessageList({
   bubbleTextClass,
   productHrefMap,
   config,
+  onSelectProduct,
+  onSubmitShippingForm,
+  onSubmitCompactCheckout,
+  onConfirmOrder,
 }: {
   messages: MessageItem[];
   typingMessage: MessageItem | null;
@@ -47,6 +207,10 @@ export function AppChatMessageList({
   bubbleTextClass: string;
   productHrefMap: Map<string, PublicProductApiItem>;
   config: Pick<AppChatPublicConfig, 'user_bubble_color' | 'agent_bubble_color' | 'header_logo_url' | 'app_name' | 'primary_color' | 'component_style'>;
+  onSelectProduct?: (card: ChatProductCard) => void;
+  onSubmitShippingForm?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+  onSubmitCompactCheckout?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+  onConfirmOrder?: () => void;
 }) {
   const resolveProduct = (href: string) => productHrefMap.get(href);
   const userBubbleClass =
@@ -104,6 +268,26 @@ export function AppChatMessageList({
                       style={{ backgroundColor: config.agent_bubble_color || '#ffffff' }}
                     >
                       {renderRichMessage(message.content, bubbleTextClass, 'font-semibold text-ink-900', resolveProduct)}
+                      {onConfirmOrder && /confirmas que cree el pedido/i.test(message.content || '') ? (
+                        <div className="mt-2">
+                          <button
+                            type="button"
+                            onClick={onConfirmOrder}
+                            className="rounded-full bg-brand-500 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-600"
+                          >
+                            Confirmar pedido
+                          </button>
+                        </div>
+                      ) : null}
+                      {message.ui_payload?.type === 'product_list' && onSelectProduct ? (
+                        <AppChatProductCards payload={message.ui_payload} onSelect={onSelectProduct} />
+                      ) : null}
+                      {message.ui_payload?.type === 'checkout_shipping_form' && onSubmitShippingForm ? (
+                        <ShippingFormCard payload={message.ui_payload} onSubmit={onSubmitShippingForm} />
+                      ) : null}
+                      {message.ui_payload?.type === 'checkout_compact' && onSubmitCompactCheckout ? (
+                        <CheckoutCompactCard payload={message.ui_payload} onSubmit={onSubmitCompactCheckout} />
+                      ) : null}
                     </div>
                     <span className="px-1 text-[10px] text-slate-400">{formatTime(message.timestamp)}</span>
                   </div>

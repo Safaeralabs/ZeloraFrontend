@@ -3,7 +3,16 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { AppChatShell } from '../components/appchat/appchat-shell';
 import { api } from '../services/api';
-import type { AppChatPublicConfig, MessageItem, PublicProductApiItem } from '../services/api';
+import type {
+  AppChatInboundPayload,
+  AppChatPublicConfig,
+  ChatCheckoutCompactPayload,
+  ChatCheckoutShippingFormPayload,
+  ChatProductCard,
+  ChatUiPayload,
+  MessageItem,
+  PublicProductApiItem,
+} from '../services/api';
 import { mergeMessages } from '../components/appchat/appchat-utils';
 
 const DEFAULT_CONFIG: AppChatPublicConfig = {
@@ -47,6 +56,33 @@ const DEFAULT_CONFIG: AppChatPublicConfig = {
   public_app_url: '',
 };
 
+function parseUiPayload(raw: unknown): ChatUiPayload | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const payload = raw as Record<string, unknown>;
+  if (payload.type === 'product_list') {
+    if (payload.layout !== 'cards' || typeof payload.title !== 'string') return null;
+    if (!Array.isArray(payload.products)) return null;
+    return payload as unknown as ChatUiPayload;
+  }
+  if (payload.type === 'checkout_shipping_form') {
+    if (typeof payload.title !== 'string' || !Array.isArray(payload.fields)) return null;
+    return payload as unknown as ChatCheckoutShippingFormPayload;
+  }
+  if (payload.type === 'checkout_compact') {
+    if (typeof payload.title !== 'string' || !Array.isArray(payload.fields) || !Array.isArray(payload.cart_items)) return null;
+    return payload as unknown as ChatUiPayload;
+  }
+  return null;
+}
+
+function normalizeChatText(value: string): string {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
 export function AppChatPublicPage() {
   const { orgSlug = '' } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -73,6 +109,8 @@ export function AppChatPublicPage() {
   const pendingBotMessagesRef = useRef<MessageItem[]>([]);
   const botRevealTimeoutRef = useRef<number | null>(null);
   const botTypingIntervalRef = useRef<number | null>(null);
+  const shouldAutoScrollRef = useRef(false);
+  const processedAddProductRef = useRef('');
 
   const [sessionId] = useState(() => {
     const key = `zelora_appchat_session_${orgSlug || 'public'}`;
@@ -96,7 +134,7 @@ export function AppChatPublicPage() {
   }
 
   function getBotTypingStep(content: string) {
-    return Math.max(14, Math.min(32, 2600 / Math.max(content.trim().length, 1)));
+    return Math.max(20, Math.min(44, 3000 / Math.max(content.trim().length, 1)));
   }
 
   function clearBotAnimationTimers() {
@@ -108,13 +146,18 @@ export function AppChatPublicPage() {
     const fullContent = message.content;
     const step = getBotTypingStep(fullContent);
     let visibleLength = 0;
+    let renderCounter = 0;
     setIsBotTyping(false);
     setTypingMessage({ ...message, content: '' });
     botTypingIntervalRef.current = window.setInterval(() => {
       visibleLength = Math.min(visibleLength + 1, fullContent.length);
-      setTypingMessage({ ...message, content: fullContent.slice(0, visibleLength) });
+      renderCounter += 1;
+      if (renderCounter % 2 === 0 || visibleLength >= fullContent.length) {
+        setTypingMessage({ ...message, content: fullContent.slice(0, visibleLength) });
+      }
       if (visibleLength >= fullContent.length) {
         if (botTypingIntervalRef.current) { window.clearInterval(botTypingIntervalRef.current); botTypingIntervalRef.current = null; }
+        shouldAutoScrollRef.current = true;
         setMessages((current) => mergeMessages(current, [message]));
         setTypingMessage(null);
         if (pendingBotMessagesRef.current.length > 0) { revealNextBotMessage(); } else { setIsBotTyping(false); }
@@ -186,18 +229,31 @@ export function AppChatPublicPage() {
     const content = typeof raw.content === 'string' ? raw.content : '';
     const timestamp = typeof raw.timestamp === 'string' ? raw.timestamp : new Date().toISOString();
     if (!id || !role || !content) return;
-    const parsed = { id, role, content, timestamp } satisfies MessageItem;
+    const parsed: MessageItem = {
+      id,
+      role,
+      content,
+      timestamp,
+      ui_payload: parseUiPayload(raw.ui_payload),
+    };
     if (role === 'bot') { enqueueBotMessages([parsed]); return; }
+    shouldAutoScrollRef.current = true;
     setMessages((current) => mergeMessages(current, [parsed]));
   }, [lastMessage]);
 
   useEffect(() => {
+    if (!shouldAutoScrollRef.current) return;
     const node = scrollerRef.current;
     if (!node) return;
     node.scrollTop = node.scrollHeight;
-  }, [messages, typingMessage, isBotTyping]);
+    shouldAutoScrollRef.current = false;
+  }, [messages, isBotTyping]);
 
   useEffect(() => {
+    if (!config.ticker_enabled || !config.ticker_text) {
+      setTickerProgress(0);
+      return;
+    }
     let frame = 0;
     const start = performance.now();
     const duration = 8000;
@@ -207,7 +263,7 @@ export function AppChatPublicPage() {
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [config.ticker_enabled, config.ticker_text]);
 
   useEffect(() => {
     if (!catalogOpen) return;
@@ -224,6 +280,59 @@ export function AppChatPublicPage() {
       'Estoy aqui',
     ];
   }, [products]);
+
+  const cartSummary = useMemo<ChatCheckoutCompactPayload | null>(() => {
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const payload = messages[index]?.ui_payload;
+      if (!payload) continue;
+      if (payload.type === 'checkout_compact') return payload;
+      // Cart snapshots (sent after cart mutations) are newer truth than any
+      // older checkout_compact payload further up the conversation.
+      const snapshot = payload.type === 'cart_update'
+        ? payload
+        : payload.type === 'product_list'
+          ? payload.cart_snapshot
+          : undefined;
+      if (snapshot) {
+        if (!snapshot.cart_items?.length) return null;
+        return {
+          type: 'checkout_compact',
+          title: 'Carrito',
+          submit_label: '',
+          currency: snapshot.currency || 'COP',
+          cart_items: snapshot.cart_items,
+          total: snapshot.total || 0,
+          country_code: 'CO',
+          blocked_zones: [],
+          fields: [],
+          initial_values: {},
+          required_fields: [],
+        };
+      }
+    }
+    return null;
+  }, [messages]);
+
+  const cartLocked = useMemo(() => {
+    return messages.some((message) => {
+      const text = normalizeChatText(message.content || '');
+      if (!text) return false;
+      if (message.role === 'bot') {
+        return (
+          /tu pedido\s*#?[a-z0-9-]+\s*fue creado/.test(text)
+          || text.includes('pedido confirmado')
+        );
+      }
+      if (message.role === 'user') {
+        return (
+          text.includes('confirmo mi pedido')
+          || text.includes('si, confirmo mi pedido')
+          || text.includes('si confirmo mi pedido')
+        );
+      }
+      return false;
+    });
+  }, [messages]);
 
   useEffect(() => {
     if (input.trim()) return;
@@ -249,17 +358,50 @@ export function AppChatPublicPage() {
     setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  async function sendMessage() {
-    const message = input.trim();
+  useEffect(() => {
+    const addProductId = searchParams.get('addProductId')?.trim();
+    if (!addProductId || !sessionToken || sending) return;
+    if (processedAddProductRef.current === addProductId) return;
+    const product = products.find((item) => item.id === addProductId);
+    if (!product) return;
+    processedAddProductRef.current = addProductId;
+    setCatalogOpen(false);
+    void sendMessage({
+      messageText: `Agrega ${product.title} al carrito.`,
+      structuredPayload: {
+        interactive: {
+          action: 'select_product',
+          product_id: product.id,
+        },
+      },
+    });
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('addProductId');
+    setSearchParams(nextParams, { replace: true });
+  }, [products, searchParams, sending, sessionToken, setSearchParams]);
+
+  async function sendMessage(options?: {
+    messageText?: string;
+    structuredPayload?: AppChatInboundPayload['structured_payload'];
+  }) {
+    const message = options?.messageText?.trim() || input.trim();
     if (!message || sending) return;
     const optimistic: MessageItem = { id: `user-${Date.now()}`, role: 'user', content: message, timestamp: new Date().toISOString() };
+    shouldAutoScrollRef.current = true;
     setMessages((current) => [...current, optimistic]);
     setInput('');
     setError('');
     setSending(true);
     setIsBotTyping(true);
     try {
-      const response = await api.sendAppChatMessage({ organization_slug: orgSlug, session_id: sessionId, session_token: sessionToken, message, platform: 'unknown' });
+      const response = await api.sendAppChatMessage({
+        organization_slug: orgSlug,
+        session_id: sessionId,
+        session_token: sessionToken,
+        message,
+        platform: 'unknown',
+        structured_payload: options?.structuredPayload,
+      });
       setMessages((current) => {
         const withoutOptimistic = current.filter((item) => item.id !== optimistic.id);
         const nonBot = response.messages.filter((item) => item.role !== 'bot');
@@ -269,7 +411,7 @@ export function AppChatPublicPage() {
       if (botMessages.length > 0) enqueueBotMessages(botMessages);
       else if (pendingBotMessagesRef.current.length === 0) setIsBotTyping(false);
     } catch (err) {
-      setMessages((current) => current.slice(0, -1));
+      setMessages((current) => current.filter((item) => item.id !== optimistic.id));
       setError(err instanceof Error ? err.message : 'No se pudo enviar el mensaje.');
       setIsBotTyping(false);
       setTypingMessage(null);
@@ -290,6 +432,79 @@ export function AppChatPublicPage() {
     requestAnimationFrame(() => {
       inputRef.current?.focus();
       inputRef.current?.setSelectionRange(prompt.length, prompt.length);
+    });
+  }
+
+  function addProductToCart(product: PublicProductApiItem) {
+    setCatalogOpen(false);
+    void sendMessage({
+      messageText: `Agrega ${product.title} al carrito.`,
+      structuredPayload: {
+        interactive: {
+          action: 'select_product',
+          product_id: product.id,
+        },
+      },
+    });
+  }
+
+  function selectProduct(card: ChatProductCard) {
+    setCatalogOpen(false);
+    void sendMessage({
+      messageText: card.selection_message,
+      structuredPayload: card.selection_payload,
+    });
+  }
+
+  function submitShippingForm(data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) {
+    setCatalogOpen(false);
+    void sendMessage({
+      messageText: 'Comparto mis datos de envio.',
+      structuredPayload: {
+        interactive: {
+          action: 'submit_shipping_form',
+          data,
+        },
+      },
+    });
+  }
+
+  function submitCompactCheckout(data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) {
+    setCatalogOpen(false);
+    void sendMessage({
+      messageText: 'Confirmo mi pedido.',
+      structuredPayload: {
+        interactive: {
+          action: 'submit_compact_checkout',
+          data,
+        },
+      },
+    });
+  }
+
+  function confirmOrder() {
+    setCatalogOpen(false);
+    void sendMessage({
+      messageText: 'Si, confirmo mi pedido.',
+    });
+  }
+
+  function removeCartItem(productId: string, title: string) {
+    if (cartLocked) return;
+    const safeProductId = String(productId || '').trim();
+    if (!safeProductId) return;
+    const safeTitle = String(title || '').trim();
+    setCatalogOpen(false);
+    void sendMessage({
+      messageText: safeTitle
+        ? `Quiero quitar ${safeTitle} del carrito.`
+        : 'Quiero quitar este producto del carrito.',
+      structuredPayload: {
+        interactive: {
+          action: 'remove_cart_item',
+          product_id: safeProductId,
+        },
+      },
     });
   }
 
@@ -327,6 +542,14 @@ export function AppChatPublicPage() {
         onCloseCatalog={() => setCatalogOpen(false)}
         onCatalogQueryChange={setCatalogQuery}
         onAskAbout={askAboutProduct}
+        onAddToCart={addProductToCart}
+        onSelectProduct={selectProduct}
+        onSubmitShippingForm={submitShippingForm}
+        onSubmitCompactCheckout={submitCompactCheckout}
+        onConfirmOrder={confirmOrder}
+        onRemoveCartItem={removeCartItem}
+        cartSummary={cartSummary}
+        cartLocked={cartLocked}
         surfaceHeight="100dvh"
       />
     </div>

@@ -12,7 +12,7 @@ export function ProtectedRoute({
   const { isAuthenticated, isAdmin } = useAuth();
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (adminOnly && !isAdmin) return <Navigate to="/" replace />;
+  if (adminOnly && !isAdmin) return <Navigate to="/dashboard" replace />;
 
   return <>{children}</>;
 }

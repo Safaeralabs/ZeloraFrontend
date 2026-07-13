@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, Plus, ShoppingBag } from 'lucide-react';
 
 import { api } from '../services/api';
 import type { AppChatPublicConfig, PublicProductApiItem } from '../services/api';
@@ -296,7 +296,15 @@ export function ProductPublicPage() {
               </div>
             </div>
 
-            <div className="mt-4 shrink-0 grid grid-cols-2 gap-2.5">
+            <div className="mt-4 shrink-0 grid grid-cols-3 gap-2.5">
+              <Link
+                to={`/${orgSlug}/?addProductId=${encodeURIComponent(productId)}`}
+                className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-[18px] px-3 py-3 text-[11px] font-semibold uppercase tracking-[0.1em] ${skin.secondary}`}
+                style={{ ...skin.secondaryStyle }}
+              >
+                <Plus size={13} />
+                Agregar
+              </Link>
               <Link
                 to={`/shop/${orgSlug}/${productId}/comprar`}
                 className="inline-flex min-h-11 items-center justify-center rounded-[18px] px-4 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-white shadow-[0_10px_24px_rgba(17,17,16,0.18)]"

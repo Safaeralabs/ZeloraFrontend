@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import type { RefObject } from 'react';
 import type { PublicProductApiItem } from '../../services/api';
 import { formatCop, getProductImage, getProductPrice } from './appchat-utils';
@@ -7,10 +7,12 @@ export function AppChatCatalogGrid({
   products,
   orgSlug,
   onAskAbout,
+  onAddToCart,
 }: {
   products: PublicProductApiItem[];
   orgSlug: string;
   onAskAbout?: (product: PublicProductApiItem) => void;
+  onAddToCart?: (product: PublicProductApiItem) => void;
 }) {
   if (products.length === 0) {
     return (
@@ -54,6 +56,17 @@ export function AppChatCatalogGrid({
                 >
                   Preguntar
                 </button>
+                {onAddToCart ? (
+                  <button
+                    type="button"
+                    onClick={() => onAddToCart(product)}
+                    className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-[rgba(17,17,16,0.12)] bg-white text-ink-800 transition hover:bg-[rgba(17,17,16,0.05)]"
+                    aria-label={`Agregar ${product.title} al carrito`}
+                    title="Agregar al carrito"
+                  >
+                    <Plus size={13} />
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -73,6 +86,7 @@ export function AppChatCatalogPanel({
   onQueryChange,
   onClose,
   onAskAbout,
+  onAddToCart,
 }: {
   open: boolean;
   catalogQuery: string;
@@ -83,6 +97,7 @@ export function AppChatCatalogPanel({
   onQueryChange: (v: string) => void;
   onClose: () => void;
   onAskAbout: (product: PublicProductApiItem) => void;
+  onAddToCart?: (product: PublicProductApiItem) => void;
 }) {
   return (
     <div
@@ -110,7 +125,7 @@ export function AppChatCatalogPanel({
         </div>
       </div>
       <div ref={scrollerRef} id="catalogo" className="min-h-0 flex-1 overflow-y-auto pt-4">
-        <AppChatCatalogGrid products={products} orgSlug={orgSlug} onAskAbout={onAskAbout} />
+        <AppChatCatalogGrid products={products} orgSlug={orgSlug} onAskAbout={onAskAbout} onAddToCart={onAddToCart} />
       </div>
     </div>
   );

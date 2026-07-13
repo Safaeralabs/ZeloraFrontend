@@ -65,6 +65,7 @@ function validate(form: AgentFormState, isEdit: boolean): string | null {
 
 type AgentsTab = 'ia' | 'humanos';
 type ConfigTab = 'identidad' | 'ejecucion' | 'estrategia' | 'guardrails' | 'marca' | 'playbook' | 'buyer' | 'evaluator';
+type SalesConfigTab = 'identidad' | 'ejecucion' | 'marca';
 type GeneralConfigTab = 'identidad' | 'alcance';
 type AiAgentKind = 'sales';
 
@@ -81,6 +82,16 @@ interface SalesAgentUiSettings {
   recommendationDepth: '1' | '2' | '3';
   handoffMode: 'temprano' | 'balanceado' | 'estricto';
   maxResponseLength: 'brief' | 'standard' | 'detailed';
+}
+
+interface SalesShippingProfileState {
+  countryCode: string;
+  cityLabel: string;
+  requireCity: boolean;
+  requirePostalCode: boolean;
+  requireReference: boolean;
+  blockedZones: string[];
+  addressExample: string;
 }
 
 interface GeneralAgentProfileState {
@@ -112,6 +123,7 @@ interface SalesAgentProfileState {
   keyDifferentiators: string[];
   recommendedPhrases: string[];
   avoidPhrases: string[];
+  voiceExamples: string[];
   preferredClosingStyle: string;
   urgencyStyle: string;
   customerStyleNotes: string;
@@ -136,11 +148,21 @@ const DEFAULT_PROFILE: SalesAgentProfileState = {
   missionStatement: '', responseLanguage: 'auto', greetingMessage: '',
   competitorResponse: '',
   toneOfVoice: '', formalityLevel: 'balanced', brandPersonality: '',
-  valueProposition: '', keyDifferentiators: [], recommendedPhrases: [], avoidPhrases: [],
+  valueProposition: '', keyDifferentiators: [], recommendedPhrases: [], avoidPhrases: [], voiceExamples: [],
   preferredClosingStyle: '', urgencyStyle: 'soft', customerStyleNotes: '',
   openingStyle: '', recommendationStyle: '', objectionStyle: '', closingStyle: '',
   followUpStyle: '', upsellStyle: '', escalateConditions: [],
   idealBuyers: [], purchaseSignals: [], lowIntentSignals: [], bulkBuyerSignals: [], commonObjections: [],
+};
+
+const DEFAULT_SHIPPING_PROFILE: SalesShippingProfileState = {
+  countryCode: 'CO',
+  cityLabel: 'Ciudad',
+  requireCity: true,
+  requirePostalCode: false,
+  requireReference: true,
+  blockedZones: [],
+  addressExample: 'Ej: Calle 10 # 23-45, Apt 302',
 };
 
 function mapProfile(profile: OnboardingProfileApiItem): SalesAgentProfileState {
@@ -149,8 +171,11 @@ function mapProfile(profile: OnboardingProfileApiItem): SalesAgentProfileState {
   const brand = profile.org_profile?.brand || ap.brand_profile || profile.brand_profile || {};
   const playbook = sales.playbook || ap.sales_playbook || profile.sales_playbook || {};
   const buyer = sales.buyer_model || ap.buyer_model || profile.buyer_model || {};
+  const onboardingName = (profile.sales_agent_name || '').trim();
+  const runtimeName = (sales.name || '').trim();
   return {
-    name: sales.name || profile.sales_agent_name || 'Sales Agent',
+    // Prioritize onboarding canonical field; runtime block may still carry stale default.
+    name: onboardingName || runtimeName || 'Sales Agent',
     agentPersona: sales.persona || ap.agent_persona || '',
     missionStatement: sales.mission_statement || ap.mission_statement || '',
     responseLanguage: (sales.response_language as SalesAgentProfileState['responseLanguage']) || (ap.response_language as SalesAgentProfileState['responseLanguage']) || 'auto',
@@ -163,6 +188,7 @@ function mapProfile(profile: OnboardingProfileApiItem): SalesAgentProfileState {
     keyDifferentiators: brand.key_differentiators || [],
     recommendedPhrases: brand.recommended_phrases || [],
     avoidPhrases: brand.avoid_phrases || [],
+    voiceExamples: brand.voice_examples || [],
     preferredClosingStyle: brand.preferred_closing_style || '',
     urgencyStyle: brand.urgency_style || 'soft',
     customerStyleNotes: brand.customer_style_notes || '',
@@ -178,6 +204,21 @@ function mapProfile(profile: OnboardingProfileApiItem): SalesAgentProfileState {
     lowIntentSignals: buyer.low_intent_signals || [],
     bulkBuyerSignals: buyer.bulk_buyer_signals || [],
     commonObjections: buyer.common_objections || [],
+  };
+}
+
+function mapShippingProfile(profile: OnboardingProfileApiItem): SalesShippingProfileState {
+  const shipping = (profile.org_profile as Record<string, unknown> | undefined)?.shipping_profile as Record<string, unknown> | undefined;
+  return {
+    countryCode: typeof shipping?.country_code === 'string' && shipping.country_code.trim() ? shipping.country_code : 'CO',
+    cityLabel: typeof shipping?.city_label === 'string' && shipping.city_label.trim() ? shipping.city_label : 'Ciudad',
+    requireCity: shipping?.require_city !== false,
+    requirePostalCode: shipping?.require_postal_code === true,
+    requireReference: shipping?.require_reference !== false,
+    blockedZones: Array.isArray(shipping?.blocked_zones) ? (shipping?.blocked_zones as string[]) : [],
+    addressExample: typeof shipping?.address_example === 'string' && shipping.address_example.trim()
+      ? shipping.address_example
+      : DEFAULT_SHIPPING_PROFILE.addressExample,
   };
 }
 
@@ -223,6 +264,24 @@ function SelectField({ label, hint, value, onChange, options }: {
   );
 }
 
+function LineListField({ label, hint, value, onChange, placeholder, rows }: {
+  label: string; hint?: string; value: string[]; onChange: (v: string[]) => void; placeholder?: string; rows?: number;
+}) {
+  // One item per line — for full sentences (commas inside), unlike TokenField.
+  return (
+    <div>
+      <FieldLabel hint={hint}>{label}</FieldLabel>
+      <textarea
+        value={value.join('\n')}
+        onChange={(e) => onChange(e.target.value.split('\n'))}
+        rows={rows || 4}
+        placeholder={placeholder || 'Un mensaje por línea'}
+        className="w-full resize-none rounded-xl border border-[rgba(17,17,16,0.09)] bg-white/80 px-3 py-2.5 text-[13px] text-ink-800 outline-none transition focus:border-brand-400 focus:bg-white"
+      />
+    </div>
+  );
+}
+
 function TokenField({ label, hint, value, onChange, placeholder }: {
   label: string; hint?: string; value: string[]; onChange: (v: string[]) => void; placeholder?: string;
 }) {
@@ -256,46 +315,57 @@ function SectionCard({ children }: { children: React.ReactNode }) {
   return <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/75 p-4">{children}</div>;
 }
 
+function formatSituationLabel(value: string) {
+  return value
+    .split('_')
+    .filter(Boolean)
+    .map((token) => token.charAt(0).toUpperCase() + token.slice(1))
+    .join(' ');
+}
+
 function EvaluatorPanel({ salesMetrics }: { salesMetrics: SalesAgentMetricsApiItem | null }) {
-  const evaluator = salesMetrics?.evaluator;
-  const dimensions = evaluator?.dimensions;
-  const distribution = evaluator?.distribution;
-  const topFlags = evaluator?.top_flags || [];
+  const stageCounts = salesMetrics?.stage_counts;
+  const topSituations = salesMetrics?.top_situations || [];
 
   return (
     <SectionCard>
-      <SectionTitle>Quality Evaluator (P2.4)</SectionTitle>
+      <SectionTitle>Rendimiento real del Sales Agent</SectionTitle>
       <div className="space-y-4">
         <div className="grid gap-2 sm:grid-cols-3">
           {[
-            { label: 'Send', value: distribution?.send_pct, count: distribution?.send },
-            { label: 'Rewrite', value: distribution?.rewrite_pct, count: distribution?.rewrite },
-            { label: 'Escalate', value: distribution?.escalate_pct, count: distribution?.escalate },
+            { label: 'Sesiones activas', value: salesMetrics?.active_sessions, meta: salesMetrics?.total_sessions !== undefined ? `${salesMetrics.total_sessions} totales` : 'Sin datos' },
+            { label: 'Checkout rate', value: salesMetrics?.checkout_rate_pct !== undefined ? `${salesMetrics.checkout_rate_pct}%` : '-', meta: salesMetrics?.checkout_sessions !== undefined ? `${salesMetrics.checkout_sessions} en checkout` : 'Sin datos' },
+            { label: 'Promedio mensajes', value: salesMetrics?.avg_messages_per_session !== undefined ? String(salesMetrics.avg_messages_per_session) : '-', meta: 'Mensajes por sesion' },
           ].map((item) => (
             <div key={item.label} className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.02)] px-3 py-2.5">
               <p className="text-[10px] uppercase tracking-[0.10em] text-ink-400">{item.label}</p>
-              <p className="mt-1 text-[15px] font-semibold text-ink-900">{item.value !== undefined ? `${item.value}%` : '-'}</p>
-              <p className="text-[11px] text-ink-400">{item.count !== undefined ? `${item.count} casos` : 'Sin datos'}</p>
+              <p className="mt-1 text-[15px] font-semibold text-ink-900">{item.value !== undefined ? item.value : '-'}</p>
+              <p className="text-[11px] text-ink-400">{item.meta}</p>
             </div>
           ))}
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
           {[
-            { label: 'Coherencia', value: dimensions?.coherencia },
-            { label: 'Naturalidad', value: dimensions?.naturalidad },
-            { label: 'Brand fit', value: dimensions?.brand_fit },
-            { label: 'CTA quality', value: dimensions?.cta_quality },
+            { label: 'Discovery', value: stageCounts?.discovery ?? 0 },
+            { label: 'Considering', value: stageCounts?.considering ?? 0 },
+            { label: 'Checkout', value: stageCounts?.checkout ?? 0 },
+            { label: 'Handoff', value: stageCounts?.handoff ?? 0 },
           ].map((item) => (
             <div key={item.label} className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2.5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[12px] font-semibold text-ink-700">{item.label}</p>
-                <p className="text-[12px] font-bold text-ink-900">{item.value !== undefined ? item.value.toFixed(2) : '-'}</p>
+                <p className="text-[12px] font-bold text-ink-900">{item.value}</p>
               </div>
               <div className="mt-2 h-2 rounded-full bg-[rgba(17,17,16,0.08)]">
                 <div
                   className="h-2 rounded-full bg-brand-500"
-                  style={{ width: `${Math.max(0, Math.min(100, Math.round((item.value || 0) * 100)))}%` }}
+                  style={{
+                    width: `${Math.max(
+                      0,
+                      Math.min(100, Math.round(((item.value || 0) / Math.max(1, salesMetrics?.total_sessions || 1)) * 100)),
+                    )}%`,
+                  }}
                 />
               </div>
             </div>
@@ -303,15 +373,15 @@ function EvaluatorPanel({ salesMetrics }: { salesMetrics: SalesAgentMetricsApiIt
         </div>
 
         <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.02)] p-3">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-500">Top flags</p>
-          {topFlags.length === 0 ? (
-            <p className="mt-2 text-[12px] text-ink-400">Aun no hay flags suficientes para mostrar patrones.</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-500">Situaciones mas frecuentes</p>
+          {topSituations.length === 0 ? (
+            <p className="mt-2 text-[12px] text-ink-400">Aun no hay sesiones suficientes para detectar patrones.</p>
           ) : (
             <div className="mt-2 space-y-1.5">
-              {topFlags.map((flag) => (
-                <div key={flag.flag} className="flex items-center justify-between rounded-xl bg-white/80 px-2.5 py-1.5 text-[12px]">
-                  <span className="font-medium text-ink-700">{flag.flag}</span>
-                  <span className="text-ink-500">{flag.count} ({flag.pct}%)</span>
+              {topSituations.map((item) => (
+                <div key={item.situation} className="flex items-center justify-between rounded-xl bg-white/80 px-2.5 py-1.5 text-[12px]">
+                  <span className="font-medium text-ink-700">{formatSituationLabel(item.situation)}</span>
+                  <span className="text-ink-500">{item.count}</span>
                 </div>
               ))}
             </div>
@@ -353,12 +423,10 @@ export function SharedBrandContextCard({ whatYouSell, whoYouSellTo }: { whatYouS
 
 // ── Config tabs ───────────────────────────────────────────────────────────────
 
-const CONFIG_TABS: { id: ConfigTab; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
+const CONFIG_TABS: { id: SalesConfigTab; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
   { id: 'identidad', label: 'Identidad', icon: Bot },
   { id: 'ejecucion', label: 'Ejecucion', icon: Settings2 },
-  { id: 'estrategia', label: 'Estrategia', icon: Sparkles },
-  { id: 'guardrails', label: 'Guardrails', icon: Shield },
-  { id: 'evaluator', label: 'Evaluator', icon: Sparkles },
+  { id: 'marca', label: 'Voz de marca', icon: Sparkles },
 ];
 
 const GENERAL_CONFIG_TABS: { id: GeneralConfigTab; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
@@ -668,6 +736,16 @@ function ConfigPanel({
             <TokenField label="Frases recomendadas" hint="Expresiones que el agente debe usar" value={profile.recommendedPhrases} onChange={(v) => set('recommendedPhrases', v)} placeholder="Frases o expresiones propias de la marca, separadas por coma" />
             <TokenField label="Frases a evitar" hint="Lo que nunca debe decir el agente" value={profile.avoidPhrases} onChange={(v) => set('avoidPhrases', v)} placeholder="Expresiones que no van con la voz de la marca, separadas por coma" />
             <div className="sm:col-span-2">
+              <LineListField
+                label="Mensajes de ejemplo (así escribe tu marca)"
+                hint="Pega 3-6 mensajes reales que enviarías a un cliente por chat — el agente imita este estilo, no el contenido"
+                value={profile.voiceExamples}
+                onChange={(v) => set('voiceExamples', v)}
+                placeholder={'Hola! Qué bueno verte por acá. ¿Buscas algo para ti o para regalar?\nEse modelo te va a encantar, es de los que más rotan. ¿Te lo separo?'}
+                rows={5}
+              />
+            </div>
+            <div className="sm:col-span-2">
               <InputField
                 label="Notas sobre los usuarios"
                 hint="Cómo se comunican y qué necesitan — aprendido de conversaciones"
@@ -747,17 +825,58 @@ void ConfigPanel;
 function ConfigPanelV2({
   profile,
   set,
+  shippingProfile,
+  setShippingProfile,
   settings,
   setSettings,
   salesMetrics,
 }: {
   profile: SalesAgentProfileState;
   set: <K extends keyof SalesAgentProfileState>(k: K, v: SalesAgentProfileState[K]) => void;
+  shippingProfile: SalesShippingProfileState;
+  setShippingProfile: <K extends keyof SalesShippingProfileState>(k: K, v: SalesShippingProfileState[K]) => void;
   settings: SalesAgentUiSettings;
   setSettings: (value: SalesAgentUiSettings | ((prev: SalesAgentUiSettings) => SalesAgentUiSettings)) => void;
   salesMetrics: SalesAgentMetricsApiItem | null;
 }) {
-  const [tab, setTab] = useState<ConfigTab>('identidad');
+  const [tab, setTab] = useState<SalesConfigTab>('identidad');
+  const brandPresets: Array<{
+    label: string;
+    tone: string;
+    formality: string;
+    valueProposition: string;
+  }> = [
+    {
+      label: 'Consultivo',
+      tone: 'cercano, claro y orientado a recomendar',
+      formality: 'balanced',
+      valueProposition: 'asesoria clara, comparacion simple de opciones y acompanamiento hasta cierre',
+    },
+    {
+      label: 'Directo',
+      tone: 'agil, concreto y orientado a accion',
+      formality: 'relajado',
+      valueProposition: 'respuesta rapida con opciones concretas para decidir sin friccion',
+    },
+    {
+      label: 'Premium',
+      tone: 'profesional, seguro y detallista',
+      formality: 'formal',
+      valueProposition: 'atencion experta con foco en calidad y confianza',
+    },
+  ];
+
+  const phraseSuggestions = ['te acompano en la eleccion', 'vamos paso a paso', 'te muestro opciones claras'];
+  const avoidSuggestions = ['te aviso luego', 'no se', 'eso no me corresponde'];
+  const differentiatorSuggestions = ['respuesta rapida', 'acompanamiento hasta cierre', 'recomendaciones claras'];
+
+  function addUniqueToken(field: 'recommendedPhrases' | 'avoidPhrases' | 'keyDifferentiators', value: string) {
+    const next = value.trim();
+    if (!next) return;
+    const current = profile[field];
+    if (current.includes(next)) return;
+    set(field, [...current, next] as SalesAgentProfileState[typeof field]);
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -786,21 +905,21 @@ function ConfigPanelV2({
           <SectionCard>
             <SectionTitle>Identidad</SectionTitle>
             <div className="grid gap-3 sm:grid-cols-2">
-              <InputField label="Nombre del agente" hint="Como se presenta ante el cliente" value={profile.name} onChange={(v) => set('name', v)} placeholder="Ej: Asesor virtual de ventas" />
-              <InputField label="Persona del agente" hint="Caracter y estilo general del vendedor" value={profile.agentPersona} onChange={(v) => set('agentPersona', v)} placeholder="Ej: consultivo, agil y persuasivo" />
+              <InputField label="Nombre del asistente" hint="Como se presenta ante el cliente" value={profile.name} onChange={(v) => set('name', v)} placeholder="Ej: Asesor virtual de ventas" />
+              <InputField label="Personalidad en 1 linea" hint="Instruccion corta sobre como debe sonar" value={profile.agentPersona} onChange={(v) => set('agentPersona', v)} placeholder="Ej: cercano, consultivo y resolutivo" />
               <div className="sm:col-span-2">
-                <InputField label="Mision" hint="Objetivo principal del agente en la conversacion" value={profile.missionStatement} onChange={(v) => set('missionStatement', v)} rows={2} placeholder="Ej: ayudar a elegir la mejor opcion y mover la conversacion a cierre." />
-              </div>
-              <div className="sm:col-span-2">
-                <InputField label="Mensaje de bienvenida" hint="Primer mensaje conversacional real del agente" value={profile.greetingMessage} onChange={(v) => set('greetingMessage', v)} placeholder="Ej: Hola, soy el asesor virtual de [Marca]. Te ayudo a encontrar la mejor opcion." />
+                <InputField label="Mensaje de bienvenida" hint="Se hereda del onboarding y aqui puedes ajustarlo para el Sales Agent" value={profile.greetingMessage} onChange={(v) => set('greetingMessage', v)} placeholder="Ej: Hola, soy el asesor virtual de [Marca]. Te ayudo a encontrar la mejor opcion." />
               </div>
               <SelectField
                 label="Idioma de respuesta"
-                hint="Auto detecta el idioma del cliente"
+                hint="Controla como se construye la instruccion base del agente"
                 value={profile.responseLanguage}
                 onChange={(v) => set('responseLanguage', v as SalesAgentProfileState['responseLanguage'])}
                 options={[{ value: 'auto', label: 'Auto (detecta idioma del cliente)' }, { value: 'es', label: 'Siempre espanol' }, { value: 'en', label: 'Always English' }]}
               />
+              <div className="sm:col-span-2">
+                <InputField label="Mision comercial" hint="Objetivo central del agente al vender" value={profile.missionStatement} onChange={(v) => set('missionStatement', v)} rows={2} placeholder="Ej: ayudar a elegir rapido, resolver objeciones y mover la conversacion a cierre." />
+              </div>
             </div>
           </SectionCard>
         )}
@@ -809,24 +928,17 @@ function ConfigPanelV2({
           <SectionCard>
             <div className="space-y-4">
               <div>
-                <SectionTitle>Operacion del agente</SectionTitle>
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <SectionTitle>Ejecucion</SectionTitle>
+                <div className="grid gap-3 md:grid-cols-2">
                   {[
-                    { key: 'enabled', label: 'Estado', opts: [{ value: 'on', label: 'Activo' }, { value: 'off', label: 'Pausado' }] },
-                    { key: 'autonomyLevel', label: 'Autonomia', opts: [{ value: 'asistido', label: 'Asistido' }, { value: 'semi_autonomo', label: 'Semi autonomo' }, { value: 'full', label: 'Autonomo' }] },
-                    { key: 'followupMode', label: 'Follow-up', opts: [{ value: 'apagado', label: 'Apagado' }, { value: 'suave', label: 'Suave' }, { value: 'activo', label: 'Activo' }] },
-                    { key: 'maxFollowups', label: 'Max follow-ups', opts: [{ value: '0', label: '0' }, { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }] },
-                    { key: 'recommendationDepth', label: 'Recomendaciones', opts: [{ value: '1', label: '1 opcion' }, { value: '2', label: '2 opciones' }, { value: '3', label: '3 opciones' }] },
-                    { key: 'handoffMode', label: 'Escalado', opts: [{ value: 'temprano', label: 'Temprano' }, { value: 'balanceado', label: 'Balanceado' }, { value: 'estricto', label: 'Estricto' }] },
                     { key: 'maxResponseLength', label: 'Largo de respuesta', opts: [{ value: 'brief', label: 'Breve' }, { value: 'standard', label: 'Estandar' }, { value: 'detailed', label: 'Detallado' }] },
                   ].map(({ key, label, opts }) => (
                     <label key={key} className="rounded-2xl border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.02)] px-3 py-2.5">
                       <span className="block text-[10px] font-semibold uppercase tracking-[0.10em] text-ink-400">{label}</span>
                       <select
-                        value={key === 'enabled' ? (settings.enabled ? 'on' : 'off') : settings[key as keyof SalesAgentUiSettings] as string}
+                        value={settings[key as keyof SalesAgentUiSettings] as string}
                         onChange={(e) => {
-                          if (key === 'enabled') setSettings((s) => ({ ...s, enabled: e.target.value === 'on' }));
-                          else setSettings((s) => ({ ...s, [key]: e.target.value }));
+                          setSettings((s) => ({ ...s, [key]: e.target.value }));
                         }}
                         className="mt-1 w-full bg-transparent text-[13px] font-medium text-ink-800 outline-none"
                       >
@@ -837,37 +949,122 @@ function ConfigPanelV2({
                 </div>
               </div>
               <div className="rounded-2xl border border-brand-200/60 bg-brand-50/45 p-3">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-700">Politicas y operacion del negocio</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-700">Fuentes operativas del agente</p>
                 <p className="mt-1 text-[12px] leading-relaxed text-brand-700">
-                  Envios, devoluciones, descuentos, tiempos de entrega, restricciones y promesas prohibidas ya no se editan aqui. El Sales Agent las toma desde Knowledge Base.
+                  Envios, devoluciones, descuentos, tiempos de entrega y reglas comerciales no se editan aqui. El Sales Agent las toma del catalogo, promociones y Knowledge Base.
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
+                  <Link to="/products" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                    Catalogo
+                  </Link>
                   <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
                     Abrir KB
                   </Link>
-                  <span className="rounded-full border border-brand-200/80 bg-white/70 px-2.5 py-1 text-[10px] font-medium text-brand-700">Template: Politica de envios</span>
-                  <span className="rounded-full border border-brand-200/80 bg-white/70 px-2.5 py-1 text-[10px] font-medium text-brand-700">Template: Cambios y devoluciones</span>
-                  <span className="rounded-full border border-brand-200/80 bg-white/70 px-2.5 py-1 text-[10px] font-medium text-brand-700">Template: Promos y descuentos</span>
+                  <span className="rounded-full border border-brand-200/80 bg-white/70 px-2.5 py-1 text-[10px] font-medium text-brand-700">Promociones activas</span>
+                  <span className="rounded-full border border-brand-200/80 bg-white/70 px-2.5 py-1 text-[10px] font-medium text-brand-700">Politicas y FAQs</span>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/85 p-3">
+                <SectionTitle>Reglas de envio</SectionTitle>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <SelectField
+                    label="Pais de operacion"
+                    value={shippingProfile.countryCode}
+                    onChange={(v) => setShippingProfile('countryCode', v)}
+                    options={[
+                      { value: 'CO', label: 'Colombia (CO)' },
+                      { value: 'MX', label: 'Mexico (MX)' },
+                      { value: 'US', label: 'Estados Unidos (US)' },
+                      { value: 'ES', label: 'Espana (ES)' },
+                    ]}
+                  />
+                  <InputField
+                    label="Etiqueta para ciudad"
+                    hint="Como se mostrara el campo en el formulario"
+                    value={shippingProfile.cityLabel}
+                    onChange={(v) => setShippingProfile('cityLabel', v)}
+                    placeholder="Ej: Ciudad / Municipio"
+                  />
+                  <SelectField
+                    label="Pedir ciudad"
+                    value={shippingProfile.requireCity ? 'yes' : 'no'}
+                    onChange={(v) => setShippingProfile('requireCity', v === 'yes')}
+                    options={[{ value: 'yes', label: 'Si' }, { value: 'no', label: 'No' }]}
+                  />
+                  <SelectField
+                    label="Pedir codigo postal"
+                    value={shippingProfile.requirePostalCode ? 'yes' : 'no'}
+                    onChange={(v) => setShippingProfile('requirePostalCode', v === 'yes')}
+                    options={[{ value: 'yes', label: 'Si' }, { value: 'no', label: 'No' }]}
+                  />
+                  <SelectField
+                    label="Pedir referencia"
+                    value={shippingProfile.requireReference ? 'yes' : 'no'}
+                    onChange={(v) => setShippingProfile('requireReference', v === 'yes')}
+                    options={[{ value: 'yes', label: 'Si' }, { value: 'no', label: 'No' }]}
+                  />
+                  <InputField
+                    label="Ejemplo de direccion"
+                    hint="Ayuda al cliente cuando completa el formulario"
+                    value={shippingProfile.addressExample}
+                    onChange={(v) => setShippingProfile('addressExample', v)}
+                    placeholder="Ej: Calle 10 # 23-45, Apto 302"
+                  />
+                  <div className="sm:col-span-2">
+                    <TokenField
+                      label="Zonas no cubiertas"
+                      hint="Si aplica, el agente lo usara para alertar durante checkout"
+                      value={shippingProfile.blockedZones}
+                      onChange={(v) => setShippingProfile('blockedZones', v)}
+                      placeholder="Separadas por comas"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
           </SectionCard>
         )}
 
-        {tab === 'estrategia' && (
+        {tab === 'marca' && (
           <SectionCard>
             <div className="space-y-4">
               <div>
-                <SectionTitle>Voz comercial</SectionTitle>
+                <SectionTitle>Voz de marca</SectionTitle>
+                <div className="mb-4 rounded-2xl border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.02)] px-3 py-2.5">
+                  <p className="text-[12px] font-medium text-ink-700">Esto define como vende y que nunca debe decir.</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
+                    Tono, propuesta de valor y frases a evitar son las piezas mas utiles para alinear el agente con la marca sin sobreconfigurar.
+                  </p>
+                </div>
+                <div className="mb-4 rounded-2xl border border-[rgba(17,17,16,0.07)] bg-white/80 px-3 py-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.10em] text-ink-500">Preset rapido</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {brandPresets.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => {
+                          set('toneOfVoice', preset.tone);
+                          set('formalityLevel', preset.formality);
+                          set('valueProposition', preset.valueProposition);
+                        }}
+                        className="rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-2.5 py-1 text-[11px] font-medium text-ink-700 transition hover:bg-[rgba(17,17,16,0.03)]"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {(profile.toneOfVoice || profile.brandPersonality || profile.recommendedPhrases.length > 0) && (
+                  {(profile.toneOfVoice || profile.valueProposition || profile.avoidPhrases.length > 0) && (
                     <div className="sm:col-span-2 rounded-2xl border border-violet-200/70 bg-violet-50/60 px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
                         <Sparkles size={11} className="text-violet-600 flex-shrink-0" />
-                        <p className="text-[11px] font-bold text-violet-700">Aprendido de conversaciones reales</p>
+                        <p className="text-[11px] font-bold text-violet-700">Identidad comercial visible</p>
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-violet-600">
-                        Esta capa define como vende el agente: tono, propuesta de valor, frases y forma de cerrar.
+                        Esta capa define como vende el agente: tono, diferenciadores y lenguaje permitido.
                       </p>
                     </div>
                   )}
@@ -880,121 +1077,76 @@ function ConfigPanelV2({
                     ]}
                   />
                   <div className="sm:col-span-2">
-                    <InputField label="Personalidad de marca" hint="Actitud que debe transmitir" value={profile.brandPersonality} onChange={(v) => set('brandPersonality', v)} rows={2} placeholder="Ej: experta, agil y muy clara al recomendar." />
-                  </div>
-                  <div className="sm:col-span-2">
                     <InputField label="Propuesta de valor" hint="Promesa comercial que debe repetir y defender" value={profile.valueProposition} onChange={(v) => set('valueProposition', v)} rows={2} placeholder="Ej: asesoria clara, opciones concretas y acompanamiento hasta el cierre." />
                   </div>
-                  <SelectField label="Estilo de cierre preferido" value={profile.preferredClosingStyle} onChange={(v) => set('preferredClosingStyle', v)}
-                    options={[
-                      { value: '', label: 'Sin definir' },
-                      { value: 'directo', label: 'Directo' },
-                      { value: 'consultivo', label: 'Consultivo' },
-                      { value: 'suave', label: 'Suave' },
-                    ]}
-                  />
-                  <SelectField label="Nivel de urgencia" hint="Cuanta presion comercial puede ejercer" value={profile.urgencyStyle} onChange={(v) => set('urgencyStyle', v)}
-                    options={[
-                      { value: 'soft', label: 'Suave' },
-                      { value: 'moderate', label: 'Moderada' },
-                      { value: 'high', label: 'Alta' },
-                    ]}
-                  />
                   <div className="sm:col-span-2">
                     <TokenField label="Diferenciadores clave" hint="Ventajas que debe reforzar con frecuencia" value={profile.keyDifferentiators} onChange={(v) => set('keyDifferentiators', v)} placeholder="Separados por comas" />
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {differentiatorSuggestions.map((item) => (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => addUniqueToken('keyDifferentiators', item)}
+                          className="rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-2.5 py-1 text-[10px] font-medium text-ink-600 transition hover:bg-[rgba(17,17,16,0.03)]"
+                        >
+                          + {item}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <TokenField label="Frases recomendadas" hint="Expresiones que si puede usar" value={profile.recommendedPhrases} onChange={(v) => set('recommendedPhrases', v)} placeholder="Separadas por comas" />
-                  <TokenField label="Frases a evitar" hint="Expresiones que no encajan con la marca" value={profile.avoidPhrases} onChange={(v) => set('avoidPhrases', v)} placeholder="Separadas por comas" />
-                  <div className="sm:col-span-2">
-                    <InputField label="Notas sobre como habla el cliente" hint="Lo aprendido del lenguaje real de los usuarios" value={profile.customerStyleNotes} onChange={(v) => set('customerStyleNotes', v)} rows={3} placeholder="Ej: comparan rapido, preguntan por precio y valoran respuestas cortas." />
+                  <div>
+                    <TokenField label="Frases recomendadas" hint="Expresiones que si puede usar" value={profile.recommendedPhrases} onChange={(v) => set('recommendedPhrases', v)} placeholder="Separadas por comas" />
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {phraseSuggestions.map((item) => (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => addUniqueToken('recommendedPhrases', item)}
+                          className="rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-2.5 py-1 text-[10px] font-medium text-ink-600 transition hover:bg-[rgba(17,17,16,0.03)]"
+                        >
+                          + {item}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </div>
-              <div>
-                <SectionTitle>Playbook de venta</SectionTitle>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
-                    <InputField label="Apertura" hint="Como debe arrancar una conversacion comercial" value={profile.openingStyle} onChange={(v) => set('openingStyle', v)} rows={2} placeholder="Ej: primero entender necesidad y luego proponer." />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <InputField label="Recomendacion" hint="Como presenta y justifica opciones" value={profile.recommendationStyle} onChange={(v) => set('recommendationStyle', v)} rows={2} placeholder="Ej: mostrar 1 o 2 opciones y explicar por que encajan." />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <InputField label="Manejo de objeciones" hint="Como responder ante dudas, precio o comparaciones" value={profile.objectionStyle} onChange={(v) => set('objectionStyle', v)} rows={2} placeholder="Ej: validar, responder con datos y cerrar con pregunta." />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <InputField label="Cierre" hint="Como empuja a la accion" value={profile.closingStyle} onChange={(v) => set('closingStyle', v)} rows={2} placeholder="Ej: confirmar interes, resumir valor y pedir accion concreta." />
-                  </div>
-                  <InputField label="Follow-up" hint="Como retoma oportunidades no cerradas" value={profile.followUpStyle} onChange={(v) => set('followUpStyle', v)} rows={2} placeholder="Ej: recordar contexto y proponer siguiente paso." />
-                  <InputField label="Upsell" hint="Como ofrecer complementos sin verse agresivo" value={profile.upsellStyle} onChange={(v) => set('upsellStyle', v)} rows={2} placeholder="Ej: solo si mejora la solucion principal." />
-                  <div className="sm:col-span-2">
-                    <InputField label="Respuesta ante competidores" hint="Como actuar cuando el cliente compara con otra marca" value={profile.competitorResponse} onChange={(v) => set('competitorResponse', v)} rows={2} placeholder="Ej: reconocer la comparacion, defender diferenciadores y volver a la necesidad del cliente." />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <TokenField label="Condiciones de escalado" hint="Cuando debe pasar a humano" value={profile.escalateConditions} onChange={(v) => set('escalateConditions', v)} placeholder="Separadas por comas" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </SectionCard>
-        )}
-
-        {tab === 'guardrails' && (
-          <SectionCard>
-            <div className="space-y-4">
-              <div>
-                <SectionTitle>Audiencia y senales</SectionTitle>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="sm:col-span-2 rounded-2xl border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.02)] px-3 py-2.5">
-                    <p className="text-[11px] font-bold text-ink-700">Estas senales ayudan al agente a detectar intencion, riesgo y momento de cierre.</p>
+                  <div>
+                    <TokenField label="Frases a evitar" hint="Expresiones que no encajan con la marca" value={profile.avoidPhrases} onChange={(v) => set('avoidPhrases', v)} placeholder="Separadas por comas" />
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {avoidSuggestions.map((item) => (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => addUniqueToken('avoidPhrases', item)}
+                          className="rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-2.5 py-1 text-[10px] font-medium text-ink-600 transition hover:bg-[rgba(17,17,16,0.03)]"
+                        >
+                          + {item}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="sm:col-span-2">
-                    <TokenField label="Perfiles ideales" hint="Tipos de cliente que mejor convierte este agente" value={profile.idealBuyers} onChange={(v) => set('idealBuyers', v)} placeholder="Separados por comas" />
-                  </div>
-                  <TokenField label="Senales de compra" hint="Frases que indican intencion alta" value={profile.purchaseSignals} onChange={(v) => set('purchaseSignals', v)} placeholder="Ej: cuanto cuesta, quiero comprar, como pago" />
-                  <TokenField label="Senales de bajo interes" hint="Frases que indican baja urgencia" value={profile.lowIntentSignals} onChange={(v) => set('lowIntentSignals', v)} placeholder="Ej: luego te escribo, lo voy a pensar" />
-                  <div className="sm:col-span-2">
-                    <TokenField label="Senales de volumen o B2B" hint="Pedidos empresariales, institucionales o por cantidad" value={profile.bulkBuyerSignals} onChange={(v) => set('bulkBuyerSignals', v)} placeholder="Ej: somos empresa, necesitamos varias unidades" />
+                    <InputField label="Respuesta ante competidores" hint="Como defender la marca sin inventar datos" value={profile.competitorResponse} onChange={(v) => set('competitorResponse', v)} rows={2} placeholder="Ej: volver a diferenciadores reales y a la necesidad del cliente." />
                   </div>
                   <div className="sm:col-span-2">
-                    <TokenField label="Objeciones comunes" hint="Frenos que debe saber reconocer" value={profile.commonObjections} onChange={(v) => set('commonObjections', v)} placeholder="Ej: esta caro, no confio, quiero comparar" />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <SectionTitle>Guardrails del negocio</SectionTitle>
-                <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.02)] p-3">
-                  <p className="text-[12px] font-semibold text-ink-900">Las reglas comerciales viven en Knowledge Base</p>
-                  <p className="mt-1 text-[12px] leading-relaxed text-ink-500">
-                    Usa los templates de KB para definir descuentos, negociacion, inventario, promesas de entrega, cambios, devoluciones, claims prohibidos y promesas prohibidas.
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    <Link to="/knowledge-base" className="rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-2.5 py-1 text-[10px] font-semibold text-ink-700 transition hover:bg-[rgba(17,17,16,0.03)]">
-                      Ir a Knowledge Base
-                    </Link>
-                    <span className="rounded-full border border-[rgba(17,17,16,0.08)] bg-white/80 px-2.5 py-1 text-[10px] text-ink-500">Promos y descuentos</span>
-                    <span className="rounded-full border border-[rgba(17,17,16,0.08)] bg-white/80 px-2.5 py-1 text-[10px] text-ink-500">Claims y promesas prohibidas</span>
-                    <span className="rounded-full border border-[rgba(17,17,16,0.08)] bg-white/80 px-2.5 py-1 text-[10px] text-ink-500">Politica de envios</span>
+                    <InputField label="Notas sobre como habla el cliente" hint="Contexto opcional para ajustar el estilo" value={profile.customerStyleNotes} onChange={(v) => set('customerStyleNotes', v)} rows={3} placeholder="Ej: comparan rapido, preguntan por precio y valoran respuestas cortas." />
                   </div>
                 </div>
               </div>
             </div>
           </SectionCard>
         )}
-
-        {tab === 'evaluator' && <EvaluatorPanel salesMetrics={salesMetrics} />}
 
         <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <SectionCard>
             <SectionTitle>Metricas recientes</SectionTitle>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { label: 'Ejecuciones', value: salesMetrics?.executions },
-                { label: 'Leads utiles', value: salesMetrics?.qualified_leads },
-                { label: 'Follow-ups', value: salesMetrics?.followups_created },
-                { label: 'Handoffs', value: salesMetrics?.handoffs },
-                { label: 'Confianza', value: salesMetrics?.avg_confidence_pct !== undefined ? `${salesMetrics?.avg_confidence_pct}%` : undefined },
-                { label: 'Con producto', value: salesMetrics?.product_recommendations },
+                { label: 'Sesiones totales', value: salesMetrics?.total_sessions },
+                { label: 'Sesiones activas', value: salesMetrics?.active_sessions },
+                { label: 'Oportunidades', value: salesMetrics?.opportunities },
+                { label: 'En checkout', value: salesMetrics?.checkout_sessions },
+                { label: 'Checkout rate', value: salesMetrics?.checkout_rate_pct !== undefined ? `${salesMetrics.checkout_rate_pct}%` : undefined },
+                { label: 'Handoffs', value: salesMetrics?.handoff_sessions },
               ].map(({ label, value }) => (
                 <div key={label} className="rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.02)] px-3 py-2.5">
                   <p className="text-[10px] uppercase tracking-[0.10em] text-ink-400">{label}</p>
@@ -1007,24 +1159,24 @@ function ConfigPanelV2({
             <SectionTitle>Fuentes y conexiones</SectionTitle>
             <div className="space-y-3">
               <div className="rounded-2xl border border-brand-200/60 bg-brand-50/50 p-3">
-                <p className="text-[12px] font-semibold text-brand-700">El agente toma pagos, envios, politicas y contexto desde la configuracion operativa y Knowledge Base.</p>
+                <p className="text-[12px] font-semibold text-brand-700">El agente conoce el negocio por tres fuentes: catalogo, promociones y Knowledge Base.</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  <Link to="/onboarding" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
-                    Pagos
+                  <Link to="/products" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                    Catalogo
                   </Link>
                   <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
                     KB
                   </Link>
-                  <Link to="/flows" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
-                    Flujos
+                  <Link to="/products" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                    Promociones
                   </Link>
                 </div>
               </div>
               <div className="space-y-2">
                 {[
-                  { title: 'Catalogo', text: 'Productos, precios, stock y promociones', to: '/products' },
+                  { title: 'Catalogo', text: 'Productos, precios, stock, promociones y proximamente relaciones entre productos', to: '/products' },
                   { title: 'Knowledge Base', text: 'FAQs, objeciones, politicas y contexto de marca', to: '/knowledge-base' },
-                  { title: 'Flujos', text: 'Rutas estructuradas para calificar, vender y escalar', to: '/flows' },
+                  { title: 'Promociones', text: 'Ofertas activas que el agente puede usar cuando detecta sensibilidad a precio', to: '/products' },
                 ].map((item) => (
                   <Link key={item.title} to={item.to} className="flex items-center justify-between gap-3 rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.02)] px-3 py-3 transition hover:bg-white">
                     <div>
@@ -1037,6 +1189,10 @@ function ConfigPanelV2({
               </div>
             </div>
           </SectionCard>
+        </div>
+
+        <div className="mt-4">
+          <EvaluatorPanel salesMetrics={salesMetrics} />
         </div>
       </div>
     </div>
@@ -1168,6 +1324,7 @@ export function AgentsPage() {
   const [saving, setSaving] = useState(false);
   const [selectedAiAgent, setSelectedAiAgent] = useState<AiAgentKind>('sales');
   const [profile, setProfile] = useState<SalesAgentProfileState>(DEFAULT_PROFILE);
+  const [shippingProfile, setShippingProfileState] = useState<SalesShippingProfileState>(DEFAULT_SHIPPING_PROFILE);
   const [salesMetrics, setSalesMetrics] = useState<SalesAgentMetricsApiItem | null>(null);
   const [activeTab, setActiveTab] = useState<AgentsTab>('ia');
   const [settings, setSettings] = useState<SalesAgentUiSettings>({
@@ -1196,9 +1353,10 @@ export function AgentsPage() {
         const p = await api.getOnboardingProfile();
         if (!mounted) return;
         setProfile(mapProfile(p));
+        setShippingProfileState(mapShippingProfile(p));
         const sa = p.sales_agent || p.ai_preferences?.sales_agent;
         if (sa) setSettings({
-          enabled: sa.enabled ?? true,
+          enabled: true,
           autonomyLevel: normalizeAutonomyLevel(sa.autonomy_level),
           followupMode: sa.followup_mode ?? 'suave',
           maxFollowups: String(sa.max_followups ?? 1) as SalesAgentUiSettings['maxFollowups'],
@@ -1222,13 +1380,19 @@ export function AgentsPage() {
     setProfile((prev) => ({ ...prev, [key]: value }));
   }
 
+  function setShippingProfileField<K extends keyof SalesShippingProfileState>(key: K, value: SalesShippingProfileState[K]) {
+    setShippingProfileState((prev) => ({ ...prev, [key]: value }));
+  }
+
   async function handleSave() {
     setSaving(true);
     try {
       const currentProfile = await api.getOnboardingProfile();
       const payload = {
         settings_version: 2,
+        sales_agent_name: profile.name.trim() || 'Sales Agent',
         org_profile: {
+          ...(currentProfile.org_profile || {}),
           brand: {
             tone_of_voice: profile.toneOfVoice.trim(),
             formality_level: profile.formalityLevel,
@@ -1237,13 +1401,23 @@ export function AgentsPage() {
             key_differentiators: profile.keyDifferentiators,
             recommended_phrases: profile.recommendedPhrases,
             avoid_phrases: profile.avoidPhrases,
+            voice_examples: profile.voiceExamples.map((item) => item.trim()).filter(Boolean),
             preferred_closing_style: profile.preferredClosingStyle,
             urgency_style: profile.urgencyStyle,
             customer_style_notes: profile.customerStyleNotes.trim(),
           },
+          shipping_profile: {
+            country_code: shippingProfile.countryCode,
+            city_label: shippingProfile.cityLabel.trim() || 'Ciudad',
+            require_city: shippingProfile.requireCity,
+            require_postal_code: shippingProfile.requirePostalCode,
+            require_reference: shippingProfile.requireReference,
+            blocked_zones: shippingProfile.blockedZones,
+            address_example: shippingProfile.addressExample.trim(),
+          },
         },
         sales_agent: {
-          enabled: settings.enabled,
+          enabled: true,
           name: profile.name.trim() || 'Sales Agent',
           persona: profile.agentPersona.trim(),
           mission_statement: profile.missionStatement.trim(),
@@ -1389,7 +1563,7 @@ export function AgentsPage() {
                 <div className="flex items-center justify-between border-b border-[rgba(17,17,16,0.07)] px-4 py-2.5">
                   <div>
                     <p className="text-[13px] font-bold text-ink-900">Configuración del Sales Agent</p>
-                    <p className="text-[11px] text-ink-400">Todo lo que configures aquí se inyecta directamente en el agente en cada conversación.</p>
+                    <p className="text-[11px] text-ink-400">Define la identidad, la operacion visible y la voz de marca del Sales Agent. Catalogo y KB se gestionan aparte.</p>
                   </div>
                   <button onClick={() => void handleSave()} disabled={saving}
                     className="flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-[12px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60">
@@ -1397,7 +1571,15 @@ export function AgentsPage() {
                     {saving ? 'Guardando…' : 'Guardar'}
                   </button>
                 </div>
-                <ConfigPanelV2 profile={profile} set={setProfileField} settings={settings} setSettings={setSettings} salesMetrics={salesMetrics} />
+                <ConfigPanelV2
+                  profile={profile}
+                  set={setProfileField}
+                  shippingProfile={shippingProfile}
+                  setShippingProfile={setShippingProfileField}
+                  settings={settings}
+                  setSettings={setSettings}
+                  salesMetrics={salesMetrics}
+                />
               </div>
             </div>
 
@@ -1445,7 +1627,7 @@ export function AgentsPage() {
                 <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">Métricas recientes</p>
                 <div className="grid grid-cols-2 gap-1.5">
                   {[
-                    { label: 'Ejecuciones', value: salesMetrics?.executions },
+                    { label: 'Sesiones totales', value: salesMetrics?.total_sessions },
                     { label: 'Leads útiles', value: salesMetrics?.qualified_leads },
                     { label: 'Follow-ups', value: salesMetrics?.followups_created },
                     { label: 'Handoffs', value: salesMetrics?.handoffs },
@@ -1484,7 +1666,6 @@ export function AgentsPage() {
                   {[
                     { title: 'Catálogo', text: 'Productos, precios, stock, promociones', to: '/products' },
                     { title: 'Knowledge Base', text: 'FAQs, objeciones, políticas — la voz real del agente', to: '/knowledge-base' },
-                    { title: 'Flujos', text: 'Flows estructurados por canal', to: '/flows' },
                   ].map((item) => (
                     <Link key={item.title} to={item.to}
                       className="flex items-center justify-between gap-2 rounded-2xl border border-[rgba(17,17,16,0.06)] bg-white/80 px-3 py-2 transition hover:bg-white">

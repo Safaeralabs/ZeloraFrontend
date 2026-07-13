@@ -4,18 +4,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Futuristic violet — single accent color
+        // Deep violet — shifted so brand-500 = #7c3aed throughout the app
         brand: {
-          50:  '#faf5ff',
+          50:  '#f5f3ff',
           100: '#ede9fe',
           200: '#ddd6fe',
           300: '#c4b5fd',
           400: '#a78bfa',
-          500: '#8b5cf6',
-          600: '#7c3aed',
-          700: '#6d28d9',
-          800: '#5b21b6',
-          900: '#4c1d95',
+          500: '#7c3aed',
+          600: '#6d28d9',
+          700: '#5b21b6',
+          800: '#4c1d95',
+          900: '#3b1278',
         },
         // Warm neutral system
         ink: {

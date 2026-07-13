@@ -1,5 +1,4 @@
 import type {
-  EcommerceOrder,
   InventoryMovement,
   Product,
   ProductVariant,
@@ -75,54 +74,6 @@ export const ecommerceProducts: Product[] = [
       { id: 'v-003-1', sku: 'KIT-ONB-STD', name: 'Kit estandar + setup', price: 420000, cost: 180000, stock: 6, reserved: 1, durationMinutes: 90, capacity: 4, deliveryMode: 'hybrid' },
       { id: 'v-003-2', sku: 'KIT-ONB-ADV', name: 'Kit avanzado + setup', price: 0, cost: 250000, stock: 2, reserved: 0, durationMinutes: 120, capacity: 2, deliveryMode: 'hybrid' },
     ],
-  },
-];
-
-export const ecommerceOrders: EcommerceOrder[] = [
-  {
-    id: 'ORD-10921',
-    customerName: 'Daniela Pardo',
-    orderKind: 'purchase',
-    channel: 'ecommerce',
-    status: 'paid',
-    total: 258000,
-    currency: 'COP',
-    items: [
-      { sku: 'CAM-BAS-M-BLK', qty: 1, unitPrice: 69000, title: 'Camiseta Basic Unisex', offerType: 'physical' },
-      { sku: 'CAM-BAS-S-BLK', qty: 1, unitPrice: 189000, title: 'Combo premium', offerType: 'physical' },
-    ],
-    fulfillmentSummary: { shippingStatus: 'ready_to_pack' },
-    createdAt: '2026-03-10T08:10:00Z',
-    updatedAt: '2026-03-10T08:14:00Z',
-  },
-  {
-    id: 'BKG-22014',
-    customerName: 'Laura Mendoza',
-    orderKind: 'booking',
-    channel: 'whatsapp',
-    status: 'processing',
-    total: 85000,
-    currency: 'COP',
-    items: [{ sku: 'ASE-SUB-REM-45', qty: 1, unitPrice: 85000, title: 'Asesoria de subsidio familiar', offerType: 'service' }],
-    scheduledFor: '2026-03-13T15:00:00Z',
-    serviceLocation: 'Remoto por videollamada',
-    fulfillmentSummary: { advisor: 'Equipo Subsidios', bookingStatus: 'confirmed' },
-    createdAt: '2026-03-10T09:40:00Z',
-    updatedAt: '2026-03-10T10:01:00Z',
-  },
-  {
-    id: 'QTE-88031',
-    customerName: 'Cooperativa Horizonte',
-    orderKind: 'quote_request',
-    channel: 'web',
-    status: 'new',
-    total: 0,
-    currency: 'COP',
-    items: [{ sku: 'KIT-ONB-ADV', qty: 2, unitPrice: 0, title: 'Kit de onboarding con instalacion', offerType: 'hybrid' }],
-    serviceLocation: 'Barranquilla + remoto',
-    fulfillmentSummary: { requestedScope: '10 sedes', quoteOwner: 'Equipo CX' },
-    createdAt: '2026-03-11T10:45:00Z',
-    updatedAt: '2026-03-11T10:45:00Z',
   },
 ];
 

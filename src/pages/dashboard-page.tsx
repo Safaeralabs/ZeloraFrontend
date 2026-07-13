@@ -18,11 +18,14 @@ import type {
   WhatsAppConnectionApiItem,
 } from '../services/api';
 import { AIAgentsPanel } from '../components/dashboard/ai-agents-panel';
+import { AgentPerformance } from '../components/dashboard/agent-performance';
 import { AttentionRequired } from '../components/dashboard/attention-required';
-import { BusinessSnapshot } from '../components/dashboard/business-snapshot';
+import { ConversationChart } from '../components/dashboard/conversation-chart';
 import { DashboardHeader } from '../components/dashboard/dashboard-header';
 import { EmptyDashboardState } from '../components/dashboard/empty-dashboard-state';
+import { KpiStrip } from '../components/dashboard/kpi-strip';
 import { OperationalSummary } from '../components/dashboard/operational-summary';
+import { PendingShipments } from '../components/dashboard/pending-shipments';
 import { RecommendedNextSteps } from '../components/dashboard/recommended-next-steps';
 import type {
   AttentionItem,
@@ -216,7 +219,7 @@ export default function DashboardPage() {
     const avgResponseTime = data.overview?.tiempo_promedio_seg
       ? `${Math.max(1, Math.round(Number(data.overview.tiempo_promedio_seg) / 60))} min`
       : formatResponseTime(conversations);
-    const opportunitiesValue = salesMetrics?.qualified_leads ?? opportunities;
+    const opportunitiesValue = salesMetrics?.opportunities ?? opportunities;
 
     const maturity: DashboardMaturity =
       !onboarding?.initial_onboarding_completed || completedCoreTasks <= 1
@@ -335,7 +338,7 @@ export default function DashboardPage() {
       {
         label: 'Oportunidades detectadas',
         value: String(opportunitiesValue),
-        hint: salesMetrics?.qualified_leads ? 'Lead scoring del Sales Agent' : 'Conversaciones con potencial de venta o avance',
+        hint: salesMetrics ? 'Sesiones en considering y checkout' : 'Conversaciones con potencial de venta o avance',
       },
       {
         label: 'Pedidos por conversacion',
@@ -465,18 +468,46 @@ export default function DashboardPage() {
           onRefresh={() => void refreshDashboard()}
         />
 
-        <BusinessSnapshot items={derived.snapshotItems} />
-
-        <AIAgentsPanel
-          conversationsHandled={data.salesMetrics?.conversations ?? derived.activeConversations}
-          opportunitiesDetected={derived.opportunities}
+        {/* KPI strip */}
+        <KpiStrip
+          totalConversations={Number(data.overview?.total_conversaciones ?? data.conversations.length)}
+          activeConversations={derived.activeConversations}
+          pendingConversations={derived.pendingConversations}
+          resolvedConversations={derived.resolvedConversations}
           avgResponseTime={derived.avgResponseTime}
-          conversationsResolved={data.salesMetrics?.executions ?? derived.resolvedConversations}
         />
 
-        <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
+        {/* Agent performance + Conversation chart */}
+        <div className="grid gap-3 xl:grid-cols-2">
+          <AgentPerformance
+            salesMetrics={data.salesMetrics}
+            avgResponseTime={derived.avgResponseTime}
+            activeConversations={derived.activeConversations}
+          />
+          <ConversationChart conversations={data.conversations} />
+        </div>
+
+        {/* Attention + Recommendations */}
+        <div className="grid gap-3 xl:grid-cols-[1.15fr_0.85fr]">
           <AttentionRequired items={derived.attentionItems} />
           <RecommendedNextSteps items={derived.recommendations} />
+        </div>
+
+        {/* Pending shipments + AI agents funnel */}
+        <div className="grid gap-3 xl:grid-cols-[1fr_1.2fr]">
+          <PendingShipments orders={data.orders} />
+          <AIAgentsPanel
+            activeSessions={data.salesMetrics?.active_sessions ?? derived.activeConversations}
+            opportunitiesDetected={derived.opportunities}
+            checkoutSessions={data.salesMetrics?.checkout_sessions ?? 0}
+            avgResponseTime={derived.avgResponseTime}
+            funnel={{
+              discovery: data.salesMetrics?.stage_counts.discovery ?? 0,
+              considering: data.salesMetrics?.stage_counts.considering ?? 0,
+              checkout: data.salesMetrics?.stage_counts.checkout ?? 0,
+              closed: data.salesMetrics?.stage_counts.closed ?? derived.resolvedConversations,
+            }}
+          />
         </div>
 
         <OperationalSummary items={derived.summaryItems} />
@@ -495,7 +526,7 @@ export default function DashboardPage() {
         >
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p>
-              Si quieres afinar el comportamiento del asistente sin frenar la operacion, hazlo desde{' '}
+              Afina el comportamiento del asistente desde{' '}
               <Link to="/admin/organizations" className="font-semibold text-brand-600 hover:text-brand-500">
                 Organizacion
               </Link>

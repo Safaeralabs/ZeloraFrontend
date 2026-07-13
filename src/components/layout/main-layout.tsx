@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { api } from '../../services/api';
 import {
   LayoutDashboard,
   MessageSquare,
   BookOpen,
   Plug,
-  GitBranch,
   Package,
+  ShoppingCart,
+  Ticket,
   TrendingUp,
   Users,
   UserCheck,
@@ -23,33 +25,46 @@ import { useWebSocket } from '../../hooks/useWebSocket';
 import { NotificationBell } from '../ui/NotificationBell';
 
 const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
-  LayoutDashboard, MessageSquare, BookOpen, Plug, GitBranch, Package,
+  LayoutDashboard, MessageSquare, BookOpen, Plug, Package,
+  ShoppingCart, Ticket,
   TrendingUp, Users, UserCheck, Building2,
 };
 
 const NAV_SECTIONS = [
-  { label: 'Principal', paths: ['/', '/inbox'] },
-  { label: 'Ventas',    paths: ['/products', '/knowledge-base', '/flows', '/integrations', '/analytics'] },
+  { label: 'Sales Agent', paths: ['/', '/inbox', '/knowledge-base', '/analytics'] },
+  { label: 'Comercio', paths: ['/products', '/orders', '/promotions'] },
+  { label: 'Canales', paths: ['/integrations', '/app-chat'] },
 ];
 
-const ALL_NAV = [
-  { label: 'Dashboard',           path: '/',              icon: 'LayoutDashboard', audience: 'all' },
+interface NavDef {
+  label: string;
+  path: string;
+  icon: string;
+  audience: 'all' | 'admin';
+  /** When set, the entry is only shown while that channel is active. */
+  channel?: 'app';
+}
+
+const ALL_NAV: NavDef[] = [
+  { label: 'Sales Agent',         path: '/dashboard',     icon: 'LayoutDashboard', audience: 'all' },
   { label: 'Inbox',               path: '/inbox',         icon: 'MessageSquare',   audience: 'all' },
-  { label: 'Catalogo',            path: '/products',      icon: 'Package',         audience: 'all' },
   { label: 'Base de conocimiento',path: '/knowledge-base',icon: 'BookOpen',        audience: 'all' },
-  { label: 'Flujos',              path: '/flows',         icon: 'GitBranch',       audience: 'all' },
-  { label: 'Canales',             path: '/integrations',  icon: 'Plug',            audience: 'all' },
   { label: 'Analytics',           path: '/analytics',     icon: 'TrendingUp',      audience: 'all' },
+  { label: 'Catálogo',            path: '/products',      icon: 'Package',         audience: 'all' },
+  { label: 'Pedidos',             path: '/orders',        icon: 'ShoppingCart',    audience: 'all' },
+  { label: 'Promociones',         path: '/promotions',    icon: 'Ticket',          audience: 'all' },
+  { label: 'App Chat',            path: '/app-chat',      icon: 'MessageSquare',   audience: 'all', channel: 'app' },
+  { label: 'Canales',             path: '/integrations',  icon: 'Plug',            audience: 'all' },
   { label: 'Agentes',             path: '/admin/agents',  icon: 'Users',           audience: 'admin' },
   { label: 'Contactos',           path: '/admin/contacts',icon: 'UserCheck',       audience: 'admin' },
   { label: 'Organizacion',        path: '/admin/organizations', icon: 'Building2', audience: 'admin' },
 ];
 
 const MOBILE_PRIMARY_NAV = [
-  { label: 'Inicio',   path: '/',              icon: 'LayoutDashboard' },
+  { label: 'Agente',   path: '/dashboard',     icon: 'LayoutDashboard' },
   { label: 'Inbox',    path: '/inbox',         icon: 'MessageSquare' },
+  { label: 'Catálogo', path: '/products',      icon: 'Package' },
   { label: 'Base',     path: '/knowledge-base',icon: 'BookOpen' },
-  { label: 'Canales',  path: '/integrations',  icon: 'Plug' },
 ];
 
 type NavEntry = (typeof ALL_NAV)[0];
@@ -61,43 +76,93 @@ function NavItem({ item, onClose }: { item: NavEntry; onClose?: () => void }) {
       to={item.path}
       end={item.path === '/'}
       className={({ isActive }) =>
-        `group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition-all duration-150 ${
+        `group flex items-center gap-2.5 rounded-xl px-3 py-[7px] text-[13px] font-medium transition-all duration-150 ${
           isActive
-            ? 'bg-brand-500/90 text-white font-semibold shadow-card'
-            : 'text-ink-500 hover:bg-[rgba(17,17,16,0.05)] hover:text-ink-800'
+            ? 'font-semibold'
+            : ''
         }`
       }
+      style={({ isActive }) => isActive
+        ? { background: 'rgba(139,92,246,0.20)', color: '#ffffff' }
+        : { color: 'rgba(255,255,255,0.58)' }
+      }
+      onMouseEnter={(e) => {
+        const el = e.currentTarget;
+        if (!el.classList.contains('font-semibold')) {
+          el.style.background = 'rgba(255,255,255,0.07)';
+          el.style.color = 'rgba(255,255,255,0.90)';
+        }
+      }}
+      onMouseLeave={(e) => {
+        const el = e.currentTarget;
+        if (!el.classList.contains('font-semibold')) {
+          el.style.background = '';
+          el.style.color = 'rgba(255,255,255,0.58)';
+        }
+      }}
       onClick={onClose}
     >
-      {({ isActive }) => (
-        <>
-          {Icon && (
-            <Icon
-              size={14}
-              className={isActive ? 'text-ink-800' : 'text-ink-400 group-hover:text-ink-600'}
-            />
-          )}
-          <span className="truncate">{item.label}</span>
-        </>
-      )}
+      {Icon && <Icon size={14} className="shrink-0 opacity-80" />}
+      <span className="truncate">{item.label}</span>
     </NavLink>
   );
 }
 
 export default function MainLayout() {
-  const { agent, isAdmin, logout } = useAuth();
+  const { agent, isAdmin, logout, orgName } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { connected } = useWebSocket('/ws/inbox/', 'subprotocol');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const organizationName =
-    agent?.email?.split('@')[1]?.split('.')[0] ?? 'organizacion';
+  const organizationName = orgName || 'organizacion';
   const currentPath = location.pathname;
+
+  // ── Channel visibility: hide channel-specific entries while inactive and
+  // prompt once per session when the org has no active channel at all. ──────
+  const [activeChannels, setActiveChannels] = useState<Record<'app', boolean>>({ app: false });
+  const [showChannelPrompt, setShowChannelPrompt] = useState(false);
+  const [channelsRefreshKey, setChannelsRefreshKey] = useState(0);
+  const prevPathRef = useRef(currentPath);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.allSettled([
+      api.getAppChatConnection(),
+      api.getWebWidgetConnection(),
+      api.getWhatsAppConnection(),
+    ]).then(([appResult, webResult, waResult]) => {
+      if (cancelled) return;
+      const appActive = appResult.status === 'fulfilled' ? (appResult.value.is_active ?? false) : false;
+      const webActive = webResult.status === 'fulfilled' ? (webResult.value.is_active ?? false) : false;
+      const waActive = waResult.status === 'fulfilled' ? (waResult.value.is_active ?? false) : false;
+      setActiveChannels({ app: appActive });
+      const anyActive = appActive || webActive || waActive;
+      if (anyActive) {
+        setShowChannelPrompt(false);
+      } else if (!sessionStorage.getItem('zelora_channel_prompt_shown')) {
+        sessionStorage.setItem('zelora_channel_prompt_shown', '1');
+        setShowChannelPrompt(true);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [channelsRefreshKey]);
+
+  // Re-check when leaving the integrations page — the user may have just
+  // activated a channel there.
+  useEffect(() => {
+    if (prevPathRef.current.startsWith('/integrations') && !currentPath.startsWith('/integrations')) {
+      setChannelsRefreshKey((k) => k + 1);
+    }
+    prevPathRef.current = currentPath;
+  }, [currentPath]);
 
   const sectionItems = NAV_SECTIONS.map((section) => ({
     ...section,
     items: ALL_NAV.filter(
-      (n) => section.paths.includes(n.path) && n.audience !== 'admin',
+      (n) =>
+        section.paths.includes(n.path)
+        && n.audience !== 'admin'
+        && (!n.channel || activeChannels[n.channel]),
     ),
   }));
   const adminItems = ALL_NAV.filter((n) => n.audience === 'admin');
@@ -106,38 +171,31 @@ export default function MainLayout() {
     [],
   );
 
-  /* ── Sidebar ─────────────────────────────────────────────── */
+  /* ── Sidebar (dark violet) ───────────────────────────────── */
   const sidebar = (
     <div
       className="flex h-full flex-col"
-      style={{
-        background: 'rgba(236,234,228,0.88)',
-        borderRight: '1px solid rgba(17,17,16,0.07)',
-        backdropFilter: 'blur(24px) saturate(1.3)',
-        WebkitBackdropFilter: 'blur(24px) saturate(1.3)',
-      }}
+      style={{ background: '#17103a', borderRight: '1px solid rgba(124,58,237,0.18)' }}
     >
       {/* Logo */}
       <div
         className="flex items-center justify-between px-4 pb-4 pt-5"
-        style={{ borderBottom: '1px solid rgba(17,17,16,0.06)' }}
+        style={{ borderBottom: '1px solid rgba(124,58,237,0.14)' }}
       >
         <div className="flex items-center gap-2.5">
           <div
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-card"
-            style={{ background: '#a78bfa' }}
+            style={{ background: '#7c3aed' }}
           >
             <MessageSquare size={14} className="text-white" />
           </div>
-          <span
-            className="text-[15px] font-bold text-ink-900"
-            style={{ letterSpacing: '-0.01em' }}
-          >
+          <span className="text-[15px] font-bold text-white" style={{ letterSpacing: '-0.01em' }}>
             Zelora
           </span>
         </div>
         <button
-          className="rounded-xl p-1.5 text-ink-400 transition-colors hover:bg-[rgba(17,17,16,0.06)] hover:text-ink-700 lg:hidden"
+          className="rounded-xl p-1.5 transition-colors lg:hidden"
+          style={{ color: 'rgba(255,255,255,0.40)' }}
           onClick={() => setSidebarOpen(false)}
         >
           <X size={14} />
@@ -149,8 +207,8 @@ export default function MainLayout() {
         {sectionItems.map((section) => (
           <div key={section.label}>
             <p
-              className="px-3 pb-1.5 text-[9px] font-semibold uppercase text-ink-400"
-              style={{ letterSpacing: '0.18em' }}
+              className="px-3 pb-1.5 text-[9px] font-semibold uppercase"
+              style={{ color: 'rgba(255,255,255,0.28)', letterSpacing: '0.18em' }}
             >
               {section.label}
             </p>
@@ -165,8 +223,8 @@ export default function MainLayout() {
         {isAdmin && (
           <div>
             <p
-              className="px-3 pb-1.5 text-[9px] font-semibold uppercase text-ink-400"
-              style={{ letterSpacing: '0.18em' }}
+              className="px-3 pb-1.5 text-[9px] font-semibold uppercase"
+              style={{ color: 'rgba(255,255,255,0.28)', letterSpacing: '0.18em' }}
             >
               Admin
             </p>
@@ -180,33 +238,36 @@ export default function MainLayout() {
       </nav>
 
       {/* Profile footer */}
-      <div style={{ borderTop: '1px solid rgba(17,17,16,0.06)' }} className="p-3">
+      <div style={{ borderTop: '1px solid rgba(124,58,237,0.14)' }} className="p-3">
         <button
           onClick={() => { navigate('/profile'); setSidebarOpen(false); }}
-          className="group flex w-full items-center gap-3 rounded-xl p-2 transition-colors hover:bg-[rgba(17,17,16,0.05)]"
+          className="group flex w-full items-center gap-3 rounded-xl p-2 transition-colors"
+          style={{ color: 'rgba(255,255,255,0.70)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.07)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = ''; }}
         >
           <div
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-brand-700"
-            style={{ background: '#ede9fe' }}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+            style={{ background: 'rgba(139,92,246,0.28)', color: '#c4b5fd' }}
           >
             {agent?.nombre?.split(' ').map((n) => n[0]).join('').slice(0, 2) || 'AG'}
           </div>
           <div className="min-w-0 flex-1 text-left">
-            <p className="truncate text-[12px] font-semibold text-ink-800">
+            <p className="truncate text-[12px] font-semibold text-white">
               {agent?.nombre || 'Agente'}
             </p>
-            <p className="truncate text-[11px] capitalize text-ink-400">
+            <p className="truncate text-[11px] capitalize" style={{ color: 'rgba(255,255,255,0.40)' }}>
               {agent?.rol || 'asesor'}
             </p>
           </div>
-          <ChevronRight size={12} className="text-ink-300 group-hover:text-ink-500" />
+          <ChevronRight size={12} style={{ color: 'rgba(255,255,255,0.25)' }} />
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-transparent">
+    <div className="flex h-dvh overflow-hidden" style={{ background: '#17103a' }}>
       {/* Desktop sidebar */}
       <div className="hidden w-52 shrink-0 flex-col lg:flex">{sidebar}</div>
 
@@ -215,7 +276,7 @@ export default function MainLayout() {
         <div className="fixed inset-0 z-40 lg:hidden">
           <div
             className="absolute inset-0"
-            style={{ background: 'rgba(17,17,16,0.18)', backdropFilter: 'blur(4px)' }}
+            style={{ background: 'rgba(17,8,40,0.60)', backdropFilter: 'blur(4px)' }}
             onClick={() => setSidebarOpen(false)}
           />
           <div className="relative h-full w-[84vw] max-w-[300px] shadow-float">
@@ -224,38 +285,44 @@ export default function MainLayout() {
         </div>
       )}
 
-      {/* Main area */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-
+      {/* Main area — cream + dot grid */}
+      <div
+        className="flex flex-1 flex-col overflow-hidden"
+        style={{
+          background: '#f7f4ef',
+          backgroundImage: 'radial-gradient(circle, rgba(17,17,16,0.08) 1px, transparent 1px)',
+          backgroundSize: '28px 28px',
+          borderRadius: '16px 0 0 16px',
+        }}
+      >
         {/* Top bar */}
         <header
-          className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2.5 px-3 sm:px-4"
+          className="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2.5 px-3 sm:px-4"
           style={{
-            background: 'rgba(232,229,222,0.85)',
+            background: 'rgba(247,244,239,0.90)',
             borderBottom: '1px solid rgba(17,17,16,0.07)',
-            backdropFilter: 'blur(20px) saturate(1.3)',
-            WebkitBackdropFilter: 'blur(20px) saturate(1.3)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
           }}
         >
           <button
-            className="rounded-xl p-1.5 text-ink-500 transition-colors hover:bg-[rgba(17,17,16,0.07)] hover:text-ink-800 lg:hidden"
+            className="rounded-xl p-1.5 text-ink-500 transition-colors hover:bg-[rgba(17,17,16,0.06)] hover:text-ink-800 lg:hidden"
             onClick={() => setSidebarOpen(true)}
           >
-            <Menu size={18} />
+            <Menu size={17} />
           </button>
 
           {/* Org pill */}
           <div
             className="flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px]"
             style={{
-              background: 'rgba(255,255,255,0.75)',
+              background: 'rgba(255,255,255,0.80)',
               border: '1px solid rgba(17,17,16,0.09)',
-              backdropFilter: 'blur(8px)',
             }}
           >
             <div
               className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full"
-              style={{ background: '#a78bfa' }}
+              style={{ background: '#7c3aed' }}
             >
               <Building2 size={8} className="text-white" />
             </div>
@@ -271,7 +338,7 @@ export default function MainLayout() {
             <div
               className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${
                 connected
-                  ? 'bg-brand-100/80 text-brand-700'
+                  ? 'bg-emerald-50 text-emerald-700'
                   : 'bg-red-50/80 text-red-500'
               }`}
             >
@@ -302,10 +369,10 @@ export default function MainLayout() {
         <nav
           className="fixed inset-x-0 bottom-0 z-30 px-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.4rem)] pt-2 lg:hidden"
           style={{
-            background: 'rgba(236,234,228,0.90)',
-            borderTop: '1px solid rgba(17,17,16,0.07)',
-            backdropFilter: 'blur(24px) saturate(1.3)',
-            WebkitBackdropFilter: 'blur(24px) saturate(1.3)',
+            background: 'rgba(23,16,58,0.97)',
+            borderTop: '1px solid rgba(124,58,237,0.20)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
           }}
         >
           <div className="grid grid-cols-5 gap-1">
@@ -320,14 +387,13 @@ export default function MainLayout() {
                 <NavLink
                   key={item.path}
                   to={item.path}
-                  className={`flex min-h-[54px] flex-col items-center justify-center rounded-2xl px-1 py-2 text-[10px] font-semibold transition-all duration-150 ${
-                    isActive
-                      ? 'bg-brand-500/80 text-white'
-                      : 'text-ink-400 hover:text-ink-600'
-                  }`}
-                  style={{ letterSpacing: '0.04em' }}
+                  className="flex min-h-[52px] flex-col items-center justify-center rounded-xl px-1 py-2 text-[10px] font-semibold transition-all duration-150"
+                  style={isActive
+                    ? { background: 'rgba(139,92,246,0.22)', color: '#ffffff' }
+                    : { color: 'rgba(255,255,255,0.45)' }
+                  }
                 >
-                  <Icon size={16} className={isActive ? 'text-ink-800' : 'text-ink-400'} />
+                  <Icon size={16} />
                   <span className="mt-1">{item.label}</span>
                 </NavLink>
               );
@@ -335,14 +401,58 @@ export default function MainLayout() {
 
             <button
               onClick={() => setSidebarOpen(true)}
-              className="flex min-h-[54px] flex-col items-center justify-center rounded-2xl px-1 py-2 text-[10px] font-semibold text-ink-400 transition-colors"
+              className="flex min-h-[52px] flex-col items-center justify-center rounded-xl px-1 py-2 text-[10px] font-semibold transition-colors"
+              style={{ color: 'rgba(255,255,255,0.40)' }}
             >
-              <Menu size={16} className="text-ink-400" />
+              <Menu size={16} />
               <span className="mt-1">Mas</span>
             </button>
           </div>
         </nav>
       </div>
+
+      {/* No-active-channel prompt (once per session) */}
+      {showChannelPrompt && !currentPath.startsWith('/integrations') && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div
+            className="absolute inset-0"
+            style={{ background: 'rgba(17,8,40,0.55)', backdropFilter: 'blur(4px)' }}
+            onClick={() => setShowChannelPrompt(false)}
+          />
+          <div
+            className="relative w-full max-w-sm rounded-3xl bg-white px-6 py-7 text-center shadow-float"
+            style={{ border: '1px solid rgba(17,17,16,0.08)' }}
+          >
+            <div
+              className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl text-white"
+              style={{ background: '#7c3aed' }}
+            >
+              <Plug size={20} />
+            </div>
+            <h2 className="text-lg font-bold text-ink-900">Activa un canal para vender</h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-500">
+              Tu agente está listo, pero aún no tiene por dónde recibir clientes.
+              Activa App Chat o Web Widget para empezar a recibir conversaciones reales.
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                onClick={() => { setShowChannelPrompt(false); navigate('/integrations'); }}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+                style={{ background: '#7c3aed' }}
+              >
+                Ir a canales
+                <ChevronRight size={15} />
+              </button>
+              <button
+                onClick={() => setShowChannelPrompt(false)}
+                className="rounded-2xl px-5 py-2.5 text-sm font-semibold text-ink-400 transition hover:text-ink-600"
+              >
+                Después
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

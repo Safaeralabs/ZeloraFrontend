@@ -64,7 +64,7 @@ interface NotificationSetting {
   enabled: boolean;
 }
 
-type PaymentDetailTab = 'transferencia bancaria' | 'efectivo';
+type PaymentDetailTab = 'nequi' | 'transferencia bancaria' | 'efectivo';
 
 const PLAN_BADGE: Record<string, string> = {
   enterprise: 'bg-purple-100 text-purple-700 border border-purple-200',
@@ -119,7 +119,7 @@ export function OrganizationsPage() {
   const [onboardingProfile, setOnboardingProfile] = useState<OnboardingProfileApiItem | null>(null);
   const [loadingOrganization, setLoadingOrganization] = useState(true);
   const [savingOrganization, setSavingOrganization] = useState(false);
-  const [paymentDetailTab, setPaymentDetailTab] = useState<PaymentDetailTab>('transferencia bancaria');
+  const [paymentDetailTab, setPaymentDetailTab] = useState<PaymentDetailTab>('nequi');
   const [orgStats, setOrgStats] = useState({ agents: '—', articles: '—', campaigns: '—', convThisMonth: '—' });
   const [auditLog, setAuditLog] = useState<SecurityAuditLogItem[]>([]);
   const [loadingAuditLog, setLoadingAuditLog] = useState(false);
@@ -639,7 +639,33 @@ export function OrganizationsPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 grid gap-3 md:grid-cols-2">
+                <div className="mt-4 grid gap-3 md:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextValue = !paymentMethods.includes('nequi');
+                      togglePaymentMethod('nequi', nextValue);
+                      updatePaymentSettings({ nequi_enabled: nextValue });
+                    }}
+                    className={`rounded-2xl border p-4 text-left transition ${
+                      paymentMethods.includes('nequi')
+                        ? 'border-brand-300 bg-brand-50/70'
+                        : 'border-[rgba(17,17,16,0.08)] bg-white/80 hover:bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold text-ink-900">Nequi</p>
+                        <p className="mt-1 text-xs text-ink-500">Pago inmediato por numero celular o QR.</p>
+                      </div>
+                      {paymentMethods.includes('nequi') ? (
+                        <ToggleRight size={24} className="text-brand-500" />
+                      ) : (
+                        <ToggleLeft size={24} className="text-ink-300" />
+                      )}
+                    </div>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -696,6 +722,7 @@ export function OrganizationsPage() {
                 <div className="mt-4 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/80 p-4">
                   <div className="mb-4 flex flex-wrap gap-2">
                     {([
+                      { id: 'nequi', label: 'Nequi' },
                       { id: 'transferencia bancaria', label: 'Transferencia bancaria' },
                       { id: 'efectivo', label: 'Efectivo' },
                     ] as const).map((tab) => (
@@ -714,7 +741,52 @@ export function OrganizationsPage() {
                     ))}
                   </div>
 
-                  {paymentDetailTab === 'transferencia bancaria' ? (
+                  {paymentDetailTab === 'nequi' ? (
+                    <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                      <div>
+                        <div className="mb-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Datos de cobro Nequi</p>
+                          <p className="mt-1 text-xs text-ink-500">Estos datos los usa el agente cuando el cliente elige Nequi.</p>
+                        </div>
+                        <div className="grid gap-3 md:grid-cols-2">
+                          <label className="block">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Numero Nequi</span>
+                            <input
+                              value={String(paymentSettings.nequi_number || '')}
+                              onChange={(e) => updatePaymentSettings({ nequi_number: e.target.value })}
+                              placeholder="Ej: 3001234567"
+                              className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Titular</span>
+                            <input
+                              value={String(paymentSettings.nequi_holder || '')}
+                              onChange={(e) => updatePaymentSettings({ nequi_holder: e.target.value })}
+                              placeholder="Ej: Valdiri Move SAS"
+                              className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                      <div>
+                        <div className="mb-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Instrucciones</p>
+                          <p className="mt-1 text-xs text-ink-500">Mensaje corto para confirmar pago por Nequi.</p>
+                        </div>
+                        <label className="block">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Nota operativa</span>
+                          <textarea
+                            value={String(paymentSettings.nequi_note || '')}
+                            onChange={(e) => updatePaymentSettings({ nequi_note: e.target.value })}
+                            rows={6}
+                            placeholder="Ej: Envia el comprobante con nombre y numero de pedido."
+                            className="mt-2 w-full resize-none rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ) : paymentDetailTab === 'transferencia bancaria' ? (
                     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
                       <div>
                         <div className="mb-3">

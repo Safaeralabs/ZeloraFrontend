@@ -1,5 +1,5 @@
 import type { Channel, Sentiment, Status } from '../../types';
-import type { MessageItem } from '../../services/api';
+import type { MessageItem, SalesSessionInfo } from '../../services/api';
 
 export type InboxCommercialStatus =
   | 'nuevo'
@@ -88,6 +88,7 @@ export interface InboxConversationSummary {
 
 export interface InboxConversationDetail extends InboxConversationSummary {
   metadata?: Record<string, unknown>;
+  salesSession?: SalesSessionInfo | null;
   contactMemory?: {
     conversation_count: number;
     inferred_budget_min: number | null;

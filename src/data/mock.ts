@@ -15,7 +15,6 @@ export const navItems: NavItem[] = [
   // Contenido
   { label: 'Base de conocimiento', path: '/knowledge-base', icon: 'BookOpen', audience: 'all' },
   { label: 'Campañas', path: '/campaigns', icon: 'Megaphone', audience: 'all' },
-  { label: 'Flujos', path: '/flows', icon: 'GitBranch', audience: 'all' },
   // Configuración
   { label: 'Integraciones', path: '/integrations', icon: 'Plug', audience: 'all' },
   { label: 'Configuración', path: '/settings', icon: 'Settings', audience: 'all' },

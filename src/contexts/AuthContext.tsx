@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { api } from '../services/api';
+import { api, ApiError } from '../services/api';
 import { USE_MOCK_DATA } from '../lib/runtime';
 
 export interface AgentInfo {
@@ -10,14 +10,37 @@ export interface AgentInfo {
   rol: string;
 }
 
+export interface SessionTokens {
+  access: string;
+  refresh: string;
+  user: { id: string; nombre: string; apellido?: string; email: string; rol?: string };
+}
+
 interface AuthContextValue {
   agent: AgentInfo | null;
   token: string | null;
   login: (email: string, password: string) => Promise<void>;
+  adoptSession: (data: SessionTokens) => void;
   logout: () => void;
   refreshAgent: () => Promise<void>;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  orgName: string;
+}
+
+function decodeJwtClaims(token: string): Record<string, unknown> {
+  try {
+    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'))
+        .join(''),
+    );
+    return JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
@@ -62,7 +85,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAgent(agentInfo);
         apiSuccess = true;
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403 && err.message === 'email_not_verified') {
+        throw err;
+      }
       // network error — fall through to demo check
     }
 
@@ -73,6 +99,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     throw new Error('Credenciales inválidas');
+  }, []);
+
+  // Adopt tokens obtained outside the login form (e.g. email verification
+  // auto-login) so in-app navigation to protected routes works without a reload.
+  const adoptSession = useCallback((data: SessionTokens) => {
+    const agentInfo: AgentInfo = {
+      id: data.user.id,
+      nombre: [data.user.nombre, data.user.apellido].filter(Boolean).join(' ').trim() || data.user.nombre,
+      email: data.user.email,
+      rol: data.user.rol ?? 'asesor',
+    };
+    localStorage.setItem('comfa_token', data.access);
+    localStorage.setItem('comfa_refresh', data.refresh);
+    localStorage.setItem('comfa_agent', JSON.stringify(agentInfo));
+    setToken(data.access);
+    setAgent(agentInfo);
   }, []);
 
   const logout = useCallback(() => {
@@ -99,12 +141,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAuthenticated = !!token && !!agent;
   const isAdmin = agent?.rol === 'admin';
+  const orgName = useMemo(() => {
+    if (!token) return '';
+    const claim = decodeJwtClaims(token).org_name;
+    return typeof claim === 'string' ? claim : '';
+  }, [token]);
 
   // Don't render children until hydration is complete
   if (!initialized) return null;
 
   return (
-    <AuthContext.Provider value={{ agent, token, login, logout, refreshAgent, isAuthenticated, isAdmin }}>
+    <AuthContext.Provider value={{ agent, token, login, adoptSession, logout, refreshAgent, isAuthenticated, isAdmin, orgName }}>
       {children}
     </AuthContext.Provider>
   );

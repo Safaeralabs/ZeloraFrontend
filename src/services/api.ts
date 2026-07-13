@@ -118,11 +118,105 @@ async function downloadFileWithBody(path: string, body: unknown, filenameFallbac
 
 // ─── Response types ──────────────────────────────────────────────────────────
 
+export interface ChatProductSelectionPayload {
+  interactive: {
+    action: 'select_product';
+    product_id: string;
+  };
+}
+
+export interface ChatProductCard {
+  id: string;
+  title: string;
+  brand: string;
+  category: string;
+  image_url: string;
+  price_min: number | null;
+  price_max: number | null;
+  price_type: string;
+  availability_label: string;
+  is_available: boolean;
+  cta_label: string;
+  selection_message: string;
+  selection_payload?: ChatProductSelectionPayload;
+}
+
+export interface ChatCartSnapshot {
+  cart_items: ChatCheckoutCompactCartItem[];
+  total: number;
+  currency: string;
+}
+
+export interface ChatCartUpdatePayload extends ChatCartSnapshot {
+  type: 'cart_update';
+}
+
+export interface ChatProductListPayload {
+  type: 'product_list';
+  layout: 'cards';
+  title: string;
+  products: ChatProductCard[];
+  cart_snapshot?: ChatCartSnapshot;
+}
+
+export interface ChatShippingFormField {
+  key: 'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference';
+  label: string;
+  required: boolean;
+  placeholder: string;
+  input_type: 'text' | 'tel' | 'email';
+}
+
+export interface ChatCheckoutShippingFormPayload {
+  type: 'checkout_shipping_form';
+  title: string;
+  submit_label: string;
+  country_code: string;
+  blocked_zones: string[];
+  fields: ChatShippingFormField[];
+  initial_values: Partial<Record<ChatShippingFormField['key'], string>>;
+  required_fields: Array<ChatShippingFormField['key']>;
+}
+
+export interface ChatCheckoutCompactCartItem {
+  product_id: string;
+  title: string;
+  qty: number;
+  unit_price: number;
+  subtotal: number;
+  currency: string;
+}
+
+export interface ChatCheckoutPaymentOption {
+  id: string;
+  label: string;
+  description: string;
+  instructions: string;
+}
+
+export interface ChatCheckoutCompactPayload {
+  type: 'checkout_compact';
+  title: string;
+  submit_label: string;
+  currency: string;
+  cart_items: ChatCheckoutCompactCartItem[];
+  total: number;
+  country_code: string;
+  blocked_zones: string[];
+  fields: ChatShippingFormField[];
+  initial_values: Partial<Record<ChatShippingFormField['key'], string>>;
+  required_fields: Array<ChatShippingFormField['key']>;
+  payment_options?: ChatCheckoutPaymentOption[];
+}
+
+export type ChatUiPayload = ChatProductListPayload | ChatCheckoutShippingFormPayload | ChatCheckoutCompactPayload | ChatCartUpdatePayload;
+
 export interface MessageItem {
   id: string;
   role: string;
   content: string;
   timestamp: string;
+  ui_payload?: ChatUiPayload | null;
 }
 
 export interface ConvListItem {
@@ -164,9 +258,28 @@ export interface ConvListItem {
   close_signals?: string[];
 }
 
+export interface SalesSessionInfo {
+  stage: string;
+  situation: string;
+  strategy: string;
+  checkout_step: number;
+  message_count: number;
+  objections: string[];
+  budget_min: number | null;
+  budget_max: number | null;
+  category_interest: string;
+  selected_products: Array<{ id: string; title: string; price_min: number | null; image_url: string }>;
+  order_number: string;
+  order_total: number | null;
+  awaiting_confirmation: boolean;
+  followup_count: number;
+  updated_at: string | null;
+}
+
 export interface ConvDetail extends ConvListItem {
   contact?: string | null;
   metadata?: Record<string, unknown>;
+  sales_session?: SalesSessionInfo | null;
   contact_memory?: {
     conversation_count: number;
     inferred_budget_min: number | null;
@@ -202,6 +315,35 @@ export interface MetricsOverview {
   escalamiento_pct: number;
   satisfaccion_pct: number;
   tiempo_promedio_seg: number;
+}
+
+export interface SalesAgentMetricsApiItem {
+  total_sessions: number;
+  active_sessions: number;
+  avg_messages_per_session: number;
+  checkout_sessions: number;
+  checkout_rate_pct: number;
+  opportunities: number;
+  handoff_sessions: number;
+  closed_sessions: number;
+  stage_counts: {
+    discovery: number;
+    considering: number;
+    checkout: number;
+    handoff: number;
+    closed: number;
+  };
+  top_situations: {
+    situation: string;
+    count: number;
+  }[];
+  // Legacy placeholders kept optional while hidden UI fragments are removed.
+  executions?: number;
+  qualified_leads?: number;
+  followups_created?: number;
+  handoffs?: number;
+  avg_confidence_pct?: number;
+  product_recommendations?: number;
 }
 
 export interface ChannelMetric {
@@ -373,12 +515,20 @@ export interface CreateOrderPayload {
   contact?: string | null;
   order_kind?: 'purchase' | 'booking' | 'quote_request';
   channel: 'ecommerce' | 'whatsapp' | 'instagram' | 'web' | 'app';
-  items: { sku: string; qty: number; unit_price: number; title?: string; offer_type?: 'physical' | 'service' | 'hybrid' }[];
+  items?: { sku: string; qty: number; unit_price: number; title?: string; offer_type?: 'physical' | 'service' | 'hybrid' }[];
+  line_items_data?: { product_id?: string; variant_id?: string; title: string; sku?: string; quantity: number; unit_price: number; discount?: number; tax?: number; offer_type?: string; properties?: Record<string, unknown> }[];
   currency?: 'COP';
   scheduled_for?: string;
   service_location?: string;
   fulfillment_summary?: Record<string, unknown>;
+  shipping_address?: Record<string, string>;
+  billing_address?: Record<string, string>;
+  payment_method?: string;
+  shipping_cost?: number;
+  discount_total?: number;
+  tax_amount?: number;
   notes?: string;
+  tags?: string[];
 }
 
 export interface ReserveInventoryPayload {
@@ -529,12 +679,84 @@ export interface ChannelMediaUploadResult {
 
 export interface OrderApiItem {
   id: string;
+  order_number: number;
+  display_order_number: string;
   customer_name: string;
-  channel: 'ecommerce' | 'whatsapp' | 'instagram' | 'web';
+  contact: string | null;
+  contact_name?: string;
+  order_kind: 'purchase' | 'booking' | 'quote_request';
+  channel: 'ecommerce' | 'whatsapp' | 'instagram' | 'web' | 'app';
   status: 'new' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  payment_status: 'pending' | 'paid' | 'partially_paid' | 'refunded' | 'voided';
+  fulfillment_status: 'unfulfilled' | 'partial' | 'fulfilled' | 'returned';
   total: number;
+  subtotal: number;
+  discount_total: number;
+  tax_amount: number;
+  shipping_cost: number;
+  currency: string;
+  items: { sku: string; qty: number; unitPrice: number; title: string; offerType: string }[];
+  line_items?: { id: string; product: string | null; variant: string | null; title: string; sku: string; quantity: number; unit_price: number; discount: number; tax: number; offer_type: string; properties: Record<string, unknown> }[];
+  events?: { id: string; event_type: string; message: string; actor: string | null; actor_name: string; metadata: Record<string, unknown>; created_at: string }[];
+  shipping_address: Record<string, string>;
+  billing_address: Record<string, string>;
+  payment_method: string;
+  tags: string[];
+  tracking_number: string;
+  notes: string;
+  scheduled_for: string | null;
+  service_location: string;
+  fulfillment_summary: Record<string, unknown>;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface PromotionApiItem {
+  id: string;
+  title: string;
+  description: string;
+  scope: 'product' | 'order' | 'shipping';
+  trigger_type: 'automatic' | 'code';
+  code: string;
+  discount_type: 'percentage' | 'fixed_amount' | 'free_shipping' | 'bundle';
+  discount_value: number;
+  min_subtotal: number;
+  min_qty: number;
+  buy_x_qty: number;
+  get_y_qty: number;
+  combinable: boolean;
+  priority: number;
+  applies_to: 'all_products' | 'category' | 'specific_products';
+  category: string;
+  products: string[];
+  starts_at: string | null;
+  ends_at: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PromotionPayload {
+  title: string;
+  description?: string;
+  scope: 'product' | 'order' | 'shipping';
+  trigger_type: 'automatic' | 'code';
+  code?: string;
+  discount_type: 'percentage' | 'fixed_amount' | 'free_shipping' | 'bundle';
+  discount_value?: number;
+  min_subtotal?: number;
+  min_qty?: number;
+  buy_x_qty?: number;
+  get_y_qty?: number;
+  combinable?: boolean;
+  priority?: number;
+  applies_to?: 'all_products' | 'category' | 'specific_products';
+  category?: string;
+  products?: string[];
+  starts_at?: string | null;
+  ends_at?: string | null;
+  is_active?: boolean;
 }
 
 export interface CampaignTemplateApiItem {
@@ -923,6 +1145,26 @@ export interface AppChatInboundPayload {
   apellido?: string;
   email?: string;
   telefono?: string;
+  structured_payload?:
+    | ChatProductSelectionPayload
+    | {
+      interactive: {
+        action: 'submit_shipping_form';
+        data: Partial<Record<ChatShippingFormField['key'], string>>;
+      };
+    }
+    | {
+      interactive: {
+        action: 'submit_compact_checkout';
+        data: Partial<Record<ChatShippingFormField['key'], string>>;
+      };
+    }
+    | {
+      interactive: {
+        action: 'remove_cart_item';
+        product_id: string;
+      };
+    };
 }
 
 export interface AppChatSessionAccess {
@@ -1082,6 +1324,7 @@ export interface BrandProfileConfig {
   recommended_phrases?: string[];
   avoid_phrases?: string[];
   customer_style_notes?: string;
+  voice_examples?: string[];
 }
 
 export interface CommerceRulesConfig {
@@ -1123,6 +1366,15 @@ export interface OrgProfileConfig {
   industry?: string;
   country?: string;
   brand?: BrandProfileConfig;
+  shipping_profile?: {
+    country_code?: string;
+    city_label?: string;
+    require_city?: boolean;
+    require_postal_code?: boolean;
+    require_reference?: boolean;
+    blocked_zones?: string[];
+    address_example?: string;
+  };
 }
 
 export interface AiPlatformConfig {
@@ -1149,6 +1401,10 @@ export interface OnboardingProfileApiItem {
   contact_email: string;
   contact_phone: string;
   payment_settings: {
+    nequi_enabled?: boolean;
+    nequi_number?: string;
+    nequi_holder?: string;
+    nequi_note?: string;
     bank_transfer_enabled?: boolean;
     cash_enabled?: boolean;
     bank_name?: string;
@@ -1178,6 +1434,37 @@ export interface OnboardingProfileApiItem {
   buyer_model?: BuyerModelConfig;
   /** @deprecated use sales_agent.commerce_rules */
   commerce_rules?: CommerceRulesConfig & { payment_methods?: string[]; shipping_policy?: string };
+  sales_agent_name?: string;
+  sales_agent_profile?: {
+    agent_persona?: string;
+    mission_statement?: string;
+    greeting_message?: string;
+    response_language?: 'auto' | 'es' | 'en';
+    competitor_response?: string;
+    brand_profile?: BrandProfileConfig;
+    sales_playbook?: SalesPlaybookConfig;
+    buyer_model?: BuyerModelConfig;
+    commerce_rules?: CommerceRulesConfig & { payment_methods?: string[]; shipping_policy?: string };
+  };
+  sales_agent?: {
+    enabled?: boolean;
+    name?: string;
+    persona?: string;
+    mission_statement?: string;
+    greeting_message?: string;
+    response_language?: 'auto' | 'es' | 'en';
+    model_name?: string;
+    autonomy_level?: 'asistido' | 'semi_autonomo' | 'autonomo' | 'full';
+    followup_mode?: 'apagado' | 'suave' | 'activo';
+    max_followups?: 0 | 1 | 2 | 3;
+    recommendation_depth?: 1 | 2 | 3;
+    handoff_mode?: 'temprano' | 'balanceado' | 'estricto';
+    max_response_length?: 'brief' | 'standard' | 'detailed';
+    competitor_response?: string;
+    playbook?: SalesPlaybookConfig;
+    buyer_model?: BuyerModelConfig;
+    commerce_rules?: CommerceRulesConfig & { payment_methods?: string[]; shipping_policy?: string };
+  };
   /** @deprecated use ai_platform + sales_agent block */
   ai_preferences?: {
     provider?: string;
@@ -1272,6 +1559,18 @@ export interface ProductRelationApiItem {
   created_at: string;
 }
 
+export interface ProductRelationPayload {
+  source_product: string;
+  target_product: string;
+  relation_type: ProductRelationApiItem['relation_type'];
+  weight: number;
+}
+
+export interface ProductRelationUpdatePayload {
+  relation_type?: ProductRelationApiItem['relation_type'];
+  weight?: number;
+}
+
 export interface HistoricalImportReportApiItem {
   sessions: number;
   router_examples: number;
@@ -1364,6 +1663,20 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
+  verifyEmail: (token: string) =>
+    fetchApi<{
+      access: string;
+      refresh: string;
+      user: { id: string; nombre: string; apellido: string; email: string; rol: string };
+    }>('/api/auth/verify-email/', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }),
+  resendVerification: (email: string) =>
+    fetchApi<{ message: string }>('/api/auth/resend-verification/', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
   getMyAgentProfile: () => fetchApi<MyAgentProfileApiItem>('/api/auth/agents/me/'),
   updateMyAgentProfile: (data: { nombre?: string; apellido?: string; telefono?: string }) =>
     fetchApi<MyAgentProfileApiItem>('/api/auth/agents/me/', {
@@ -1455,6 +1768,7 @@ export const api = {
   getLearningLoopMetrics: (days = 30) => fetchApi<LearningLoopMetricsApiItem>(`/api/analytics/learning-loop/?days=${days}`),
   getMetricsHourly: (days = 7) => fetchApi<{ data: HourlyMetricApiItem[]; period_days: number }>(`/api/analytics/hourly/?days=${days}`),
   getMetricsSnapshots: () => fetchList<MetricsSnapshotApiItem>('/api/analytics/snapshots/'),
+  getSalesAgentMetrics: () => fetchApi<SalesAgentMetricsApiItem>('/api/ai/sales-sessions/metrics/'),
 
   // Pricing
   getPricing: () => fetchApi<PricingItem[]>('/pricing'),
@@ -1574,6 +1888,20 @@ export const api = {
     const q = Object.keys(filtered).length ? `?${new URLSearchParams(filtered as Record<string, string>).toString()}` : '';
     return fetchList<ProductRelationApiItem>(`/api/ecommerce/product-relations/${q}`);
   },
+  createProductRelation: (data: ProductRelationPayload) =>
+    fetchApi<ProductRelationApiItem>('/api/ecommerce/product-relations/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateProductRelation: (id: string, data: ProductRelationUpdatePayload) =>
+    fetchApi<ProductRelationApiItem>(`/api/ecommerce/product-relations/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deleteProductRelation: (id: string) =>
+    fetchApi<void>(`/api/ecommerce/product-relations/${id}/`, {
+      method: 'DELETE',
+    }),
   getPublicProducts: (orgSlug: string) =>
     fetchCached(`public-products:${orgSlug}`, () =>
       fetchList<PublicProductApiItem>(`/api/ecommerce/products/public/${encodeURIComponent(orgSlug)}/`),
@@ -1602,8 +1930,62 @@ export const api = {
     fetchApi<void>(`/api/ecommerce/products/${id}/`, {
       method: 'DELETE',
     }),
-  getOrders: () =>
-    fetchList<OrderApiItem>('/api/ecommerce/orders/'),
+  getOrders: (params?: { status?: string; order_kind?: string; payment_status?: string; channel?: string; search?: string }) => {
+    const filtered = params
+      ? Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== 'all'))
+      : {};
+    const q = Object.keys(filtered).length
+      ? `?${new URLSearchParams(Object.entries(filtered).map(([k, v]) => [k, String(v)])).toString()}`
+      : '';
+    return fetchList<OrderApiItem>(`/api/ecommerce/orders/${q}`);
+  },
+  getOrder: (id: string) =>
+    fetchApi<OrderApiItem>(`/api/ecommerce/orders/${id}/`),
+  markOrderPaid: (id: string) =>
+    fetchApi<OrderApiItem>(`/api/ecommerce/orders/${id}/mark-paid/`, { method: 'POST', body: JSON.stringify({}) }),
+  markOrderProcessing: (id: string) =>
+    fetchApi<OrderApiItem>(`/api/ecommerce/orders/${id}/mark-processing/`, { method: 'POST', body: JSON.stringify({}) }),
+  markOrderShipped: (id: string, data?: { tracking_number?: string }) =>
+    fetchApi<OrderApiItem>(`/api/ecommerce/orders/${id}/mark-shipped/`, { method: 'POST', body: JSON.stringify(data ?? {}) }),
+  markOrderDelivered: (id: string) =>
+    fetchApi<OrderApiItem>(`/api/ecommerce/orders/${id}/mark-delivered/`, { method: 'POST', body: JSON.stringify({}) }),
+  cancelOrder: (id: string) =>
+    fetchApi<OrderApiItem>(`/api/ecommerce/orders/${id}/cancel/`, { method: 'POST', body: JSON.stringify({}) }),
+  addOrderNote: (id: string, message: string) =>
+    fetchApi<{ id: string; event_type: string; message: string; actor_name: string; created_at: string }>(`/api/ecommerce/orders/${id}/add-note/`, { method: 'POST', body: JSON.stringify({ message }) }),
+  addOrderTag: (id: string, tag: string) =>
+    fetchApi<OrderApiItem>(`/api/ecommerce/orders/${id}/add-tag/`, { method: 'POST', body: JSON.stringify({ tag }) }),
+  removeOrderTag: (id: string, tag: string) =>
+    fetchApi<OrderApiItem>(`/api/ecommerce/orders/${id}/remove-tag/`, { method: 'POST', body: JSON.stringify({ tag }) }),
+  getPromotions: (params?: {
+    scope?: PromotionApiItem['scope'];
+    trigger_type?: PromotionApiItem['trigger_type'];
+    applies_to?: PromotionApiItem['applies_to'];
+    discount_type?: PromotionApiItem['discount_type'];
+    is_active?: boolean;
+  }) => {
+    const filtered = params
+      ? Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined))
+      : {};
+    const q = Object.keys(filtered).length
+      ? `?${new URLSearchParams(Object.entries(filtered).map(([k, v]) => [k, String(v)])).toString()}`
+      : '';
+    return fetchList<PromotionApiItem>(`/api/ecommerce/promotions/${q}`);
+  },
+  createPromotion: (data: PromotionPayload) =>
+    fetchApi<PromotionApiItem>('/api/ecommerce/promotions/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updatePromotion: (id: string, data: Partial<PromotionPayload>) =>
+    fetchApi<PromotionApiItem>(`/api/ecommerce/promotions/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deletePromotion: (id: string) =>
+    fetchApi<void>(`/api/ecommerce/promotions/${id}/`, {
+      method: 'DELETE',
+    }),
 
   // Campaigns
   getCampaignTemplates: () =>
@@ -1652,6 +2034,11 @@ export const api = {
         `/api/channels/appchat/conversations/${encodeURIComponent(orgSlug)}/${encodeURIComponent(sessionId)}/?session_token=${encodeURIComponent(sessionToken)}`,
       ),
     ),
+  createAppChatSandboxSession: (sessionId: string) =>
+    fetchApi<AppChatSessionAccess>('/api/channels/appchat/sandbox-session/', {
+      method: 'POST',
+      body: JSON.stringify({ session_id: sessionId }),
+    }),
   getAppChatSessionAccess: (orgSlug: string, sessionId: string) =>
     fetchCached(`public-appchat-session:${orgSlug}:${sessionId}`, () =>
       fetchApi<AppChatSessionAccess>(`/api/channels/appchat/session/${encodeURIComponent(orgSlug)}/${encodeURIComponent(sessionId)}/`),
@@ -1790,7 +2177,7 @@ export const api = {
       body: JSON.stringify({ limit }),
     }),
   approveLearningCandidate: (id: string) =>
-    fetchApi<{ status: string; article_id: string }>(`/api/analytics/learning-candidates/${id}/approve/`, {
+    fetchApi<{ status: string; article_id: string | null }>(`/api/analytics/learning-candidates/${id}/approve/`, {
       method: 'POST',
     }),
   rejectLearningCandidate: (id: string) =>
@@ -1860,15 +2247,16 @@ export const api = {
   deleteCustomIntent: (id: string) =>
     fetchApi<void>(`/api/flows/intents/${id}/`, { method: 'DELETE' }),
 
-  // Ecommerce
+  // Ecommerce (legacy wrappers kept for backward compat)
   createOrder: (data: CreateOrderPayload) =>
-    fetchApi<{ id: string; status: string; created_at: string }>('/api/ecommerce/orders/', {
+    fetchApi<OrderApiItem>('/api/ecommerce/orders/', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
   shipOrder: (id: string) =>
-    fetchApi<{ id: string; status: string; updated_at: string }>(`/api/ecommerce/orders/${id}/ship/`, {
+    fetchApi<OrderApiItem>(`/api/ecommerce/orders/${id}/ship/`, {
       method: 'POST',
+      body: JSON.stringify({}),
     }),
   reserveInventory: (data: ReserveInventoryPayload) =>
     fetchApi<{ success: boolean; reservation_id?: string }>('/api/ecommerce/orders/inventory/reserve/', {
