@@ -58,7 +58,7 @@ export function WorkspacePerformancePage() {
 
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-5">
-      <section className="rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/70 backdrop-blur-sm p-4 sm:p-6">
+      <section className="rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white p-4 sm:p-6">
         <div className="flex items-center gap-2">
           <BarChart3 size={18} className="text-brand-600" />
           <h1 className="text-2xl font-bold text-ink-900">Agent Performance Dashboard</h1>
@@ -68,7 +68,7 @@ export function WorkspacePerformancePage() {
         </p>
       </section>
 
-      <section className="rounded-xl border border-[rgba(17,17,16,0.10)] bg-white/70 backdrop-blur-sm p-4">
+      <section className="rounded-xl border border-[rgba(17,17,16,0.10)] bg-white p-4">
         <h2 className="font-semibold text-ink-900 text-sm mb-3">KPIs por agente</h2>
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
@@ -85,7 +85,7 @@ export function WorkspacePerformancePage() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-[rgba(17,17,16,0.10)] bg-white/70 backdrop-blur-sm p-4">
+      <section className="rounded-xl border border-[rgba(17,17,16,0.10)] bg-white p-4">
         <div className="flex items-center gap-2">
           <GraduationCap size={16} className="text-brand-600" />
           <h2 className="font-semibold text-ink-900 text-sm">Learning Loop Health (L11)</h2>
@@ -107,19 +107,19 @@ export function WorkspacePerformancePage() {
         ) : (
           <div className="mt-3 space-y-4">
             <div className="grid gap-2 sm:grid-cols-4">
-              <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2">
+              <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2">
                 <p className="text-[10px] uppercase tracking-[0.10em] text-ink-400">Pending</p>
                 <p className="text-[16px] font-semibold text-ink-900">{learningMetrics.candidates.pending}</p>
               </div>
-              <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2">
+              <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2">
                 <p className="text-[10px] uppercase tracking-[0.10em] text-ink-400">Approved</p>
                 <p className="text-[16px] font-semibold text-ink-900">{learningMetrics.candidates.approved}</p>
               </div>
-              <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2">
+              <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2">
                 <p className="text-[10px] uppercase tracking-[0.10em] text-ink-400">Rejected</p>
                 <p className="text-[16px] font-semibold text-ink-900">{learningMetrics.candidates.rejected}</p>
               </div>
-              <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2">
+              <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2">
                 <p className="text-[10px] uppercase tracking-[0.10em] text-ink-400">Approval rate</p>
                 <p className="text-[16px] font-semibold text-ink-900">{learningMetrics.candidates.approval_rate}%</p>
               </div>
@@ -129,7 +129,7 @@ export function WorkspacePerformancePage() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.10em] text-ink-500">By kind</p>
               <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
                 {byKind.map((item) => (
-                  <div key={item.label} className="flex items-center justify-between rounded-lg bg-white/80 px-2.5 py-1.5 text-[12px]">
+                  <div key={item.label} className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-[12px]">
                     <span className="text-ink-700">{item.label}</span>
                     <span className="font-semibold text-ink-900">{item.value}</span>
                   </div>

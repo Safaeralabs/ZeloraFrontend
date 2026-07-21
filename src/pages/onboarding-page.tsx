@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Loader2, Send, SkipForward, Sparkles } from 'lucide-react';
+import { ArrowRight, Camera, CheckCircle2, ChevronLeft, ChevronRight, Loader2, Send, SkipForward, Sparkles } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import type { OnboardingProfileApiItem, OnboardingProfilePayload } from '../services/api';
 import { useNotification } from '../contexts/NotificationContext';
 import { ZeloraLogo } from '../components/brand/zelora-logo';
+import { VoiceImportWizard } from '../components/voice/voice-import-wizard';
 import { BrandBackground } from '../components/brand/brand-background';
 import { VIOLET, GRADIENT, GLASS, INPUT_DARK, PAGE_BG, BRAND_FX_CSS } from '../components/brand/brand-styles';
 
@@ -342,6 +343,7 @@ export default function OnboardingPage() {
 
   const [agentName, setAgentName] = useState('');
   const [formality, setFormality] = useState<FormLevel>('balanced');
+  const [showVoiceImport, setShowVoiceImport] = useState(false);
   const [greeting, setGreeting] = useState('');
   const [aiToneExample, setAiToneExample] = useState<string | null>(null);
   const toneRequestRef = useRef(0);
@@ -350,7 +352,14 @@ export default function OnboardingPage() {
   const [starPrice, setStarPrice] = useState('');
   const [starCurrency, setStarCurrency] = useState('COP');
   const [starDescription, setStarDescription] = useState('');
+  const [starCategory, setStarCategory] = useState('');
+  const [starImageUrl, setStarImageUrl] = useState('');
   const [hasProducts, setHasProducts] = useState(false);
+
+  const [starMode, setStarMode] = useState<'manual' | 'photo'>('photo');
+  const [analyzingPhoto, setAnalyzingPhoto] = useState(false);
+  const [photoAnalyzed, setPhotoAnalyzed] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -450,7 +459,7 @@ export default function OnboardingPage() {
       await api.createProduct({
         title,
         brand: '',
-        category: '',
+        category: starCategory.trim(),
         description: starDescription.trim(),
         offer_type: 'physical',
         price_type: 'fixed',
@@ -461,7 +470,7 @@ export default function OnboardingPage() {
         capacity: 0,
         fulfillment_notes: '',
         attributes: { currency: starCurrency },
-        images: [],
+        images: starImageUrl ? [starImageUrl] : [],
         tags: [],
         status: 'active',
         is_active: true,
@@ -474,6 +483,39 @@ export default function OnboardingPage() {
       showError('Producto estrella', error instanceof Error ? error.message : 'No se pudo crear el producto. Puedes agregarlo después.');
       return false;
     }
+  }
+
+  async function handlePhotoSelected(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setAnalyzingPhoto(true);
+    try {
+      const result = await api.analyzeProductPhoto(file);
+      if (!result.ok) {
+        showError('Foto de producto', result.message || 'No pudimos analizar la foto. Intenta con otra.');
+        return;
+      }
+      setStarTitle(result.title || '');
+      setStarDescription(result.description || '');
+      setStarCategory(result.category || '');
+      setStarImageUrl(result.image_url || '');
+      setPhotoAnalyzed(true);
+      showSuccess('Foto analizada', 'Revisa los datos antes de continuar — puedes editar cualquier campo.');
+    } catch (error) {
+      showError('Foto de producto', error instanceof Error ? error.message : 'No pudimos analizar la foto. Intenta con otra.');
+    } finally {
+      setAnalyzingPhoto(false);
+    }
+  }
+
+  function resetPhotoCapture() {
+    setPhotoAnalyzed(false);
+    setStarImageUrl('');
+    setStarCategory('');
+    setStarTitle('');
+    setStarDescription('');
   }
 
   async function handleNextFromStepOne() {
@@ -649,48 +691,170 @@ export default function OnboardingPage() {
 
                       {!hasProducts ? (
                         <div className="space-y-2.5 rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5" style={{ background: 'rgba(124,58,237,0.10)', border: '1px solid rgba(124,58,237,0.25)' }}>
-                          <span className="block text-sm font-semibold text-white">Tu producto estrella</span>
-                          <div className="grid gap-2.5 sm:grid-cols-[2fr_1fr]">
-                            <input
-                              value={starTitle}
-                              onChange={(e) => setStarTitle(e.target.value)}
-                              placeholder="Nombre — Ej: Leggings Push Up Negro"
-                              className="w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30"
-                              style={INPUT_DARK}
-                            />
-                            <div className="flex gap-1.5">
-                              <input
-                                value={starPrice}
-                                onChange={(e) => setStarPrice(e.target.value)}
-                                placeholder="Precio — Ej: 89000"
-                                inputMode="numeric"
-                                className="w-full min-w-0 rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30"
-                                style={INPUT_DARK}
-                              />
-                              <select
-                                value={starCurrency}
-                                onChange={(e) => setStarCurrency(e.target.value)}
-                                className="shrink-0 rounded-xl px-2 text-xs font-semibold text-white outline-none"
-                                style={INPUT_DARK}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="block text-sm font-semibold text-white">Tu producto estrella</span>
+                            <div className="flex shrink-0 gap-1 rounded-full p-0.5" style={{ background: 'rgba(0,0,0,0.25)' }}>
+                              <button
+                                type="button"
+                                onClick={() => setStarMode('photo')}
+                                className="rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+                                style={starMode === 'photo' ? { background: GRADIENT, color: 'white' } : { color: 'rgba(255,255,255,0.55)' }}
                               >
-                                {STAR_CURRENCIES.map((code) => (
-                                  <option key={code} value={code} style={{ color: 'black' }}>{code}</option>
-                                ))}
-                              </select>
+                                📸 Con foto
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setStarMode('manual')}
+                                className="rounded-full px-2.5 py-1 text-[11px] font-semibold transition"
+                                style={starMode === 'manual' ? { background: GRADIENT, color: 'white' } : { color: 'rgba(255,255,255,0.55)' }}
+                              >
+                                Escribir
+                              </button>
                             </div>
                           </div>
-                          {starPrice.trim() && !!formatStarPrice(starPrice, starCurrency) && (
-                            <p className="text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>
-                              Se mostrará como: {formatStarPrice(starPrice, starCurrency)}
-                            </p>
-                          )}
+
                           <input
-                            value={starDescription}
-                            onChange={(e) => setStarDescription(e.target.value)}
-                            placeholder="Una línea sobre el producto (opcional)"
-                            className="hidden w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30 sm:block"
-                            style={INPUT_DARK}
+                            ref={photoInputRef}
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            className="hidden"
+                            onChange={(e) => void handlePhotoSelected(e)}
                           />
+
+                          {starMode === 'photo' && !photoAnalyzed ? (
+                            <button
+                              type="button"
+                              onClick={() => photoInputRef.current?.click()}
+                              disabled={analyzingPhoto}
+                              className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-6 text-center transition hover:bg-white/5 disabled:opacity-70"
+                              style={{ borderColor: 'rgba(255,255,255,0.25)' }}
+                            >
+                              {analyzingPhoto ? (
+                                <>
+                                  <Loader2 size={22} className="animate-spin text-white/70" />
+                                  <span className="text-sm font-semibold text-white">Analizando tu foto...</span>
+                                  <span className="text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>Esto toma unos segundos</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Camera size={22} className="text-white/80" />
+                                  <span className="text-sm font-semibold text-white">Sácale una foto y deja que la IA la complete</span>
+                                  <span className="text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>Título, categoría y descripción listos en segundos — tú los revisas</span>
+                                </>
+                              )}
+                            </button>
+                          ) : null}
+
+                          {starMode === 'photo' && photoAnalyzed ? (
+                            <div className="space-y-2.5">
+                              <div className="flex items-center gap-2.5">
+                                {starImageUrl ? (
+                                  <img src={starImageUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" style={{ border: '1px solid rgba(255,255,255,0.15)' }} />
+                                ) : null}
+                                <div className="min-w-0 flex-1">
+                                  {starCategory ? (
+                                    <span className="inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ background: 'rgba(124,58,237,0.25)', color: '#d8b4fe' }}>
+                                      {starCategory}
+                                    </span>
+                                  ) : null}
+                                  <p className="mt-1 text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>Revisa y ajusta antes de continuar</p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={resetPhotoCapture}
+                                  className="shrink-0 text-xs font-semibold text-white/60 underline"
+                                >
+                                  Cambiar foto
+                                </button>
+                              </div>
+                              <input
+                                value={starTitle}
+                                onChange={(e) => setStarTitle(e.target.value)}
+                                placeholder="Nombre del producto"
+                                className="w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30"
+                                style={INPUT_DARK}
+                              />
+                              <input
+                                value={starDescription}
+                                onChange={(e) => setStarDescription(e.target.value)}
+                                placeholder="Descripción"
+                                className="w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30"
+                                style={INPUT_DARK}
+                              />
+                              <div className="flex gap-1.5">
+                                <input
+                                  value={starPrice}
+                                  onChange={(e) => setStarPrice(e.target.value)}
+                                  placeholder="Precio — Ej: 89000"
+                                  inputMode="numeric"
+                                  className="w-full min-w-0 rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30"
+                                  style={INPUT_DARK}
+                                />
+                                <select
+                                  value={starCurrency}
+                                  onChange={(e) => setStarCurrency(e.target.value)}
+                                  className="shrink-0 rounded-xl px-2 text-xs font-semibold text-white outline-none"
+                                  style={INPUT_DARK}
+                                >
+                                  {STAR_CURRENCIES.map((code) => (
+                                    <option key={code} value={code} style={{ color: 'black' }}>{code}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              {starPrice.trim() && !!formatStarPrice(starPrice, starCurrency) && (
+                                <p className="text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                                  Se mostrará como: {formatStarPrice(starPrice, starCurrency)}
+                                </p>
+                              )}
+                            </div>
+                          ) : null}
+
+                          {starMode === 'manual' ? (
+                            <>
+                              <div className="grid gap-2.5 sm:grid-cols-[2fr_1fr]">
+                                <input
+                                  value={starTitle}
+                                  onChange={(e) => setStarTitle(e.target.value)}
+                                  placeholder="Nombre — Ej: Leggings Push Up Negro"
+                                  className="w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30"
+                                  style={INPUT_DARK}
+                                />
+                                <div className="flex gap-1.5">
+                                  <input
+                                    value={starPrice}
+                                    onChange={(e) => setStarPrice(e.target.value)}
+                                    placeholder="Precio — Ej: 89000"
+                                    inputMode="numeric"
+                                    className="w-full min-w-0 rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30"
+                                    style={INPUT_DARK}
+                                  />
+                                  <select
+                                    value={starCurrency}
+                                    onChange={(e) => setStarCurrency(e.target.value)}
+                                    className="shrink-0 rounded-xl px-2 text-xs font-semibold text-white outline-none"
+                                    style={INPUT_DARK}
+                                  >
+                                    {STAR_CURRENCIES.map((code) => (
+                                      <option key={code} value={code} style={{ color: 'black' }}>{code}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+                              {starPrice.trim() && !!formatStarPrice(starPrice, starCurrency) && (
+                                <p className="text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                                  Se mostrará como: {formatStarPrice(starPrice, starCurrency)}
+                                </p>
+                              )}
+                              <input
+                                value={starDescription}
+                                onChange={(e) => setStarDescription(e.target.value)}
+                                placeholder="Una línea sobre el producto (opcional)"
+                                className="hidden w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none placeholder:text-white/30 sm:block"
+                                style={INPUT_DARK}
+                              />
+                            </>
+                          ) : null}
                         </div>
                       ) : (
                         <div className="flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs" style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.20)', color: 'rgba(255,255,255,0.65)' }}>
@@ -720,7 +884,7 @@ export default function OnboardingPage() {
                 {/* Step 2: Tu asistente */}
                 {step === 2 && (
                   <div className="flex h-full flex-col justify-between gap-3">
-                    <div className="min-h-0 space-y-3">
+                    <div className="min-h-0 space-y-3 overflow-y-auto">
                       <div>
                         <label className="mb-1.5 block text-sm font-semibold text-white">Nombre del asistente</label>
                         <input
@@ -730,6 +894,36 @@ export default function OnboardingPage() {
                           className="w-full rounded-2xl px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-white/30"
                           style={INPUT_DARK}
                         />
+                      </div>
+
+                      {/* Voz real de la marca: clonar desde chats (recomendado) */}
+                      <div className="space-y-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setShowVoiceImport((prev) => !prev)}
+                          className="flex w-full items-center justify-between rounded-2xl px-4 py-2.5 text-left transition"
+                          style={
+                            showVoiceImport
+                              ? { background: 'rgba(124,58,237,0.18)', border: '1px solid rgba(124,58,237,0.45)' }
+                              : { background: 'rgba(124,58,237,0.10)', border: '1px solid rgba(124,58,237,0.25)' }
+                          }
+                        >
+                          <span className="flex items-center gap-2 text-sm font-semibold text-white">
+                            <Sparkles size={15} style={{ color: VIOLET }} />
+                            Clonar mi voz desde mis chats
+                            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: 'rgba(124,58,237,0.35)', color: 'white' }}>
+                              Recomendado
+                            </span>
+                          </span>
+                          <ChevronRight size={15} className={`text-white/50 transition-transform ${showVoiceImport ? 'rotate-90' : ''}`} />
+                        </button>
+                        {showVoiceImport && (
+                          <VoiceImportWizard
+                            variant="dark"
+                            productHint={{ name: starTitle, price: starPrice }}
+                            onApplied={() => showSuccess('Tu agente ya escribe con la voz de tu marca')}
+                          />
+                        )}
                       </div>
 
                       <div className="space-y-1.5">

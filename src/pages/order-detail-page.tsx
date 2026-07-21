@@ -437,7 +437,7 @@ export function OrderDetailPage() {
 
       {/* Tracking modal */}
       {trackingModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <Card className="w-full max-w-sm p-6">
             <h3 className="text-lg font-bold text-ink-900 mb-4">Marcar como enviado</h3>
             <label className="block text-xs font-semibold text-ink-500 mb-1">Numero de tracking (opcional)</label>
@@ -474,7 +474,7 @@ export function OrderDetailPage() {
 
       {/* Cancel confirmation */}
       {cancelConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <Card className="w-full max-w-sm p-6">
             <h3 className="text-lg font-bold text-ink-900 mb-2">Cancelar pedido</h3>
             <p className="text-sm text-ink-600 mb-4">Esta accion no se puede deshacer. El pedido {order.display_order_number} sera cancelado.</p>

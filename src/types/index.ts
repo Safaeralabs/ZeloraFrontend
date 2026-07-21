@@ -115,6 +115,7 @@ export interface Product {
   title: string;
   brand: string;
   category: string;
+  description: string;
   offerType: OfferType;
   priceType: PriceType;
   serviceMode: ServiceMode;

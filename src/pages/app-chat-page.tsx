@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Copy, ExternalLink, ChevronDown, Zap, MessageCircleMore, ShoppingBag, Sparkles } from 'lucide-react';
+import { Camera, Copy, ExternalLink, ChevronDown, ChevronLeft, ChevronRight, Zap, MessageCircleMore, ShoppingBag, Sparkles } from 'lucide-react';
 import { PageHeader } from '../components/ui/page-header';
 import { Button } from '../components/ui/primitives';
 import { CropModal } from '../components/ui/crop-modal';
@@ -138,6 +138,14 @@ const PRESETS = [
 ] as const;
 
 const FONTS = ['Plus Jakarta Sans', 'Space Grotesk', 'DM Sans', 'IBM Plex Sans', 'Manrope', 'Fraunces'];
+
+const WIZARD_STEPS = [
+  { id: 1, label: 'Estilo visual' },
+  { id: 2, label: 'Layout' },
+  { id: 3, label: 'Identidad' },
+  { id: 4, label: 'Apariencia' },
+  { id: 5, label: 'Publicacion' },
+] as const;
 
 function normalizeLayoutTemplate(value: string) {
   switch (value) {
@@ -311,7 +319,7 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
         }}
       >
         {/* ── exact structure from AppChatPublicPage ── */}
-        <div className="overflow-hidden rounded-[34px] border border-white/70 bg-white/90 shadow-[0_24px_90px_rgba(15,23,42,0.14)] backdrop-blur">
+        <div className="overflow-hidden rounded-[34px] border border-[rgba(17,17,16,0.10)] bg-white shadow-[0_24px_90px_rgba(15,23,42,0.14)] backdrop-blur">
           {/* Hero — click to change background */}
           <section
               className="group relative h-[220px] overflow-hidden"
@@ -325,10 +333,10 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
             }}
             onClick={onHeroClick}
           >
-            <div className="absolute inset-x-0 bottom-[-1px] h-20 rounded-t-[100%] bg-white/70 backdrop-blur-sm" />
+            <div className="absolute inset-x-0 bottom-[-1px] h-20 rounded-t-[100%] bg-white" />
             {onHeroClick && (
               <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100" style={{ background: 'rgba(0,0,0,0.22)' }}>
-                <div className="flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 shadow-lg backdrop-blur-sm">
+                <div className="flex items-center gap-2 rounded-full bg-white px-4 py-2 shadow-lg">
                   <Camera size={14} className="text-ink-700" />
                   <span className="text-[12px] font-semibold text-ink-700">Cambiar fondo</span>
                 </div>
@@ -337,7 +345,7 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
           </section>
 
           {/* Profile body */}
-          <section className="relative bg-white/70 backdrop-blur-sm px-5 pb-6 pt-0">
+          <section className="relative bg-white px-5 pb-6 pt-0">
             {/* Avatar — click to change */}
             <div className="absolute inset-x-0 top-0 flex -translate-y-1/2 justify-center">
               <div
@@ -352,11 +360,11 @@ export function LivePreview({ s, onAvatarClick, onHeroClick }: {
                   <img
                     src={s.headerLogoUrl}
                     alt={s.appName}
-                    className="h-28 w-28 rounded-full border-[8px] border-white bg-white/70 object-cover shadow-[0_12px_28px_rgba(15,23,42,0.12)]"
+                    className="h-28 w-28 rounded-full border-[8px] border-white bg-white object-cover shadow-[0_12px_28px_rgba(15,23,42,0.12)]"
                   />
                 ) : (
                   <div
-                    className="flex h-28 w-28 items-center justify-center rounded-full border-[8px] border-white bg-white/70 text-[2rem] font-semibold tracking-[-0.08em] shadow-[0_12px_28px_rgba(15,23,42,0.12)]"
+                    className="flex h-28 w-28 items-center justify-center rounded-full border-[8px] border-white bg-white text-[2rem] font-semibold tracking-[-0.08em] shadow-[0_12px_28px_rgba(15,23,42,0.12)]"
                     style={{ color: s.accentColor }}
                   >
                     {s.appName.slice(0, 4).toUpperCase()}
@@ -739,11 +747,12 @@ function buildPreviewProducts(): PublicProductApiItem[] {
   ];
 }
 
-function AppChatPreviewCard({ s, agentGreeting, onAvatarClick, onHeroClick }: {
+function AppChatPreviewCard({ s, agentGreeting, onAvatarClick, onHeroClick, compact = false }: {
   s: Settings;
   agentGreeting: string;
   onAvatarClick?: () => void;
   onHeroClick?: () => void;
+  compact?: boolean;
 }) {
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [placeholderVisible, setPlaceholderVisible] = useState(true);
@@ -769,7 +778,8 @@ function AppChatPreviewCard({ s, agentGreeting, onAvatarClick, onHeroClick }: {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const previewWidth = 430;
   const previewHeight = 760;
-  const previewScale = 0.837;
+  const previewScale = compact ? 0.44 : 0.837;
+  const frameHeight = compact ? 336 : 640;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -783,12 +793,12 @@ function AppChatPreviewCard({ s, agentGreeting, onAvatarClick, onHeroClick }: {
   }, [previewPlaceholders]);
 
   return (
-    <div className="p-3">
-      <div className="overflow-hidden rounded-[34px] shadow-[0_24px_90px_rgba(15,23,42,0.14)]">
-        <div className="relative h-[640px] overflow-hidden bg-white/40">
+    <div className={compact ? '' : 'p-3'}>
+      <div className={`overflow-hidden rounded-[34px] ${compact ? 'shadow-[0_10px_28px_rgba(15,23,42,0.14)]' : 'shadow-[0_24px_90px_rgba(15,23,42,0.14)]'}`}>
+        <div className="relative overflow-hidden bg-white" style={{ height: `${frameHeight}px`, width: `${previewWidth * previewScale}px` }}>
           <div
             className="absolute left-1/2 top-0 origin-top -translate-x-1/2"
-            style={{ width: `${previewWidth}px`, transform: `translateX(-50%) scale(${previewScale})` }}
+            style={{ width: `${previewWidth}px`, transform: `translateX(-50%) scale(${previewScale})`, pointerEvents: compact ? 'none' : undefined }}
           >
             <AppChatShell
               config={previewConfig}
@@ -833,23 +843,23 @@ function Toggle({ checked, onChange, label, description }: {
   description?: string;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 py-1">
+    <label className="flex cursor-pointer items-center justify-between gap-4 py-0.5">
       <div className="min-w-0">
-        <p className="text-[13px] font-semibold text-ink-900">{label}</p>
-        {description ? <p className="mt-0.5 text-[11px] text-ink-400">{description}</p> : null}
+        <p className="text-[12px] font-semibold text-ink-900">{label}</p>
+        {description ? <p className="mt-0.5 text-[10.5px] leading-snug text-ink-400">{description}</p> : null}
       </div>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none ${
+        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none ${
           checked ? 'bg-brand-500' : 'bg-[rgba(17,17,16,0.15)]'
         }`}
       >
         <span
-          className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ${
-            checked ? 'translate-x-5' : 'translate-x-1'
+          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform duration-200 ${
+            checked ? 'translate-x-4' : 'translate-x-1'
           }`}
         />
       </button>
@@ -864,16 +874,16 @@ function ColorField({ label, value, onChange }: {
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white/80 backdrop-blur-sm px-3 py-2.5">
+    <div className="flex items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white px-2.5 py-2">
       <input
         type="color"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-7 w-7 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-md [&::-webkit-color-swatch]:border-0"
+        className="h-6 w-6 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-md [&::-webkit-color-swatch]:border-0"
       />
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</p>
-        <p className="font-mono text-[12px] font-medium text-ink-700">{value}</p>
+        <p className="text-[9.5px] font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</p>
+        <p className="font-mono text-[11px] font-medium text-ink-700">{value}</p>
       </div>
     </div>
   );
@@ -882,32 +892,32 @@ function ColorField({ label, value, onChange }: {
 /* ── Form field with label ──────────────────────────────── */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
-      <label className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-400">{label}</label>
+    <div className="space-y-1">
+      <label className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</label>
       {children}
     </div>
   );
 }
 
-const inputClass = 'w-full rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white/80 backdrop-blur-sm px-4 py-2.5 text-[13px] text-ink-800 outline-none placeholder:text-ink-300 focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 transition';
+const inputClass = 'w-full rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white px-3.5 py-2 text-[12px] text-ink-800 outline-none placeholder:text-ink-300 focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 transition';
 const selectClass = `${inputClass} cursor-pointer appearance-none`;
 
 /* ── Glass section card ─────────────────────────────────── */
 function SectionCard({ eyebrow, title, step, children }: { eyebrow: string; title?: string; step?: number; children: React.ReactNode }) {
   return (
     <div
-      className="rounded-3xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-5 shadow-card"
-      style={{ boxShadow: 'var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70)' }}
+      className="rounded-3xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-3.5 shadow-card xl:p-5"
+      style={{ boxShadow: 'var(--shadow-card)' }}
     >
-      <div className="mb-4 flex items-start gap-3">
+      <div className="mb-3 flex items-start gap-2.5 xl:mb-4 xl:gap-3">
         {step !== undefined ? (
-          <span className="xl:hidden mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-[11px] font-bold text-brand-600">
+          <span className="xl:hidden mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/10 text-[10px] font-bold text-brand-600">
             {step}
           </span>
         ) : null}
         <div className="min-w-0 flex-1">
           <p className="page-eyebrow">{eyebrow}</p>
-          {title ? <p className="text-[15px] font-bold text-ink-900" style={{ letterSpacing: '-0.015em' }}>{title}</p> : null}
+          {title ? <p className="text-[13.5px] font-bold text-ink-900 xl:text-[15px]" style={{ letterSpacing: '-0.015em' }}>{title}</p> : null}
         </div>
       </div>
       {children}
@@ -919,6 +929,7 @@ export function AppChatPage() {
   const { showError, showSuccess } = useNotification();
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [agentGreeting, setAgentGreeting] = useState('');
+  const [hasPaymentMethod, setHasPaymentMethod] = useState(true);
   const [saving, setSaving] = useState(false);
   const [iosBundleText, setIosBundleText] = useState('');
   const [androidPackageText, setAndroidPackageText] = useState('');
@@ -928,6 +939,8 @@ export function AppChatPage() {
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [cropTarget, setCropTarget] = useState<'avatar' | 'hero' | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [step, setStep] = useState(1); // mobile: current wizard step (1-5)
+  const pageStackRef = useRef<HTMLDivElement>(null);
   const activePresetId = useMemo(() => {
     const match = PRESETS.find((preset) =>
       preset.primaryColor === settings.primaryColor &&
@@ -973,9 +986,14 @@ export function AppChatPage() {
         setAndroidPackageText(mapped.androidPackageNames.join('\n'));
         setAllowedOriginsText(mapped.allowedOrigins.join('\n'));
         setAgentGreeting(profile.sales_agent_profile?.greeting_message || '');
+        setHasPaymentMethod((profile.payment_methods || []).length > 0);
       })
       .catch((error) => showError('App Chat', error instanceof Error ? error.message : 'No se pudo cargar App Chat.'));
   }, [showError]);
+
+  useEffect(() => {
+    pageStackRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [step]);
 
   function applyPreset(id: string) {
     const preset = PRESETS.find((item) => item.id === id);
@@ -986,6 +1004,17 @@ export function AppChatPage() {
 
   function set<K extends keyof Settings>(key: K, value: Settings[K]) {
     setSettings((current) => ({ ...current, [key]: value }));
+  }
+
+  function toggleChannelActive(v: boolean) {
+    if (v && !hasPaymentMethod) {
+      showError(
+        'Configura un metodo de pago',
+        'Sin un metodo de pago no puedes activar ningun canal. Configuralo en Organizacion.',
+      );
+      return;
+    }
+    set('enabled', v);
   }
 
   function openFileThenCrop(file: File, target: 'avatar' | 'hero') {
@@ -1114,76 +1143,99 @@ export function AppChatPage() {
 
   return (
     <div className="page-shell">
-      <div className="page-stack gap-3">
+      {/* Hidden file inputs — mounted once, shared by mobile step 3 and the desktop preview panel */}
+      <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarFile} />
+      <input ref={heroInputRef}   type="file" accept="image/*" className="hidden" onChange={handleHeroFile} />
 
-        {/* Header */}
-        <PageHeader
-          eyebrow="Canales · App Chat"
-          title="App Chat"
-          description="Personaliza la identidad visual, publica el canal y conecta tu app movil."
-        />
+      <div className="page-stack gap-3" ref={pageStackRef}>
+
+        {/* Header — full size on desktop; compact on mobile so it doesn't compete with the sticky preview below */}
+        <div className="hidden xl:block">
+          <PageHeader
+            eyebrow="Canales · App Chat"
+            title="App Chat"
+            description="Personaliza la identidad visual, publica el canal y conecta tu app movil."
+          />
+        </div>
+        <div
+          className="rounded-3xl border border-[rgba(17,17,16,0.10)] bg-white px-4 py-2.5 shadow-card xl:hidden"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+        >
+          <p className="page-eyebrow">Canales · App Chat</p>
+          <h1 className="text-[16px] font-bold leading-tight text-ink-900" style={{ letterSpacing: '-0.02em' }}>App Chat</h1>
+        </div>
+
+        {/* Mobile: sticky compact live preview + step progress — always visible while stepping through the wizard */}
+        <div className="sticky top-0 z-20 xl:hidden">
+          <div
+            className="rounded-3xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-3 shadow-card"
+            style={{ boxShadow: 'var(--shadow-card)' }}
+          >
+            <div className="flex justify-center">
+              <div className="overflow-hidden rounded-2xl border border-[rgba(17,17,16,0.08)]">
+                <AppChatPreviewCard s={settings} agentGreeting={agentGreeting} compact />
+              </div>
+            </div>
+            <div className="mt-2.5 flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => toggleChannelActive(!settings.enabled)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold transition ${
+                  settings.enabled ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-ink-100/70 text-ink-500 hover:bg-ink-100'
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${settings.enabled ? 'bg-emerald-500' : 'bg-ink-400'}`} />
+                {settings.enabled ? 'Activo' : 'Borrador'}
+              </button>
+              <div className="flex flex-1 items-center gap-1.5">
+                {WIZARD_STEPS.map((s) => (
+                  <span
+                    key={s.id}
+                    className={`h-1.5 flex-1 rounded-full transition-colors ${s.id <= step ? 'bg-brand-500' : 'bg-[rgba(17,17,16,0.10)]'}`}
+                  />
+                ))}
+              </div>
+              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-400">
+                {step}/5
+              </span>
+            </div>
+          </div>
+        </div>
 
         {/* Presets strip */}
         <div
-          className="rounded-3xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-2.5 shadow-card xl:hidden"
-          style={{ boxShadow: 'var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70)' }}
+          className={`${step === 1 ? 'block' : 'hidden'} rounded-3xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-2 shadow-card xl:hidden`}
+          style={{ boxShadow: 'var(--shadow-card)' }}
         >
-          <div className="mb-1.5 flex items-center justify-between gap-3">
-            <div>
-              <p className="page-eyebrow">Presets de estilo</p>
-              <p className="mt-0.5 text-[11px] text-ink-500">Aplica una direccion visual completa en un click.</p>
-            </div>
-            <span className="rounded-full bg-[rgba(17,17,16,0.05)] px-3 py-1 text-[11px] font-semibold text-ink-600">
-              {activePresetId ? `${PRESETS.find((preset) => preset.id === activePresetId)?.label} activo` : 'Custom'}
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <p className="page-eyebrow">Presets de estilo</p>
+            <span className="rounded-full bg-[rgba(17,17,16,0.05)] px-2 py-0.5 text-[10px] font-semibold text-ink-600">
+              {activePresetId ? `${PRESETS.find((preset) => preset.id === activePresetId)?.label}` : 'Custom'}
             </span>
           </div>
           <div className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
             {PRESETS.map((preset) => (
               <button
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset.id)}
-                className={`group w-[164px] shrink-0 rounded-[18px] border px-2.5 py-2 text-left transition ${
+                className={`group w-[104px] shrink-0 overflow-hidden rounded-[14px] border text-left transition ${
                   activePresetId === preset.id
-                    ? 'border-[rgba(17,17,16,0.18)] bg-white shadow-[0_12px_28px_rgba(15,23,42,0.08)]'
-                    : 'border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.025)] hover:border-brand-300/60 hover:bg-brand-50/40'
+                    ? 'border-[rgba(17,17,16,0.18)] bg-white shadow-[0_10px_22px_rgba(15,23,42,0.08)]'
+                    : 'border-[rgba(17,17,16,0.08)] bg-white hover:border-brand-300/60'
                 }`}
               >
                 <div
-                  className="overflow-hidden rounded-[18px] border border-white/50 bg-white/70 shadow-[0_8px_20px_rgba(15,23,42,0.06)]"
-                >
-                  <div
-                    className="h-10 w-full"
-                    style={{ background: `linear-gradient(135deg, ${preset.primaryColor}, ${preset.accentColor})` }}
-                  />
-                  <div className="space-y-1.5 px-2.5 py-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-6 w-6 rounded-full border border-white/70 shadow-sm"
-                        style={{ background: `linear-gradient(135deg, ${preset.accentColor}, ${preset.primaryColor})` }}
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-[12px] font-semibold text-ink-800">{preset.label}</p>
-                        <p className="truncate text-[10px] uppercase tracking-[0.12em] text-ink-400">{preset.fontFamily}</p>
-                      </div>
-                    </div>
-                    <div className="flex gap-1.5">
-                      <span className="h-5 flex-1 rounded-full" style={{ backgroundColor: preset.userBubbleColor }} />
-                      <span className="h-5 flex-1 rounded-full border border-[rgba(17,17,16,0.06)]" style={{ backgroundColor: preset.agentBubbleColor }} />
-                    </div>
+                  className="h-6 w-full"
+                  style={{ background: `linear-gradient(135deg, ${preset.primaryColor}, ${preset.accentColor})` }}
+                />
+                <div className="space-y-1 px-1.5 py-1.5">
+                  <p className="truncate text-[10.5px] font-semibold text-ink-800">{preset.label}</p>
+                  <div className="flex gap-1">
+                    <span className="h-3 flex-1 rounded-full" style={{ backgroundColor: preset.userBubbleColor }} />
+                    <span className="h-3 flex-1 rounded-full border border-[rgba(17,17,16,0.06)]" style={{ backgroundColor: preset.agentBubbleColor }} />
                   </div>
-                </div>
-                <div className="mt-2 flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[12px] font-semibold text-ink-700 group-hover:text-ink-900">{preset.label}</p>
-                    <p className="mt-0.5 text-[11px] leading-4 text-ink-500">{preset.description}</p>
-                  </div>
-                  {activePresetId === preset.id ? (
-                    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
-                      Activo
-                    </span>
-                  ) : null}
                 </div>
               </button>
             ))}
@@ -1192,14 +1244,14 @@ export function AppChatPage() {
         </div>
 
         {/* Main grid */}
-        <div className="grid min-h-0 gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid grid-cols-1 gap-4 xl:min-h-0 xl:grid-cols-[minmax(0,1fr)_360px]">
 
           {/* ── Left column / steps ─────────────────────────── */}
           <div className="order-2 space-y-4 xl:order-1">
 
             <div
-              className="hidden rounded-3xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-2.5 shadow-card xl:block"
-              style={{ boxShadow: 'var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70)' }}
+              className="hidden rounded-3xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-2.5 shadow-card xl:block"
+              style={{ boxShadow: 'var(--shadow-card)' }}
             >
               <div className="mb-1.5 flex items-center justify-between gap-3">
                 <div>
@@ -1223,7 +1275,7 @@ export function AppChatPage() {
                           : 'border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.025)] hover:border-brand-300/60 hover:bg-brand-50/40'
                       }`}
                     >
-                      <div className="overflow-hidden rounded-[18px] border border-white/50 bg-white/70 shadow-[0_8px_20px_rgba(15,23,42,0.06)]">
+                      <div className="overflow-hidden rounded-[18px] border border-[rgba(17,17,16,0.10)] bg-white shadow-[0_8px_20px_rgba(15,23,42,0.06)]">
                         <div
                           className="h-10 w-full"
                           style={{ background: `linear-gradient(135deg, ${preset.primaryColor}, ${preset.accentColor})` }}
@@ -1231,7 +1283,7 @@ export function AppChatPage() {
                         <div className="space-y-1.5 px-2.5 py-2">
                           <div className="flex items-center gap-2">
                             <span
-                              className="h-6 w-6 rounded-full border border-white/70 shadow-sm"
+                              className="h-6 w-6 rounded-full border border-[rgba(17,17,16,0.10)] shadow-sm"
                               style={{ background: `linear-gradient(135deg, ${preset.accentColor}, ${preset.primaryColor})` }}
                             />
                             <div className="min-w-0">
@@ -1262,48 +1314,49 @@ export function AppChatPage() {
               </div>
             </div>
 
+            <div className={`${step === 1 ? 'block' : 'hidden'} xl:block`}>
             <SectionCard eyebrow="Componentes" title="Estilo visual de los bloques" step={1}>
-              <div className="grid gap-3 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {COMPONENT_STYLES.map((style) => {
                   const isActive = settings.componentStyle === style.id;
                   const previewClass =
                     style.id === 'neo_brutalism'
                       ? 'border-2 border-[#111110] bg-[#ffd84d] shadow-[6px_6px_0_#111110]'
                       : style.id === 'glass'
-                        ? 'border border-white/60 bg-white/50 shadow-[0_12px_28px_rgba(15,23,42,0.08)] backdrop-blur-md'
+                        ? 'border border-[rgba(17,17,16,0.10)] bg-white shadow-[0_12px_28px_rgba(15,23,42,0.08)]'
                         : style.id === 'outline_minimal'
                           ? 'border border-[rgba(17,17,16,0.18)] bg-transparent shadow-none'
-                          : 'border border-[rgba(17,17,16,0.08)] bg-white/80 shadow-[0_10px_24px_rgba(15,23,42,0.06)]';
+                          : 'border border-[rgba(17,17,16,0.08)] bg-white shadow-[0_10px_24px_rgba(15,23,42,0.06)]';
                   return (
                     <button
                       key={style.id}
                       type="button"
                       onClick={() => set('componentStyle', style.id)}
-                      className={`rounded-[24px] border p-4 text-left transition ${
+                      className={`flex items-center gap-2.5 rounded-[18px] border p-2 text-left transition sm:block sm:p-4 ${
                         isActive
                           ? 'border-[rgba(17,17,16,0.18)] bg-[rgba(255,255,255,0.82)] shadow-[0_18px_34px_rgba(15,23,42,0.07)]'
                           : 'border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.025)] hover:border-brand-300/55 hover:bg-brand-50/35'
                       }`}
                     >
-                      <div className="mb-4 rounded-[22px] bg-[rgba(17,17,16,0.03)] p-3">
-                        <div className={`${previewClass} rounded-[18px] p-3`}>
-                          <div className="mb-2 h-8 rounded-[14px] bg-white/80" />
-                          <div className="grid grid-cols-[1fr_68px] gap-2">
-                            <div className="space-y-2">
-                              <div className={`${previewClass} h-8 rounded-[14px]`} />
-                              <div className={`${previewClass} h-8 rounded-[14px]`} />
+                      <div className="w-14 shrink-0 rounded-[12px] bg-[rgba(17,17,16,0.03)] p-1 sm:mb-3 sm:w-auto sm:p-2.5">
+                        <div className={`${previewClass} rounded-[8px] p-1 sm:rounded-[14px] sm:p-2`}>
+                          <div className="mb-0.5 h-2.5 rounded-[5px] bg-white sm:mb-1.5 sm:h-5 sm:rounded-[10px]" />
+                          <div className="grid grid-cols-[1fr_14px] gap-1 sm:grid-cols-[1fr_44px] sm:gap-1.5">
+                            <div className="space-y-0.5 sm:space-y-1.5">
+                              <div className={`${previewClass} h-2.5 rounded-[5px] sm:h-5 sm:rounded-[10px]`} />
+                              <div className={`${previewClass} h-2.5 rounded-[5px] sm:h-5 sm:rounded-[10px]`} />
                             </div>
-                            <div className={`${previewClass} h-[72px] rounded-[16px]`} />
+                            <div className={`${previewClass} h-6 rounded-[7px] sm:h-12 sm:rounded-[12px]`} />
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="text-[13px] font-semibold text-ink-900">{style.label}</p>
-                          <p className="mt-1 text-[12px] leading-5 text-ink-500">{style.description}</p>
+                      <div className="flex min-w-0 flex-1 items-start justify-between gap-2.5">
+                        <div className="min-w-0">
+                          <p className="text-[12px] font-semibold text-ink-900">{style.label}</p>
+                          <p className="mt-0.5 text-[11px] leading-4 text-ink-500">{style.description}</p>
                         </div>
                         {isActive ? (
-                          <span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
+                          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-700">
                             Activo
                           </span>
                         ) : null}
@@ -1313,9 +1366,11 @@ export function AppChatPage() {
                 })}
               </div>
             </SectionCard>
+            </div>
 
+            <div className={`${step === 2 ? 'block' : 'hidden'} xl:block`}>
             <SectionCard eyebrow="Layout" title="Estructura del canal" step={2}>
-              <div className="grid gap-3 xl:grid-cols-2">
+              <div className="grid gap-2.5 xl:grid-cols-2">
                 {TEMPLATES.map((template) => {
                   const isActive = settings.layoutTemplate === template.id;
                   return (
@@ -1323,26 +1378,26 @@ export function AppChatPage() {
                       key={template.id}
                       type="button"
                       onClick={() => set('layoutTemplate', template.id)}
-                      className={`rounded-[20px] border p-3 text-left transition ${
+                      className={`rounded-[18px] border p-2.5 text-left transition ${
                         isActive
                           ? 'border-[rgba(17,17,16,0.18)] bg-[rgba(255,255,255,0.82)] shadow-[0_14px_28px_rgba(15,23,42,0.07)]'
                           : 'border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.025)] hover:border-brand-300/55 hover:bg-brand-50/35'
                       }`}
                     >
-                      <div className="flex items-start gap-3">
-                        <div className={`w-[80px] shrink-0 overflow-hidden rounded-[10px] border transition ${isActive ? 'border-brand-200/60' : 'border-[rgba(17,17,16,0.08)]'} bg-[rgba(17,17,16,0.02)]`}>
+                      <div className="flex items-start gap-2.5">
+                        <div className={`w-[64px] shrink-0 overflow-hidden rounded-[9px] border transition ${isActive ? 'border-brand-200/60' : 'border-[rgba(17,17,16,0.08)]'} bg-[rgba(17,17,16,0.02)]`}>
                           <LayoutWireframe id={template.id} />
                         </div>
                         <div className="min-w-0 flex-1 pt-0.5">
                           <div className="flex items-start justify-between gap-2">
-                            <p className="text-[12.5px] font-semibold leading-tight text-ink-900">{template.label}</p>
+                            <p className="text-[12px] font-semibold leading-tight text-ink-900">{template.label}</p>
                             {isActive ? (
                               <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-emerald-700">
                                 Activo
                               </span>
                             ) : null}
                           </div>
-                          <p className="mt-1.5 text-[11px] leading-[1.45] text-ink-500">{template.description}</p>
+                          <p className="mt-1 text-[10.5px] leading-[1.4] text-ink-500">{template.description}</p>
                         </div>
                       </div>
                     </button>
@@ -1350,8 +1405,10 @@ export function AppChatPage() {
                 })}
               </div>
             </SectionCard>
+            </div>
 
             {/* Identidad */}
+            <div className={`${step === 3 ? 'block' : 'hidden'} xl:block`}>
             <SectionCard eyebrow="Identidad" title="Nombre y contenido" step={3}>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Nombre del canal">
@@ -1359,6 +1416,54 @@ export function AppChatPage() {
                 </Field>
                 <Field label="Etiqueta corta">
                   <input value={settings.launcherLabel} onChange={(e) => set('launcherLabel', e.target.value)} placeholder="Virtual Store" className={inputClass} />
+                </Field>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <Field label="Logo / Avatar">
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    className="flex w-full items-center gap-2.5 rounded-2xl border border-dashed border-[rgba(17,17,16,0.15)] bg-[rgba(17,17,16,0.02)] px-3 py-2.5 text-left transition hover:border-brand-300/60"
+                  >
+                    {settings.headerLogoUrl ? (
+                      <img src={settings.headerLogoUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                    ) : (
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[rgba(17,17,16,0.05)]">
+                        <Camera size={14} className="text-ink-500" />
+                      </span>
+                    )}
+                    <span className="min-w-0 truncate text-[12px] font-semibold text-ink-700">
+                      {settings.headerLogoUrl ? 'Cambiar logo' : 'Subir logo'}
+                    </span>
+                  </button>
+                  {settings.headerLogoUrl ? (
+                    <button type="button" onClick={() => set('headerLogoUrl', '')} className="mt-1 text-[10px] font-semibold text-ink-400 underline">
+                      Quitar logo
+                    </button>
+                  ) : null}
+                </Field>
+                <Field label="Imagen de fondo">
+                  <button
+                    type="button"
+                    onClick={() => heroInputRef.current?.click()}
+                    className="flex w-full items-center gap-2.5 rounded-2xl border border-dashed border-[rgba(17,17,16,0.15)] bg-[rgba(17,17,16,0.02)] px-3 py-2.5 text-left transition hover:border-brand-300/60"
+                  >
+                    {settings.backgroundImageUrl ? (
+                      <img src={settings.backgroundImageUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
+                    ) : (
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[rgba(17,17,16,0.05)]">
+                        <Camera size={14} className="text-ink-500" />
+                      </span>
+                    )}
+                    <span className="min-w-0 truncate text-[12px] font-semibold text-ink-700">
+                      {settings.backgroundImageUrl ? 'Cambiar fondo' : 'Subir fondo'}
+                    </span>
+                  </button>
+                  {settings.backgroundImageUrl ? (
+                    <button type="button" onClick={() => set('backgroundImageUrl', '')} className="mt-1 text-[10px] font-semibold text-ink-400 underline">
+                      Quitar fondo
+                    </button>
+                  ) : null}
                 </Field>
               </div>
               <div className="mt-3">
@@ -1395,17 +1500,19 @@ export function AppChatPage() {
                 </Field>
               </div>
             </SectionCard>
+            </div>
 
             {/* Apariencia */}
+            <div className={`${step === 4 ? 'block' : 'hidden'} xl:block`}>
             <SectionCard eyebrow="Apariencia" title="Preset y ajustes base" step={4}>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 <ColorField label="Color principal" value={settings.primaryColor} onChange={(v) => set('primaryColor', v)} />
                 <ColorField label="Color acento"    value={settings.accentColor}  onChange={(v) => set('accentColor', v)} />
                 <ColorField label="Fondo del canal" value={settings.pageBackgroundColor} onChange={(v) => set('pageBackgroundColor', v)} />
                 <ColorField label="Burbuja usuario" value={settings.userBubbleColor}  onChange={(v) => set('userBubbleColor', v)} />
                 <ColorField label="Burbuja agente"  value={settings.agentBubbleColor} onChange={(v) => set('agentBubbleColor', v)} />
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3">
                 <Field label="Estilo de fondo">
                   <div className="relative">
                     <select value={settings.backgroundMode} onChange={(e) => set('backgroundMode', e.target.value)} className={selectClass}>
@@ -1433,7 +1540,7 @@ export function AppChatPage() {
                   </div>
                 </Field>
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
                 <Field label="Altura del hero">
                   <div className="relative">
                     <select value={settings.heroHeight} onChange={(e) => set('heroHeight', e.target.value)} className={selectClass}>
@@ -1474,7 +1581,7 @@ export function AppChatPage() {
                   </div>
                 </Field>
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3">
                 <Field label="Curva del hero">
                   <div className="relative">
                     <select value={settings.heroCurve} onChange={(e) => set('heroCurve', e.target.value)} className={selectClass}>
@@ -1507,8 +1614,10 @@ export function AppChatPage() {
                 </Field>
               </div>
             </SectionCard>
+            </div>
 
             {/* Publicacion */}
+            <div className={`${step === 5 ? 'block' : 'hidden'} xl:block`}>
             <SectionCard eyebrow="Publicacion" title="Canal y permisos" step={5}>
               <div className="mb-4 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.025)] p-3.5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">Link publico</p>
@@ -1516,34 +1625,54 @@ export function AppChatPage() {
                   {settings.publicAppUrl || <span className="text-ink-300">Pendiente de configuracion</span>}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button onClick={() => void copyValue(settings.publicAppUrl, 'Link publico')} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">
+                  <button onClick={() => void copyValue(settings.publicAppUrl, 'Link publico')} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">
                     <Copy size={11} />Copiar
                   </button>
                   {settings.publicAppUrl ? (
-                    <a href={settings.publicAppUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">
+                    <a href={settings.publicAppUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">
                       <ExternalLink size={11} />Abrir
                     </a>
                   ) : null}
                 </div>
               </div>
+              <div
+                className={`mb-3 rounded-2xl border-2 px-3.5 py-3 transition-colors ${
+                  settings.enabled
+                    ? 'border-emerald-200 bg-emerald-50/50'
+                    : 'border-[rgba(17,17,16,0.10)] bg-[rgba(17,17,16,0.02)]'
+                }`}
+              >
+                <Toggle
+                  label="Canal activo"
+                  description="Habilita el canal para recibir conversaciones"
+                  checked={settings.enabled}
+                  onChange={toggleChannelActive}
+                />
+                {!hasPaymentMethod ? (
+                  <p className="mt-2 text-[11px] leading-4 text-amber-700">
+                    Sin un metodo de pago configurado no puedes activar el canal.{' '}
+                    <Link to="/admin/organizations" className="font-semibold underline">Configurar pago</Link>
+                  </p>
+                ) : null}
+              </div>
               <div className="space-y-1 divide-y divide-[rgba(17,17,16,0.06)]">
-                <Toggle label="Canal activo" description="Habilita el canal para recibir conversaciones" checked={settings.enabled} onChange={(v) => set('enabled', v)} />
-                <div className="pt-1"><Toggle label="Permitir asesor humano" description="Activa el traspaso a un agente en vivo" checked={settings.handoffEnabled} onChange={(v) => set('handoffEnabled', v)} /></div>
+                <Toggle label="Permitir asesor humano" description="Activa el traspaso a un agente en vivo" checked={settings.handoffEnabled} onChange={(v) => set('handoffEnabled', v)} />
 
                 <div className="pt-1"><Toggle label="Banner ticker" description="Muestra una cinta animada tipo Wall Street en la parte superior" checked={settings.tickerEnabled} onChange={(v) => set('tickerEnabled', v)} /></div>
                 <div className="pt-1"><Toggle label="Bloques de producto" description="Muestra hasta 3 productos destacados arriba del chat" checked={settings.showFeaturedProducts} onChange={(v) => set('showFeaturedProducts', v)} /></div>
               </div>
             </SectionCard>
+            </div>
           </div>
 
-          {/* ── Right aside — first on mobile (hero), right column on xl ── */}
-          <aside className="order-1 xl:order-2">
+          {/* ── Right aside — desktop only; mobile uses the sticky compact preview above ── */}
+          <aside className="order-1 hidden xl:order-2 xl:block">
             <div className="xl:sticky xl:top-3 xl:pr-1">
 
-              {/* 1:1 Live preview card */}
+              {/* 1:1 Live preview card — desktop only */}
               <div
-                className="overflow-hidden rounded-3xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md shadow-card"
-                style={{ boxShadow: 'var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70)' }}
+                className="overflow-hidden rounded-3xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white shadow-card"
+                style={{ boxShadow: 'var(--shadow-card)' }}
               >
                 {/* Minimal header — just status badge */}
                 <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid rgba(17,17,16,0.07)' }}>
@@ -1553,14 +1682,14 @@ export function AppChatPage() {
                       <button
                         type="button"
                         onClick={() => set('headerLogoUrl', '')}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-600 transition hover:bg-white"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-600 transition hover:bg-white"
                       >
                         Quitar logo
                       </button>
                       <button
                         type="button"
                         onClick={() => set('backgroundImageUrl', '')}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-600 transition hover:bg-white"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-600 transition hover:bg-white"
                       >
                         Quitar fondo
                       </button>
@@ -1592,10 +1721,6 @@ export function AppChatPage() {
                   </Button>
                 </div>
 
-                {/* Hidden file inputs */}
-                <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarFile} />
-                <input ref={heroInputRef}   type="file" accept="image/*" className="hidden" onChange={handleHeroFile} />
-
                 {/* Scaled 1:1 preview — bleeds to card edges */}
                 <AppChatPreviewCard
                   s={settings}
@@ -1610,7 +1735,7 @@ export function AppChatPage() {
                       href={settings.publicAppUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white"
                     >
                       <ExternalLink size={11} />
                       Abrir en tab
@@ -1621,6 +1746,38 @@ export function AppChatPage() {
 
             </div>
           </aside>
+        </div>
+
+        {/* ── Mobile: sticky wizard nav (pinned above the bottom nav) ── */}
+        <div className="sticky bottom-0 z-20 mt-1 xl:hidden">
+          <div
+            className="flex items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-2.5 py-2.5 shadow-card"
+            style={{ boxShadow: 'var(--shadow-card)' }}
+          >
+            <button
+              type="button"
+              onClick={() => setStep((current) => Math.max(1, current - 1))}
+              disabled={step === 1}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-3 py-2 text-[12px] font-semibold text-ink-700 transition disabled:opacity-40"
+            >
+              <ChevronLeft size={14} />
+              Atrás
+            </button>
+            <span className="flex-1 text-center text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">
+              Paso {step} / 5
+            </span>
+            {step < 5 ? (
+              <Button size="sm" onClick={() => setStep((current) => Math.min(5, current + 1))}>
+                Siguiente
+                <ChevronRight size={14} />
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => void save()} disabled={saving || uploadingMedia}>
+                <Zap size={13} />
+                {uploadingMedia ? 'Subiendo...' : saving ? 'Guardando...' : 'Guardar cambios'}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 

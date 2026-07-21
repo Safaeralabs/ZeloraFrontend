@@ -53,13 +53,8 @@ export function ConversationChart({ conversations }: ConversationChartProps) {
   if (total === 0) {
     return (
       <div
-        className="rounded-3xl p-5"
-        style={{
-          background: 'rgba(255,255,255,0.78)',
-          border: '1px solid rgba(255,255,255,0.80)',
-          borderBottomColor: 'rgba(17,17,16,0.06)',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 6px 18px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.80)',
-        }}
+        className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-3.5 xl:p-5"
+        style={{ boxShadow: 'var(--shadow-card)' }}
       >
         <p className="text-[11px] font-semibold uppercase text-ink-400" style={{ letterSpacing: '0.14em' }}>
           Conversaciones por canal
@@ -71,30 +66,25 @@ export function ConversationChart({ conversations }: ConversationChartProps) {
 
   return (
     <div
-      className="rounded-3xl p-5"
-      style={{
-        background: 'rgba(255,255,255,0.78)',
-        border: '1px solid rgba(255,255,255,0.80)',
-        borderBottomColor: 'rgba(17,17,16,0.06)',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 6px 18px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.80)',
-      }}
+      className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-3.5 xl:p-5"
+      style={{ boxShadow: 'var(--shadow-card)' }}
     >
-      <div className="mb-4 flex items-center justify-between">
-        <p className="text-[11px] font-semibold uppercase text-ink-400" style={{ letterSpacing: '0.14em' }}>
+      <div className="mb-3 flex items-center justify-between xl:mb-4">
+        <p className="text-[10.5px] font-semibold uppercase text-ink-400 xl:text-[11px]" style={{ letterSpacing: '0.12em' }}>
           Conversaciones por canal
         </p>
         <span className="text-[11px] text-ink-400">{total} total</span>
       </div>
 
       {/* Channel bars */}
-      <div className="space-y-2.5">
+      <div className="space-y-2 xl:space-y-2.5">
         {channels.map(([channel, count]) => {
           const pct = Math.round((count / total) * 100);
           const color = CHANNEL_COLORS[channel] ?? '#7c3aed';
           return (
             <div key={channel}>
               <div className="mb-1 flex items-center justify-between">
-                <span className="text-[12px] font-medium text-ink-700">
+                <span className="text-[11.5px] font-medium text-ink-700 xl:text-[12px]">
                   {CHANNEL_LABELS[channel] ?? channel}
                 </span>
                 <span className="text-[11px] font-semibold text-ink-500">{count}</span>
@@ -112,7 +102,7 @@ export function ConversationChart({ conversations }: ConversationChartProps) {
 
       {/* Status distribution pills */}
       {statuses.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-1.5">
+        <div className="mt-3 flex flex-wrap gap-1.5 xl:mt-4">
           {statuses.map(([status, count]) => (
             <span
               key={status}

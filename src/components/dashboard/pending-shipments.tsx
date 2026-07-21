@@ -32,31 +32,26 @@ export function PendingShipments({ orders }: PendingShipmentsProps) {
 
   return (
     <div
-      className="rounded-3xl p-5"
-      style={{
-        background: 'rgba(255,255,255,0.78)',
-        border: '1px solid rgba(255,255,255,0.80)',
-        borderBottomColor: 'rgba(17,17,16,0.06)',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 6px 18px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.80)',
-      }}
+      className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-3.5 xl:p-5"
+      style={{ boxShadow: 'var(--shadow-card)' }}
     >
       {/* Header */}
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between xl:mb-4">
         <div className="flex items-center gap-2">
           <div
-            className="flex h-7 w-7 items-center justify-center rounded-xl"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl"
             style={{ background: 'rgba(217,119,6,0.12)', color: '#d97706' }}
           >
             <Package size={14} />
           </div>
           <div>
-            <p className="text-[11px] font-semibold uppercase text-ink-400" style={{ letterSpacing: '0.14em' }}>
+            <p className="text-[10.5px] font-semibold uppercase text-ink-400 xl:text-[11px]" style={{ letterSpacing: '0.12em' }}>
               Envíos pendientes
             </p>
           </div>
         </div>
         <span
-          className="rounded-full px-2.5 py-1 text-[10px] font-bold"
+          className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold"
           style={{
             background: pending.length > 0 ? 'rgba(217,119,6,0.12)' : 'rgba(5,150,105,0.10)',
             color: pending.length > 0 ? '#d97706' : '#059669',
@@ -72,7 +67,7 @@ export function PendingShipments({ orders }: PendingShipmentsProps) {
           <p className="mt-1 text-[11px] text-ink-400">No hay pedidos pendientes de envío</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-1.5 xl:space-y-2">
           {pending.map((order) => {
             const fsColor = FULFILLMENT_COLOR[order.fulfillment_status] ?? '#d97706';
             const fsLabel = FULFILLMENT_LABEL[order.fulfillment_status] ?? order.fulfillment_status;
@@ -80,7 +75,7 @@ export function PendingShipments({ orders }: PendingShipmentsProps) {
               <Link
                 key={order.id}
                 to={`/orders/${order.id}`}
-                className="group flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-[rgba(17,17,16,0.03)]"
+                className="group flex items-center justify-between gap-3 rounded-2xl px-2.5 py-2 transition hover:bg-[rgba(17,17,16,0.03)] xl:px-3 xl:py-2.5"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">

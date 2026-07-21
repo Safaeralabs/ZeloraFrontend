@@ -206,46 +206,50 @@ export function AnalyticsPage() {
           description="Vista historica para analizar tendencias, comparativos y decisiones de crecimiento."
         />
 
-        <div className="page-section-card py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap gap-1 rounded-xl border border-[rgba(17,17,16,0.09)] bg-white/70 p-1 backdrop-blur-sm">
-              {CHANNEL_OPTIONS.map((option) => (
-                <button
-                  key={option.key}
-                  onClick={() => setChannel(option.key)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                    channel === option.key
-                      ? 'bg-brand-500 text-white'
-                      : 'text-ink-600 hover:bg-[rgba(17,17,16,0.06)]'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
+        <div className="page-section-card py-2.5 xl:py-3">
+          <div className="flex flex-col gap-2 xl:flex-row xl:flex-wrap xl:items-center">
+            <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:mx-0 xl:overflow-visible xl:px-0">
+              <div className="flex w-max gap-1 rounded-xl border border-[rgba(17,17,16,0.09)] bg-white p-1 xl:w-auto xl:flex-wrap">
+                {CHANNEL_OPTIONS.map((option) => (
+                  <button
+                    key={option.key}
+                    onClick={() => setChannel(option.key)}
+                    className={`shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition xl:px-3 xl:text-xs ${
+                      channel === option.key
+                        ? 'bg-brand-500 text-white'
+                        : 'text-ink-600 hover:bg-[rgba(17,17,16,0.06)]'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="flex flex-wrap gap-1 rounded-xl border border-[rgba(17,17,16,0.09)] bg-white/70 p-1 backdrop-blur-sm">
-              {RANGE_OPTIONS.map((option) => (
-                <button
-                  key={option.key}
-                  onClick={() => setRange(option.key)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                    range === option.key
-                      ? 'bg-brand-500 text-white'
-                      : 'text-ink-600 hover:bg-[rgba(17,17,16,0.06)]'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1">
-                    <CalendarRange size={12} />
-                    {option.label}
-                  </span>
-                </button>
-              ))}
+            <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:mx-0 xl:overflow-visible xl:px-0">
+              <div className="flex w-max gap-1 rounded-xl border border-[rgba(17,17,16,0.09)] bg-white p-1 xl:w-auto xl:flex-wrap">
+                {RANGE_OPTIONS.map((option) => (
+                  <button
+                    key={option.key}
+                    onClick={() => setRange(option.key)}
+                    className={`shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition xl:px-3 xl:text-xs ${
+                      range === option.key
+                        ? 'bg-brand-500 text-white'
+                        : 'text-ink-600 hover:bg-[rgba(17,17,16,0.06)]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarRange size={12} />
+                      {option.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-5 xl:gap-4">
           <KpiCard
             label="Conversaciones periodo"
             value={kpis.total.toLocaleString()}
@@ -269,7 +273,7 @@ export function AnalyticsPage() {
         ) : null}
 
         {!loading && kpis.total === 0 && (
-          <div className="rounded-2xl border border-dashed border-[rgba(17,17,16,0.09)] bg-white/70 p-8 text-center shadow-card backdrop-blur-sm">
+          <div className="rounded-2xl border border-dashed border-[rgba(17,17,16,0.09)] bg-white p-8 text-center shadow-card">
             <h2 className="text-sm font-semibold text-ink-900">Sin datos aun</h2>
             <p className="mt-2 text-sm text-ink-400">
               Analytics empezara a poblarse cuando entren conversaciones reales desde Web o WhatsApp.
@@ -277,11 +281,11 @@ export function AnalyticsPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-4 shadow-card backdrop-blur-sm sm:p-5 lg:col-span-2">
-            <h2 className="text-sm font-semibold text-ink-900">Tendencia historica y comparativo</h2>
-            <p className="mt-1 text-xs text-ink-500">Actual vs periodo anterior equivalente</p>
-            <div className="mt-4 h-64">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-6">
+          <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-3.5 shadow-card sm:p-5 lg:col-span-2">
+            <h2 className="text-[13px] font-semibold text-ink-900 xl:text-sm">Tendencia historica y comparativo</h2>
+            <p className="mt-1 text-[11px] text-ink-500 xl:text-xs">Actual vs periodo anterior equivalente</p>
+            <div className="mt-3 h-48 xl:mt-4 xl:h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={trendData} margin={{ left: -20, right: 6, top: 6, bottom: 0 }}>
                   <defs>
@@ -301,29 +305,29 @@ export function AnalyticsPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-5 shadow-card backdrop-blur-sm">
-            <h2 className="text-sm font-semibold text-ink-900">Top intenciones del periodo</h2>
-            <div className="mt-4 space-y-2">
+          <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white p-3.5 shadow-card xl:p-5">
+            <h2 className="text-[13px] font-semibold text-ink-900 xl:text-sm">Top intenciones del periodo</h2>
+            <div className="mt-3 space-y-1.5 xl:mt-4 xl:space-y-2">
               {topIntents.length === 0 && (
-                <div className="rounded-lg border border-dashed border-[rgba(17,17,16,0.09)] bg-[rgba(17,17,16,0.025)] p-3 text-xs text-ink-400">
+                <div className="rounded-lg border border-dashed border-[rgba(17,17,16,0.09)] bg-[rgba(17,17,16,0.025)] p-2.5 text-xs text-ink-400 xl:p-3">
                   Sin intenciones registradas todavia.
                 </div>
               )}
               {topIntents.map((row) => (
-                <div key={row.intent} className="rounded-lg border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.025)] p-3">
-                  <p className="text-xs font-semibold text-ink-800">{row.intent}</p>
-                  <p className="text-xs text-ink-500">{row.count.toLocaleString()} conversaciones</p>
+                <div key={row.intent} className="rounded-lg border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.025)] p-2.5 xl:p-3">
+                  <p className="text-[11.5px] font-semibold text-ink-800 xl:text-xs">{row.intent}</p>
+                  <p className="text-[11px] text-ink-500 xl:text-xs">{row.count.toLocaleString()} conversaciones</p>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-5 shadow-card backdrop-blur-sm">
-            <h2 className="text-sm font-semibold text-ink-900">Horarios pico historicos</h2>
-            <p className="mt-1 text-xs text-ink-500">Analisis para planear turnos y cobertura</p>
-            <div className="mt-4 h-64">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-6">
+          <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white p-3.5 shadow-card xl:p-5">
+            <h2 className="text-[13px] font-semibold text-ink-900 xl:text-sm">Horarios pico historicos</h2>
+            <p className="mt-1 text-[11px] text-ink-500 xl:text-xs">Analisis para planear turnos y cobertura</p>
+            <div className="mt-3 h-48 xl:mt-4 xl:h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={heatmap}>
                   <CartesianGrid stroke="#f1f5f9" vertical={false} />
@@ -336,25 +340,25 @@ export function AnalyticsPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-5 shadow-card backdrop-blur-sm">
-            <h2 className="text-sm font-semibold text-ink-900">Recomendaciones estrategicas</h2>
-            <div className="mt-4 space-y-2">
-              <div className="rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs text-amber-800">
+          <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white p-3.5 shadow-card xl:p-5">
+            <h2 className="text-[13px] font-semibold text-ink-900 xl:text-sm">Recomendaciones estrategicas</h2>
+            <div className="mt-3 space-y-1.5 xl:mt-4 xl:space-y-2">
+              <div className="rounded-lg border border-amber-100 bg-amber-50 p-2.5 text-[11.5px] leading-snug text-amber-800 xl:p-3 xl:text-xs">
                 Si la tasa de escalamiento sube, revisa reglas de handoff y claridad de CTA en las respuestas.
               </div>
-              <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-3 text-xs text-emerald-800">
+              <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-2.5 text-[11.5px] leading-snug text-emerald-800 xl:p-3 xl:text-xs">
                 Si el CVR baja y el volumen sube, prioriza intentos con mayor probabilidad de compra.
               </div>
-              <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs text-indigo-800">
+              <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-2.5 text-[11.5px] leading-snug text-indigo-800 xl:p-3 xl:text-xs">
                 Naturalidad y Brand fit deberian mantenerse estables para sostener conversion en el tiempo.
               </div>
             </div>
-            <div className="mt-4 rounded-lg border border-[rgba(17,17,16,0.09)] bg-[rgba(17,17,16,0.025)] p-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-ink-700">
-                <TrendingUp size={13} />
+            <div className="mt-3 rounded-lg border border-[rgba(17,17,16,0.09)] bg-[rgba(17,17,16,0.025)] p-2.5 xl:mt-4 xl:p-3">
+              <div className="flex items-center gap-2 text-[11.5px] font-semibold text-ink-700 xl:text-xs">
+                <TrendingUp size={13} className="shrink-0" />
                 Uso sugerido
               </div>
-              <p className="mt-1 text-xs text-ink-600">
+              <p className="mt-1 text-[11px] leading-snug text-ink-600 xl:text-xs">
                 Usa esta vista para decisiones semanales/mensuales. Para gestionar casos activos usa Dashboard e Inbox.
               </p>
             </div>

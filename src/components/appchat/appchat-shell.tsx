@@ -1,6 +1,6 @@
 import type { CSSProperties, RefObject } from 'react';
-import { useEffect, useMemo, useState } from 'react';
-import { Camera, ShoppingBag } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, ChevronDown, ChevronUp, ShoppingBag } from 'lucide-react';
 import type { AppChatPublicConfig, ChatCheckoutCompactPayload, ChatProductCard, MessageItem, PublicProductApiItem } from '../../services/api';
 import { AppChatCatalogPanel } from './appchat-catalog-grid';
 import { AppChatChatInput } from './appchat-chat-input';
@@ -105,6 +105,21 @@ export function AppChatShell({
     const timeoutId = window.setTimeout(() => setCartPulse(false), 900);
     return () => window.clearTimeout(timeoutId);
   }, [cartSummary]);
+
+  // Conversation mode: once the customer starts chatting, collapse the brand
+  // header (hero + logo + carousel) so the conversation owns the screen.
+  // Re-collapses on every new outbound message; the customer can peek at the
+  // full profile again via the compact header, then it tucks away on send.
+  const userMessageCount = useMemo(
+    () => messages.reduce((acc, message) => acc + (message.role === 'user' ? 1 : 0), 0),
+    [messages]
+  );
+  const [collapsed, setCollapsed] = useState(userMessageCount > 0);
+  const prevUserMessageCount = useRef(userMessageCount);
+  useEffect(() => {
+    if (userMessageCount > prevUserMessageCount.current) setCollapsed(true);
+    prevUserMessageCount.current = userMessageCount;
+  }, [userMessageCount]);
 
   const filteredProducts = useMemo(() => {
     const query = catalogQuery.trim().toLowerCase();
@@ -387,6 +402,73 @@ export function AppChatShell({
     </div>
   );
 
+  const compactLogoEl = config.header_logo_url ? (
+    <img
+      src={config.header_logo_url}
+      alt={config.app_name}
+      className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[rgba(17,17,16,0.06)]"
+    />
+  ) : (
+    <div
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tracking-[-0.04em]"
+      style={{ color: config.accent_color, backgroundColor: `${config.primary_color}18` }}
+    >
+      {config.app_name.slice(0, 2).toUpperCase()}
+    </div>
+  );
+
+  const compactHeader = (
+    <div
+      className="relative z-10 flex shrink-0 items-center gap-2.5 px-4"
+      style={{ height: '58px', backgroundColor: config.page_background_color, borderBottom: '1px solid rgba(17,17,16,0.06)' }}
+    >
+      <button
+        type="button"
+        onClick={() => setCollapsed(false)}
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+        aria-label="Ver portada"
+      >
+        {compactLogoEl}
+        <span className="min-w-0">
+          <span className="block truncate text-[14px] font-semibold tracking-[-0.02em] text-ink-950">{config.app_name}</span>
+          <span className="block truncate text-[9px] uppercase tracking-[0.24em] text-ink-400">{config.launcher_label || 'Virtual Store'}</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={onOpenCatalog}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[rgba(17,17,16,0.08)] bg-white/70 transition hover:bg-white"
+        style={{ color: config.primary_color }}
+        aria-label="Ver tienda"
+      >
+        <ShoppingBag size={15} />
+      </button>
+      <button
+        type="button"
+        onClick={() => setCollapsed(false)}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-400 transition hover:bg-[rgba(17,17,16,0.05)]"
+        aria-label="Expandir portada"
+      >
+        <ChevronDown size={16} />
+      </button>
+    </div>
+  );
+
+  const minimizeButton = userMessageCount > 0 && !collapsed ? (
+    <button
+      type="button"
+      onClick={() => setCollapsed(true)}
+      className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-[rgba(17,17,16,0.08)] bg-white/85 text-ink-500 shadow-[0_6px_16px_rgba(15,23,42,0.12)] backdrop-blur-sm transition hover:bg-white"
+      aria-label="Contraer portada"
+    >
+      <ChevronUp size={15} />
+    </button>
+  ) : null;
+
+  const chatZoneClass = collapsed
+    ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
+    : 'mt-4 flex min-h-0 flex-1 flex-col overflow-hidden border-t border-[rgba(17,17,16,0.05)] pt-4';
+
   if (layoutTemplate === 'triptych') {
     const stripItems = products.length === 0
       ? (new Array(12).fill(null) as null[])
@@ -522,31 +604,58 @@ export function AppChatShell({
   return (
     <div style={{ background: shellBackground, fontFamily: getFontStack(config.font_family), height: surfaceHeight }}>
       <div className={`relative mx-auto flex w-full max-w-[430px] flex-col overflow-hidden shadow-[0_18px_48px_rgba(15,23,42,0.08)] ${phoneClassName}`.trim()} style={{ backgroundColor: config.page_background_color, height: surfaceHeight, ...phoneStyle }}>
-        <section
-          className="group relative overflow-hidden"
-          style={{ backgroundImage: heroBackground, backgroundRepeat: 'no-repeat', backgroundSize: config.background_image_url ? 'cover' : undefined, backgroundPosition: 'center', height: `${heroHeight}px`, cursor: onHeroClick ? 'pointer' : undefined }}
-          onClick={onHeroClick}
-        >
-          {config.ticker_enabled && config.ticker_text ? (
-            <svg viewBox="0 0 100 24" className="pointer-events-none absolute inset-x-0 bottom-[-1px] z-10 w-full" style={{ height: `${bannerHeight}px` }} preserveAspectRatio="none" aria-hidden="true">
-              <defs><path id="appchatTickerArc" d="M 4 15 Q 50 1 96 15" /></defs>
-              <path d="M 0 24 Q 50 -1 100 24 L 100 24 L 0 24 Z" fill={config.page_background_color} fillOpacity="0.98" />
-              <text fill={`rgba(17,17,16,${bannerTextOpacity})`} fontSize={bannerTextSize} fontWeight="600" letterSpacing="0.35"><textPath href="#appchatTickerArc" startOffset={primaryTickerOffset}>{tickerLoop}</textPath></text>
-              <text fill={`rgba(17,17,16,${bannerTextOpacity})`} fontSize={bannerTextSize} fontWeight="600" letterSpacing="0.35"><textPath href="#appchatTickerArc" startOffset={secondaryTickerOffset}>{tickerLoop}</textPath></text>
-            </svg>
-          ) : null}
-          <div className={`absolute inset-x-0 bottom-[-1px] ${curveHeight} ${curveRadius}`} style={{ backgroundColor: config.page_background_color }} />
-          {onHeroClick ? (
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100" style={{ background: 'rgba(0,0,0,0.22)' }}>
-              <div className="flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 shadow-lg backdrop-blur-sm">
-                <Camera size={14} className="text-ink-700" />
-                <span className="text-[12px] font-semibold text-ink-700">Cambiar fondo</span>
-              </div>
-            </div>
-          ) : null}
-        </section>
+        {minimizeButton}
 
-        <div className="pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 justify-center" style={{ top: `${heroHeight}px` }}>
+        {/* Compact header — expands in as the portada tucks away */}
+        <div
+          className="grid shrink-0 transition-[grid-template-rows] duration-[450ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{ gridTemplateRows: collapsed ? '1fr' : '0fr' }}
+        >
+          <div className="min-h-0 overflow-hidden">
+            {compactHeader}
+          </div>
+        </div>
+
+        {/* Full portada (hero) — collapses upward when the conversation starts */}
+        <div
+          className="grid shrink-0 transition-[grid-template-rows] duration-[450ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{ gridTemplateRows: collapsed ? '0fr' : '1fr' }}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <section
+              className="group relative overflow-hidden"
+              style={{ backgroundImage: heroBackground, backgroundRepeat: 'no-repeat', backgroundSize: config.background_image_url ? 'cover' : undefined, backgroundPosition: 'center', height: `${heroHeight}px`, cursor: onHeroClick ? 'pointer' : undefined }}
+              onClick={onHeroClick}
+            >
+              {config.ticker_enabled && config.ticker_text ? (
+                <svg viewBox="0 0 100 24" className="pointer-events-none absolute inset-x-0 bottom-[-1px] z-10 w-full" style={{ height: `${bannerHeight}px` }} preserveAspectRatio="none" aria-hidden="true">
+                  <defs><path id="appchatTickerArc" d="M 4 15 Q 50 1 96 15" /></defs>
+                  <path d="M 0 24 Q 50 -1 100 24 L 100 24 L 0 24 Z" fill={config.page_background_color} fillOpacity="0.98" />
+                  <text fill={`rgba(17,17,16,${bannerTextOpacity})`} fontSize={bannerTextSize} fontWeight="600" letterSpacing="0.35"><textPath href="#appchatTickerArc" startOffset={primaryTickerOffset}>{tickerLoop}</textPath></text>
+                  <text fill={`rgba(17,17,16,${bannerTextOpacity})`} fontSize={bannerTextSize} fontWeight="600" letterSpacing="0.35"><textPath href="#appchatTickerArc" startOffset={secondaryTickerOffset}>{tickerLoop}</textPath></text>
+                </svg>
+              ) : null}
+              <div className={`absolute inset-x-0 bottom-[-1px] ${curveHeight} ${curveRadius}`} style={{ backgroundColor: config.page_background_color }} />
+              {onHeroClick ? (
+                <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100" style={{ background: 'rgba(0,0,0,0.22)' }}>
+                  <div className="flex items-center gap-2 rounded-full bg-white/90 px-4 py-2 shadow-lg backdrop-blur-sm">
+                    <Camera size={14} className="text-ink-700" />
+                    <span className="text-[12px] font-semibold text-ink-700">Cambiar fondo</span>
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          </div>
+        </div>
+
+        <div
+          className="pointer-events-none absolute inset-x-0 z-10 flex justify-center transition-all duration-[450ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+          style={{
+            top: collapsed ? '29px' : `${heroHeight}px`,
+            opacity: collapsed ? 0 : 1,
+            transform: collapsed ? 'translateY(-58%) scale(0.5)' : 'translateY(-50%) scale(1)',
+          }}
+        >
           <div className="group/avatar relative pointer-events-auto" style={{ cursor: onAvatarClick ? 'pointer' : undefined }} onClick={onAvatarClick}>
             {logoEl}
             {onAvatarClick ? (
@@ -558,6 +667,11 @@ export function AppChatShell({
         </div>
 
         <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden px-5 pb-4 pt-0" style={{ backgroundColor: config.page_background_color }}>
+          <div
+            className="grid shrink-0 transition-[grid-template-rows] duration-[450ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{ gridTemplateRows: collapsed ? '0fr' : '1fr' }}
+          >
+          <div className="min-h-0 overflow-hidden">
           <div style={{ paddingTop: `${Math.max(logoSize / 2 + 8, 52)}px` }}>
             {layoutTemplate === 'split' ? (
               <div className="grid grid-cols-[minmax(0,1fr)_108px] gap-3">
@@ -629,8 +743,10 @@ export function AppChatShell({
               </>
             )}
           </div>
+          </div>
+          </div>
 
-          <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden border-t border-[rgba(17,17,16,0.05)] pt-4">
+          <div className={chatZoneClass}>
             <AppChatMessageList {...messageListProps} />
             <div className="shrink-0 border-t border-[rgba(17,17,16,0.05)] pt-3">
               {error ? <p className="mb-2 text-sm text-rose-600">{error}</p> : null}
@@ -643,7 +759,7 @@ export function AppChatShell({
             catalogQuery={catalogQuery}
             products={filteredProducts}
             orgSlug={orgSlug}
-            heroHeight={heroHeight}
+            heroHeight={collapsed ? 0 : heroHeight}
             scrollerRef={catalogScrollerRef}
             onQueryChange={onCatalogQueryChange}
             onClose={onCloseCatalog}

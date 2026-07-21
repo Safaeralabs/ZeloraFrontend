@@ -12,7 +12,6 @@ import type {
   OrderApiItem,
   ProductApiItem,
   WebWidgetConnectionApiItem,
-  WhatsAppConnectionApiItem,
 } from '../services/api';
 import { useNotification } from '../contexts/NotificationContext';
 import { useWebSocket } from '../hooks/useWebSocket';
@@ -307,7 +306,6 @@ export function InboxPage() {
   const [orders, setOrders] = useState<OrderApiItem[]>([]);
   const [appChat, setAppChat] = useState<AppChatConnectionApiItem | null>(null);
   const [webWidget, setWebWidget] = useState<WebWidgetConnectionApiItem | null>(null);
-  const [whatsapp, setWhatsApp] = useState<WhatsAppConnectionApiItem | null>(null);
   const initialLoadDoneRef = useRef(false);
 
   useEffect(() => {
@@ -327,7 +325,7 @@ export function InboxPage() {
       setError(null);
     }
     try {
-      const [conversations, productsResult, articlesResult, documentsResult, ordersResult, appChatResult, webWidgetResult, whatsappResult] = await Promise.all([
+      const [conversations, productsResult, articlesResult, documentsResult, ordersResult, appChatResult, webWidgetResult] = await Promise.all([
         api.getConversations(),
         api.getProducts().catch(() => []),
         api.getKnowledgeBaseArticles().catch(() => []),
@@ -335,7 +333,6 @@ export function InboxPage() {
         api.getOrders().catch(() => []),
         api.getAppChatConnection().catch(() => null),
         api.getWebWidgetConnection().catch(() => null),
-        api.getWhatsAppConnection().catch(() => null),
       ]);
 
       setConversationList(conversations);
@@ -345,7 +342,6 @@ export function InboxPage() {
       setOrders(ordersResult);
       setAppChat(appChatResult);
       setWebWidget(webWidgetResult);
-      setWhatsApp(whatsappResult);
 
       if (!selectedId && conversations.length > 0) {
         setSelectedId(conversations[0].id);
@@ -903,10 +899,6 @@ export function InboxPage() {
     }
   }
 
-  const activeChannels = useMemo(() => {
-    return [appChat?.is_active ? 'App Chat' : null, webWidget?.is_active ? 'Web Widget' : null, whatsapp?.is_active ? 'WhatsApp' : null].filter(Boolean) as string[];
-  }, [appChat, webWidget, whatsapp]);
-
   if (!listLoading && conversationList.length === 0) {
     return (
       <div className="page-shell overflow-hidden">
@@ -929,16 +921,6 @@ export function InboxPage() {
           eyebrow="Operacion conversacional"
           title="Inbox"
           description="Responde, vende, escala y da seguimiento sin perder contexto operativo ni comercial."
-          meta={(
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ${connected ? 'bg-brand-100/80 text-brand-700' : 'bg-red-50/80 text-red-600'}`}>
-                {connected ? 'Tiempo real conectado' : 'Sin conexion en tiempo real'}
-              </span>
-              <span className="inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: 'rgba(17,17,16,0.05)', color: '#4a4840' }}>
-                {activeChannels.length > 0 ? activeChannels.join(' · ') : 'Sin canales activos'}
-              </span>
-            </div>
-          )}
           actions={(
             <>
               <Button variant="secondary" size="sm" onClick={() => void refreshInbox()}>
@@ -962,7 +944,7 @@ export function InboxPage() {
         ) : null}
 
         <div className="lg:hidden">
-          <div className="flex gap-1.5 rounded-2xl p-1.5" style={{ border: '1px solid rgba(17,17,16,0.08)', background: 'rgba(255,255,255,0.65)' }}>
+          <div className="flex gap-1 rounded-2xl p-1" style={{ border: '1px solid rgba(17,17,16,0.08)', background: '#f5f4ef' }}>
             {([
               { key: 'listado', label: 'Conversaciones', icon: ListFilter },
               { key: 'chat', label: 'Chat', icon: Columns3 },
@@ -971,19 +953,19 @@ export function InboxPage() {
               <button
                 key={item.key}
                 onClick={() => setMobilePane(item.key)}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-semibold transition ${
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-[11.5px] font-semibold transition ${
                   mobilePane === item.key ? 'bg-brand-500 text-white shadow-card' : 'text-ink-500 hover:bg-[rgba(17,17,16,0.05)]'
                 }`}
               >
-                <item.icon size={13} />
+                <item.icon size={12} />
                 {item.label}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[280px_minmax(0,1.35fr)_300px] xl:grid-cols-[300px_minmax(0,1.5fr)_320px]">
-          <div className={`${mobilePane === 'listado' ? 'block min-h-0' : 'hidden'} lg:block lg:min-h-0`}>
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-1 gap-4 lg:grid-cols-[280px_minmax(0,1.35fr)_300px] lg:grid-rows-1 xl:grid-cols-[300px_minmax(0,1.5fr)_320px]">
+          <div className={`${mobilePane === 'listado' ? 'block h-full min-h-0' : 'hidden'} lg:block lg:h-full lg:min-h-0`}>
             <Card className="h-full min-h-0 overflow-hidden">
               <InboxConversationList
                 conversations={filteredConversations}
@@ -1001,7 +983,7 @@ export function InboxPage() {
             </Card>
           </div>
 
-          <div className={`${mobilePane === 'chat' ? 'block min-h-0' : 'hidden'} lg:block lg:min-h-0`}>
+          <div className={`${mobilePane === 'chat' ? 'block h-full min-h-0' : 'hidden'} lg:block lg:h-full lg:min-h-0`}>
             <div className="flex h-full min-h-0 flex-col space-y-3">
               {mobilePane !== 'listado' ? (
                 <button
@@ -1033,7 +1015,7 @@ export function InboxPage() {
             </div>
           </div>
 
-          <div className={`${mobilePane === 'contexto' ? 'block min-h-0' : 'hidden'} lg:block lg:min-h-0`}>
+          <div className={`${mobilePane === 'contexto' ? 'block h-full min-h-0' : 'hidden'} lg:block lg:h-full lg:min-h-0`}>
             <div className="flex h-full min-h-0 flex-col space-y-3 overflow-y-auto pr-1">
               {mobilePane !== 'listado' ? (
                 <button

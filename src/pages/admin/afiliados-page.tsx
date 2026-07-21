@@ -191,8 +191,8 @@ function AfiliadoModal({ open, onClose, onSuccess, editUser }: ModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" style={{ background: 'rgba(17,17,16,0.45)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full max-w-2xl rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" style={{ background: 'rgba(17,17,16,0.55)' }}>
+      <div className="w-full max-w-2xl rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-[rgba(17,17,16,0.06)] px-6 py-4">
           <h3 className="font-bold text-ink-900">{isEdit ? 'Editar contacto' : 'Nuevo contacto'}</h3>
           <button onClick={onClose} className="rounded-lg p-1 text-ink-400 transition hover:bg-[rgba(17,17,16,0.06)] hover:text-ink-600">
@@ -343,11 +343,6 @@ export function AfiliadosPage() {
     void fetchUsers(debouncedSearch || undefined);
   }, [fetchUsers, debouncedSearch]);
 
-  const total = users.length;
-  const conTelefono = users.filter((user) => !!user.telefono).length;
-  const conEmail = users.filter((user) => !!user.email).length;
-  const conExtras = users.filter((user) => Object.keys(user.metadata || {}).length > 0).length;
-
   return (
     <div className="page-shell overflow-hidden">
       <div className="page-stack overflow-hidden">
@@ -355,24 +350,9 @@ export function AfiliadosPage() {
           eyebrow="Base comercial"
           title="Contactos"
           description="Consulta, busca y actualiza la base de contactos en una sola vista operativa."
-          meta={(
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                { label: 'Total', value: total },
-                { label: 'Con teléfono', value: conTelefono },
-                { label: 'Con email', value: conEmail },
-                { label: 'Con extras', value: conExtras },
-              ].map((item) => (
-                <span key={item.label} className="inline-flex items-center gap-1 rounded-full bg-[rgba(17,17,16,0.05)] px-2.5 py-1 text-[11px] font-semibold text-ink-600">
-                  <span className="text-ink-400">{item.label}</span>
-                  <span className="text-ink-700">{item.value}</span>
-                </span>
-              ))}
-            </div>
-          )}
           actions={(
             <>
-              <div className="flex items-center gap-2 rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 px-3 py-2 shadow-card backdrop-blur-md">
+              <div className="flex items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 shadow-card">
                 <Search size={14} className="text-ink-400" />
                 <input
                   type="text"
@@ -401,7 +381,7 @@ export function AfiliadosPage() {
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 shadow-card backdrop-blur-md">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white shadow-card">
           <div className="h-full overflow-auto">
             <table className="w-full min-w-[860px]">
               <thead>

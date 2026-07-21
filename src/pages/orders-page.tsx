@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarClock, PackageCheck, Plus, Search, Wrench } from 'lucide-react';
+import { Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../services/api';
 import type { OrderApiItem } from '../services/api';
 import { Button, Card, OrderStatusBadge, PaymentStatusBadge, Tag } from '../components/ui/primitives';
@@ -95,14 +95,8 @@ export function OrdersPage() {
     return () => clearTimeout(timer);
   }, [loadOrders, search]);
 
-  const summary = useMemo(
-    () => ({
-      purchase: orders.filter((item) => item.order_kind === 'purchase').length,
-      booking: orders.filter((item) => item.order_kind === 'booking').length,
-      quote: orders.filter((item) => item.order_kind === 'quote_request').length,
-    }),
-    [orders],
-  );
+  const [showFilters, setShowFilters] = useState(false);
+  const activeFilterCount = [kindFilter, statusFilter, paymentFilter].filter((v) => v !== 'all').length;
 
   return (
     <div className="page-shell overflow-hidden">
@@ -118,110 +112,115 @@ export function OrdersPage() {
           }
         />
 
-        <div className="grid shrink-0 gap-3 md:grid-cols-3">
-          <Card className="p-3">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold text-ink-400">Compras</p>
-              <div className="rounded-lg bg-blue-100 p-1.5 text-blue-700">
-                <PackageCheck size={14} />
-              </div>
-            </div>
-            <p className="mt-1.5 text-[24px] font-bold text-ink-900">{summary.purchase}</p>
-          </Card>
-          <Card className="p-3">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold text-ink-400">Reservas</p>
-              <div className="rounded-lg bg-violet-100 p-1.5 text-violet-700">
-                <CalendarClock size={14} />
-              </div>
-            </div>
-            <p className="mt-1.5 text-[24px] font-bold text-ink-900">{summary.booking}</p>
-          </Card>
-          <Card className="p-3">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold text-ink-400">Cotizaciones</p>
-              <div className="rounded-lg bg-amber-100 p-1.5 text-amber-700">
-                <Wrench size={14} />
-              </div>
-            </div>
-            <p className="mt-1.5 text-[24px] font-bold text-ink-900">{summary.quote}</p>
-          </Card>
-        </div>
-
-        <Card className="shrink-0 p-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[12px] font-semibold text-ink-700">Filtrar pedidos</p>
-            <p className="rounded-full bg-[rgba(17,17,16,0.05)] px-2.5 py-1 text-[10px] font-semibold text-ink-500">
-              {orders.length} resultados
-            </p>
-          </div>
-          <div className="mt-2 grid gap-2">
-            <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-2">
-              <Search size={13} className="text-ink-400" />
+        <Card className="shrink-0 p-2.5 xl:p-3">
+          <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-3 py-2">
+              <Search size={13} className="shrink-0 text-ink-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar por cliente o notas..."
-                className="w-full bg-transparent text-[13px] text-ink-700 outline-none placeholder:text-ink-300"
+                className="w-full min-w-0 bg-transparent text-[13px] text-ink-700 outline-none placeholder:text-ink-300"
               />
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {(['all', 'purchase', 'booking', 'quote_request'] as const).map((item) => (
-                <button
-                  key={item}
-                  onClick={() => setKindFilter(item)}
-                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                    kindFilter === item ? 'bg-brand-500 text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.09)]'
-                  }`}
-                >
-                  {item === 'all' ? 'Tipo: todos' : `Tipo: ${getOrderKindLabel(item)}`}
+              {search ? (
+                <button onClick={() => setSearch('')} className="shrink-0 text-ink-300 hover:text-ink-600">
+                  <X size={13} />
                 </button>
-              ))}
+              ) : null}
             </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {(['all', 'new', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'] as const).map((item) => (
-                <button
-                  key={item}
-                  onClick={() => setStatusFilter(item)}
-                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                    statusFilter === item ? 'bg-[#111110] text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.09)]'
-                  }`}
-                >
-                  Estado: {getStatusLabel(item)}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {(['all', 'pending', 'paid', 'partially_paid', 'refunded', 'voided'] as const).map((item) => (
-                <button
-                  key={item}
-                  onClick={() => setPaymentFilter(item)}
-                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                    paymentFilter === item ? 'bg-violet-500 text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.09)]'
-                  }`}
-                >
-                  Pago: {getPaymentStatusLabel(item)}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                onClick={() => {
-                  setSearch('');
-                  setStatusFilter('all');
-                  setKindFilter('all');
-                  setPaymentFilter('all');
-                }}
-                className="rounded-full border border-[rgba(17,17,16,0.08)] px-3 py-2 text-[11px] font-semibold text-ink-500 transition hover:bg-[rgba(17,17,16,0.04)]"
-              >
-                Limpiar filtros
-              </button>
-            </div>
+            <button
+              onClick={() => setShowFilters((v) => !v)}
+              className={`relative flex shrink-0 items-center gap-1.5 rounded-2xl border px-3 py-2 text-[12px] font-semibold transition ${
+                showFilters || activeFilterCount > 0
+                  ? 'border-brand-300 bg-brand-50 text-brand-700'
+                  : 'border-[rgba(17,17,16,0.10)] bg-white text-ink-600 hover:bg-[rgba(17,17,16,0.03)]'
+              }`}
+            >
+              <SlidersHorizontal size={13} />
+              <span className="hidden sm:inline">Filtros</span>
+              {activeFilterCount > 0 ? (
+                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-500 px-1 text-[9px] font-bold text-white">
+                  {activeFilterCount}
+                </span>
+              ) : null}
+            </button>
           </div>
+          <p className="mt-1.5 text-[10.5px] text-ink-400">{orders.length} resultados</p>
+
+          {showFilters ? (
+            <div className="mt-2 grid gap-2 border-t border-[rgba(17,17,16,0.07)] pt-2.5">
+              <div>
+                <p className="mb-1 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-ink-400">Tipo</p>
+                <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex w-max gap-1.5">
+                    {(['all', 'purchase', 'booking', 'quote_request'] as const).map((item) => (
+                      <button
+                        key={item}
+                        onClick={() => setKindFilter(item)}
+                        className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                          kindFilter === item ? 'bg-brand-500 text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.09)]'
+                        }`}
+                      >
+                        {item === 'all' ? 'Todos' : getOrderKindLabel(item)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-1 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-ink-400">Estado</p>
+                <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex w-max gap-1.5">
+                    {(['all', 'new', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'] as const).map((item) => (
+                      <button
+                        key={item}
+                        onClick={() => setStatusFilter(item)}
+                        className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                          statusFilter === item ? 'bg-[#111110] text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.09)]'
+                        }`}
+                      >
+                        {getStatusLabel(item)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-1 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-ink-400">Pago</p>
+                <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="flex w-max gap-1.5">
+                    {(['all', 'pending', 'paid', 'partially_paid', 'refunded', 'voided'] as const).map((item) => (
+                      <button
+                        key={item}
+                        onClick={() => setPaymentFilter(item)}
+                        className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                          paymentFilter === item ? 'bg-violet-500 text-white' : 'bg-[rgba(17,17,16,0.06)] text-ink-600 hover:bg-[rgba(17,17,16,0.09)]'
+                        }`}
+                      >
+                        {getPaymentStatusLabel(item)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  onClick={() => {
+                    setSearch('');
+                    setStatusFilter('all');
+                    setKindFilter('all');
+                    setPaymentFilter('all');
+                  }}
+                  className="rounded-full border border-[rgba(17,17,16,0.08)] px-3 py-1.5 text-[11px] font-semibold text-ink-500 transition hover:bg-[rgba(17,17,16,0.04)]"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+            </div>
+          ) : null}
         </Card>
 
         <Card className="min-h-0 flex-1 overflow-auto p-0">

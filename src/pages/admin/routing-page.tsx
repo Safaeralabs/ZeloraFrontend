@@ -91,7 +91,7 @@ export function RoutingPage() {
       </div>
 
       {/* Section 1: Estrategia */}
-      <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-6 shadow-card backdrop-blur-sm space-y-4">
+      <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card space-y-4">
         <p className="font-bold text-ink-900">Estrategia de asignación</p>
         <div className="grid gap-3 sm:grid-cols-2">
           {STRATEGIES.map((s) => (
@@ -135,7 +135,7 @@ export function RoutingPage() {
       </div>
 
       {/* Section 2: Reglas de enrutamiento */}
-      <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 shadow-card backdrop-blur-sm">
+      <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white shadow-card">
         <div className="flex items-center justify-between border-b border-[rgba(17,17,16,0.06)] px-6 py-4">
           <p className="font-bold text-ink-900">Reglas activas</p>
           <button
@@ -159,7 +159,7 @@ export function RoutingPage() {
             </thead>
             <tbody>
               {rules.map((rule) => (
-                <tr key={rule.id} className="border-b border-[rgba(17,17,16,0.06)] hover:bg-[rgba(255,255,255,0.30)] transition">
+                <tr key={rule.id} className="border-b border-[rgba(17,17,16,0.06)] hover:bg-[rgba(17,17,16,0.03)] transition">
                   <td className="px-4 py-3 text-ink-400 cursor-grab">
                     <GripVertical size={14} />
                   </td>
@@ -194,7 +194,7 @@ export function RoutingPage() {
       </div>
 
       {/* Section 3: Colas de espera */}
-      <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-6 shadow-card backdrop-blur-sm space-y-5">
+      <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card space-y-5">
         <p className="font-bold text-ink-900">Colas de espera</p>
 
         <div className="space-y-2">
@@ -220,7 +220,7 @@ export function RoutingPage() {
             rows={3}
             value={queueMessage}
             onChange={(e) => setQueueMessage(e.target.value)}
-            className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-4 py-3 text-[13px] text-ink-800 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-400 resize-none"
+            className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-4 py-3 text-[13px] text-ink-800 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-400 resize-none"
           />
         </div>
 
@@ -232,7 +232,7 @@ export function RoutingPage() {
             max={20}
             value={maxSimultaneous}
             onChange={(e) => setMaxSimultaneous(Number(e.target.value))}
-            className="w-24 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-4 py-3 text-[13px] text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-400"
+            className="w-24 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-4 py-3 text-[13px] text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-400"
           />
         </div>
 
@@ -258,7 +258,7 @@ export function RoutingPage() {
       </div>
 
       {/* Section 4: Estadísticas */}
-      <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-6 shadow-card backdrop-blur-sm space-y-5">
+      <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card space-y-5">
         <p className="font-bold text-ink-900">Estadísticas de enrutamiento</p>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -268,7 +268,7 @@ export function RoutingPage() {
             { label: 'Reasignaciones', value: '3%', color: 'text-amber-600' },
             { label: 'SLA cumplido', value: '94%', color: 'text-emerald-600' },
           ].map((stat) => (
-            <div key={stat.label} className="rounded-2xl border border-[rgba(17,17,16,0.07)] bg-[rgba(255,255,255,0.50)] p-4 text-center">
+            <div key={stat.label} className="rounded-2xl border border-[rgba(17,17,16,0.07)] bg-white p-4 text-center">
               <p className={`text-xl font-bold ${stat.color}`}>{stat.value}</p>
               <p className="text-xs text-ink-500 mt-1">{stat.label}</p>
             </div>
@@ -288,7 +288,7 @@ export function RoutingPage() {
             </thead>
             <tbody>
               {advisorStats.map((a) => (
-                <tr key={a.nombre} className="border-b border-[rgba(17,17,16,0.06)] hover:bg-[rgba(255,255,255,0.30)] transition">
+                <tr key={a.nombre} className="border-b border-[rgba(17,17,16,0.06)] hover:bg-[rgba(17,17,16,0.03)] transition">
                   <td className="px-4 py-3 text-sm font-medium text-ink-900">{a.nombre}</td>
                   <td className="px-4 py-3 text-right text-sm text-ink-700">{a.activas}</td>
                   <td className="px-4 py-3 text-right text-sm text-ink-700">{a.enCola}</td>
@@ -312,13 +312,13 @@ export function RoutingPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ background: "rgba(17,17,16,0.45)", backdropFilter: "blur(6px)" }}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" style={{ background: "rgba(17,17,16,0.55)" }}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-6 shadow-card backdrop-blur-sm space-y-4"
+              className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card space-y-4"
             >
               <div className="flex items-center justify-between">
                 <p className="font-bold text-ink-900">Nueva regla de enrutamiento</p>
@@ -334,7 +334,7 @@ export function RoutingPage() {
                   <select
                     value={newRule.condField}
                     onChange={(e) => setNewRule((r) => ({ ...r, condField: e.target.value }))}
-                    className="flex-1 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-2 text-[13px] text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-400"
+                    className="flex-1 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-3 py-2 text-[13px] text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-400"
                   >
                     {['Canal', 'Intención', 'Sentimiento', 'Hora', 'Día semana'].map((f) => (
                       <option key={f}>{f}</option>
@@ -343,7 +343,7 @@ export function RoutingPage() {
                   <select
                     value={newRule.condOp}
                     onChange={(e) => setNewRule((r) => ({ ...r, condOp: e.target.value }))}
-                    className="w-16 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-2 py-2 text-[13px] text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-400"
+                    className="w-16 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-2 py-2 text-[13px] text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-400"
                   >
                     {['=', '≠', '>', '<'].map((op) => (
                       <option key={op}>{op}</option>
@@ -354,7 +354,7 @@ export function RoutingPage() {
                     placeholder="Valor"
                     value={newRule.condValue}
                     onChange={(e) => setNewRule((r) => ({ ...r, condValue: e.target.value }))}
-                    className="flex-1 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-2 text-[13px] text-ink-800 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
+                    className="flex-1 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-3 py-2 text-[13px] text-ink-800 placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-400"
                   />
                 </div>
               </div>
@@ -365,7 +365,7 @@ export function RoutingPage() {
                 <select
                   value={newRule.accion}
                   onChange={(e) => setNewRule((r) => ({ ...r, accion: e.target.value }))}
-                  className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-4 py-3 text-[13px] text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-400"
+                  className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-4 py-3 text-[13px] text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-400"
                 >
                   {['Asignar a asesor', 'Asignar a grupo', 'Escalar', 'Auto-responder', 'Notificar supervisor'].map((a) => (
                     <option key={a}>{a}</option>
@@ -382,7 +382,7 @@ export function RoutingPage() {
                   max={99}
                   value={newRule.prioridad}
                   onChange={(e) => setNewRule((r) => ({ ...r, prioridad: Number(e.target.value) }))}
-                  className="w-24 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-4 py-3 text-[13px] text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-400"
+                  className="w-24 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-4 py-3 text-[13px] text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-400"
                 />
               </div>
 
@@ -398,7 +398,7 @@ export function RoutingPage() {
               </div>
 
               <div className="flex gap-2 pt-2">
-                <button onClick={() => setModalOpen(false)} className="flex-1 rounded-full border border-[rgba(17,17,16,0.12)] bg-white/75 py-2 text-[13px] font-semibold text-ink-700 hover:bg-white transition">
+                <button onClick={() => setModalOpen(false)} className="flex-1 rounded-full border border-[rgba(17,17,16,0.12)] bg-white py-2 text-[13px] font-semibold text-ink-700 hover:bg-white transition">
                   Cancelar
                 </button>
                 <button onClick={handleCreateRule} className="flex-1 rounded-full bg-brand-500 py-2 text-[13px] font-semibold text-white hover:bg-brand-500 shadow-card transition">

@@ -166,29 +166,31 @@ export function ConversationView({
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 shadow-card backdrop-blur-sm">
-      <div className="shrink-0 border-b border-[rgba(17,17,16,0.08)] px-3 py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-bold text-ink-900 tracking-tight">{conversation.contactName}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-1">
-              <ChannelBadge channel={conversation.channel} />
-              <ConversationStatusBadge status={conversation.commercialStatus} />
-              <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${conversation.owner === 'ia' ? 'bg-brand-100 text-brand-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                {conversation.owner === 'ia' ? 'IA' : 'Humano'}
+      <div className="shrink-0 border-b border-[rgba(17,17,16,0.08)] px-3 py-2 xl:py-2.5">
+        <p className="truncate text-[14px] font-bold text-ink-900 tracking-tight xl:text-[15px]">{conversation.contactName}</p>
+
+        <div className="-mx-1 mt-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:mx-0 xl:overflow-visible xl:px-0">
+          <div className="flex w-max items-center gap-1 xl:w-auto xl:flex-wrap">
+            <ChannelBadge channel={conversation.channel} />
+            <ConversationStatusBadge status={conversation.commercialStatus} />
+            <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${conversation.owner === 'ia' ? 'bg-brand-100 text-brand-700' : 'bg-emerald-100 text-emerald-700'}`}>
+              {conversation.owner === 'ia' ? 'IA' : 'Humano'}
+            </span>
+            {conversation.owner === 'ia' && aiAgentMeta ? (
+              <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${aiAgentMeta.tone}`}>
+                {aiAgentMeta.label}
               </span>
-              {conversation.owner === 'ia' && aiAgentMeta ? (
-                <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${aiAgentMeta.tone}`}>
-                  {aiAgentMeta.label}
-                </span>
-              ) : null}
-              {conversation.activeFlow?.status === 'active' ? (
-                <span className="rounded-full bg-sky-100 px-1.5 py-0.5 text-[9px] font-semibold text-sky-700">
-                  {conversation.activeFlow.label}: {conversation.activeFlow.step.replaceAll('_', ' ')}
-                </span>
-              ) : null}
-            </div>
+            ) : null}
+            {conversation.activeFlow?.status === 'active' ? (
+              <span className="shrink-0 whitespace-nowrap rounded-full bg-sky-100 px-1.5 py-0.5 text-[9px] font-semibold text-sky-700">
+                {conversation.activeFlow.label}: {conversation.activeFlow.step.replaceAll('_', ' ')}
+              </span>
+            ) : null}
           </div>
-          <div className="flex items-center gap-2">
+        </div>
+
+        <div className="-mx-1 mt-1.5 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:mx-0 xl:overflow-visible xl:px-0">
+          <div className="flex w-max items-center gap-1.5 xl:w-auto xl:flex-wrap xl:gap-2">
             <Button variant="secondary" size="sm" onClick={onExportJson} disabled={exportingJson}>
               {exportingJson ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
               JSON

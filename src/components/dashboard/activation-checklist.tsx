@@ -23,37 +23,37 @@ interface ActivationChecklistProps {
 
 export function ActivationChecklist({ items, emphasized = false, loading = false }: ActivationChecklistProps) {
   return (
-    <Card className={`p-5 sm:p-6 ${emphasized ? 'border-brand-200/60' : ''}`}>
+    <Card className={`p-3.5 xl:p-6 ${emphasized ? 'border-brand-200/60' : ''}`}>
       <div>
         <p className="page-eyebrow">Checklist de activacion</p>
         <h2
-          className="text-[17px] font-bold leading-tight text-ink-900"
+          className="text-[15px] font-bold leading-tight text-ink-900 xl:text-[17px]"
           style={{ letterSpacing: '-0.01em' }}
         >
           Lo siguiente para poner a correr Zelora
         </h2>
-        <p className="mt-1 text-[12px] text-ink-400">
+        <p className="mt-1 text-[11.5px] text-ink-400 xl:text-[12px]">
           Prioriza acciones utiles antes de seguir configurando detalles.
         </p>
       </div>
 
       {loading ? (
         <div
-          className="mt-4 flex items-center gap-2 rounded-2xl px-4 py-4 text-[12px] text-ink-500"
-          style={{ border: '1px solid rgba(17,17,16,0.07)', background: 'rgba(255,255,255,0.5)' }}
+          className="mt-3 flex items-center gap-2 rounded-2xl px-4 py-4 text-[12px] text-ink-500 xl:mt-4"
+          style={{ border: '1px solid rgba(17,17,16,0.07)', background: '#ffffff' }}
         >
           <Loader2 size={13} className="animate-spin" />
           Cargando estado de activacion...
         </div>
       ) : (
-        <div className="mt-4 grid gap-2">
+        <div className="mt-3 grid gap-2 xl:mt-4">
           {items.map((item) => (
             <div
               key={item.id}
-              className="rounded-2xl p-4 transition-all duration-150 hover:bg-white/30"
-              style={{ border: '1px solid rgba(17,17,16,0.07)', background: 'rgba(255,255,255,0.45)' }}
+              className="rounded-2xl p-3 transition-all duration-150 hover:bg-[rgba(17,17,16,0.02)] xl:p-4"
+              style={{ border: '1px solid rgba(17,17,16,0.07)', background: '#ffffff' }}
             >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between xl:gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     {item.status === 'completed' ? (
@@ -61,9 +61,9 @@ export function ActivationChecklist({ items, emphasized = false, loading = false
                     ) : (
                       <Circle size={14} className="shrink-0 text-ink-300" />
                     )}
-                    <p className="text-[13px] font-semibold text-ink-800">{item.title}</p>
+                    <p className="text-[12.5px] font-semibold text-ink-800 xl:text-[13px]">{item.title}</p>
                   </div>
-                  <p className="mt-1 pl-[22px] text-[11px] text-ink-400">{item.description}</p>
+                  <p className="mt-1 pl-[22px] text-[10.5px] leading-snug text-ink-400 xl:text-[11px]">{item.description}</p>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">

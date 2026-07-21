@@ -334,18 +334,18 @@ export function PromotionsPage() {
           actions={<Button onClick={() => setShowCreate(true)}><Plus size={14} /> Crear descuento</Button>}
         />
 
-        <div className="grid shrink-0 gap-3 md:grid-cols-3">
-          <Card className="p-4">
-            <p className="text-[11px] font-semibold text-ink-400">Total promociones</p>
-            <p className="mt-1 text-[24px] font-bold text-ink-900">{promotions.length}</p>
+        <div className="grid shrink-0 grid-cols-3 gap-2 md:gap-3">
+          <Card className="p-2.5 xl:p-4">
+            <p className="truncate text-[10px] font-semibold text-ink-400 xl:text-[11px]">Total promociones</p>
+            <p className="mt-1 text-[19px] font-bold text-ink-900 xl:text-[24px]">{promotions.length}</p>
           </Card>
-          <Card className="p-4">
-            <p className="text-[11px] font-semibold text-ink-400">Activas</p>
-            <p className="mt-1 text-[24px] font-bold text-brand-700">{activeCount}</p>
+          <Card className="p-2.5 xl:p-4">
+            <p className="truncate text-[10px] font-semibold text-ink-400 xl:text-[11px]">Activas</p>
+            <p className="mt-1 text-[19px] font-bold text-brand-700 xl:text-[24px]">{activeCount}</p>
           </Card>
-          <Card className="p-4">
-            <p className="text-[11px] font-semibold text-ink-400">Con codigo</p>
-            <p className="mt-1 text-[24px] font-bold text-ink-900">{codeCount}</p>
+          <Card className="p-2.5 xl:p-4">
+            <p className="truncate text-[10px] font-semibold text-ink-400 xl:text-[11px]">Con codigo</p>
+            <p className="mt-1 text-[19px] font-bold text-ink-900 xl:text-[24px]">{codeCount}</p>
           </Card>
         </div>
 

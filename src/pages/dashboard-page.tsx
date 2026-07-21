@@ -97,7 +97,7 @@ function countTodayConversations(conversations: DashboardConversation[]) {
 
 export default function DashboardPage() {
   const { agent } = useAuth();
-  const { connected } = useWebSocket('/ws/inbox/', 'subprotocol');
+  useWebSocket('/ws/inbox/', 'subprotocol');
   const [data, setData] = useState<DashboardDataState>(EMPTY_STATE);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -473,7 +473,6 @@ export default function DashboardPage() {
           agentName={agentName}
           activeConversations={derived.activeConversations}
           pendingConversations={derived.pendingConversations}
-          connected={connected}
           refreshing={refreshing}
           onRefresh={() => void refreshDashboard()}
         />
@@ -532,7 +531,7 @@ export default function DashboardPage() {
 
         <div
           className="rounded-2xl p-4 text-[12px] text-ink-400"
-          style={{ border: '1px solid rgba(17,17,16,0.07)', background: 'rgba(255,255,255,0.45)' }}
+          style={{ border: '1px solid rgba(17,17,16,0.08)', background: '#f5f4ef' }}
         >
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p>

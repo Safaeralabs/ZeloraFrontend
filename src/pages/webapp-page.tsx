@@ -76,8 +76,8 @@ function mapApiConnectionToUi(connection: WebWidgetConnectionApiItem): WebWidget
 function SectionCard({ eyebrow, title, children }: { eyebrow: string; title: string; children: React.ReactNode }) {
   return (
     <section
-      className="rounded-3xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 p-5 shadow-card backdrop-blur-md"
-      style={{ boxShadow: 'var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70)' }}
+      className="rounded-3xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-5 shadow-card"
+      style={{ boxShadow: 'var(--shadow-card)' }}
     >
       <div className="mb-4">
         <p className="page-eyebrow">{eyebrow}</p>
@@ -126,7 +126,7 @@ function Toggle({ checked, onChange, label, description }: {
 
 function StatPill({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-full border border-[rgba(17,17,16,0.08)] bg-white/70 px-3 py-2 text-[11px] shadow-card">
+    <div className="rounded-full border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-[11px] shadow-card">
       <span className="font-semibold text-ink-400">{label}</span>
       <span className="ml-2 font-semibold text-ink-800">{value}</span>
     </div>
@@ -217,7 +217,7 @@ function WebWidgetPreview({ settings, agentGreeting }: { settings: WebWidgetSett
   );
 }
 
-const inputClass = 'w-full rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white/80 px-4 py-2.5 text-[13px] text-ink-800 outline-none placeholder:text-ink-300 focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 transition';
+const inputClass = 'w-full rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white px-4 py-2.5 text-[13px] text-ink-800 outline-none placeholder:text-ink-300 focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 transition';
 const selectClass = `${inputClass} cursor-pointer appearance-none`;
 
 export function WebAppPage() {
@@ -403,7 +403,7 @@ export function WebAppPage() {
             <SectionCard eyebrow="Apariencia" title="Look basico del widget">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Color principal">
-                  <div className="flex items-center gap-3 rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white/80 px-3 py-2.5">
+                  <div className="flex items-center gap-3 rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white px-3 py-2.5">
                     <input type="color" value={settings.brandColor} onChange={(event) => set('brandColor', event.target.value)} className="h-7 w-7 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
                     <div>
                       <p className="font-mono text-[12px] font-medium text-ink-700">{settings.brandColor}</p>
@@ -466,12 +466,12 @@ export function WebAppPage() {
                 <code>{settings.embedSnippet || 'Snippet no disponible'}</code>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button onClick={() => void copySnippet()} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">
+                <button onClick={() => void copySnippet()} className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">
                   <Copy size={11} />
                   Copiar snippet
                 </button>
                 {settings.publicDemoUrl ? (
-                  <a href={settings.publicDemoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">
+                  <a href={settings.publicDemoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">
                     <ExternalLink size={11} />
                     Abrir demo
                   </a>
@@ -493,7 +493,7 @@ export function WebAppPage() {
                 <button onClick={() => void sendTestMessage()} disabled={sendingTest || !settings.organizationSlug} className="rounded-2xl bg-slate-900 px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50">
                   {sendingTest ? 'Enviando...' : 'Enviar prueba'}
                 </button>
-                <Link to="/inbox" className="rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-4 py-2.5 text-[13px] font-semibold text-ink-700 transition hover:bg-white">
+                <Link to="/inbox" className="rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-4 py-2.5 text-[13px] font-semibold text-ink-700 transition hover:bg-white">
                   Abrir inbox
                 </Link>
               </div>
@@ -508,8 +508,8 @@ export function WebAppPage() {
           <aside className="order-1 xl:order-2">
             <div className="xl:sticky xl:top-3 xl:pr-1">
               <div
-                className="overflow-hidden rounded-3xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 shadow-card backdrop-blur-md"
-                style={{ boxShadow: 'var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70)' }}
+                className="overflow-hidden rounded-3xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white shadow-card"
+                style={{ boxShadow: 'var(--shadow-card)' }}
               >
                 <div className="flex items-center justify-between border-b border-[rgba(17,17,16,0.07)] px-4 py-3">
                   <p className="page-eyebrow">Vista previa</p>
@@ -523,7 +523,7 @@ export function WebAppPage() {
                 <WebWidgetPreview settings={settings} agentGreeting={agentGreeting} />
                 <div className="flex justify-center border-t border-[rgba(17,17,16,0.07)] py-3">
                   {settings.publicDemoUrl ? (
-                    <a href={settings.publicDemoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">
+                    <a href={settings.publicDemoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-700 transition hover:bg-white">
                       <MonitorSmartphone size={11} />
                       Abrir demo real
                     </a>

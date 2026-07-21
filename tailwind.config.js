@@ -31,18 +31,24 @@ export default {
           700: '#302e28',   // strong text
           800: '#1d1c18',   // headings
           900: '#111110',   // primary text
-        }
+        },
+        // Semantic state colors — used flat, never as background wash
+        success: '#059669',
+        warning: '#d97706',
+        danger:  '#ef4444',
+        info:    '#2563eb',
       },
       fontFamily: {
         sans: ['"Space Grotesk"', '"Manrope"', '"Segoe UI"', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'Menlo', 'monospace'],
       },
       boxShadow: {
-        // Lab panel system — soft, layered, never harsh
-        card:   '0 1px 2px rgba(0,0,0,0.03), 0 6px 18px rgba(0,0,0,0.04)',
-        soft:   '0 2px 8px rgba(0,0,0,0.04), 0 12px 32px rgba(0,0,0,0.05)',
-        float:  '0 4px 16px rgba(0,0,0,0.05), 0 20px 52px rgba(0,0,0,0.07)',
-        hover:  '0 6px 24px rgba(0,0,0,0.08), 0 24px 56px rgba(0,0,0,0.09)',
-        inset:  'inset 0 1px 3px rgba(0,0,0,0.06)',
+        // Studio card system — soft, layered, never harsh. Solid surfaces, no glass.
+        card:   '0 1px 2px rgba(17,17,16,0.03), 0 3px 10px rgba(17,17,16,0.04)',
+        soft:   '0 2px 8px rgba(17,17,16,0.04), 0 12px 32px rgba(17,17,16,0.05)',
+        float:  '0 4px 16px rgba(17,17,16,0.05), 0 20px 52px rgba(17,17,16,0.07)',
+        hover:  '0 6px 24px rgba(17,17,16,0.08), 0 24px 56px rgba(17,17,16,0.09)',
+        inset:  'inset 0 1px 3px rgba(17,17,16,0.06)',
       },
       borderRadius: {
         '2xl':  '16px',

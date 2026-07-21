@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
@@ -8,7 +8,7 @@ import { ZeloraLogo } from '../components/brand/zelora-logo';
 import { BrandBackground } from '../components/brand/brand-background';
 import { GRADIENT, GLASS, PAGE_BG, BRAND_FX_CSS } from '../components/brand/brand-styles';
 
-type State = 'verifying' | 'success' | 'error';
+type State = 'ready' | 'verifying' | 'success' | 'error';
 
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
@@ -16,31 +16,35 @@ export function VerifyEmailPage() {
   const navigate = useNavigate();
   const { adoptSession } = useAuth();
 
-  const [state, setState] = useState<State>('verifying');
+  const [state, setState] = useState<State>('ready');
   const [errorMessage, setErrorMessage] = useState('');
   const didVerify = useRef(false);
 
-  useEffect(() => {
+  // Verification only runs from this explicit tap — never automatically on
+  // mount. Email security scanners (Outlook Safe Links, Mail link previews,
+  // etc.) load this page in a headless browser to check for phishing before
+  // the user ever sees it; an auto-fired verification would let that scan
+  // alone consume the single-use token, leaving the real person with a false
+  // "expired" error.
+  async function handleConfirm() {
     if (!token || didVerify.current) return;
     didVerify.current = true;
+    setState('verifying');
 
-    async function verify() {
-      try {
-        const data = await api.verifyEmail(token);
-        adoptSession(data);
-        setState('success');
-        setTimeout(() => navigate('/onboarding', { replace: true }), 1500);
-      } catch (err) {
-        const msg = err instanceof ApiError
-          ? err.message
-          : 'El enlace no es válido o ha expirado.';
-        setErrorMessage(msg);
-        setState('error');
-      }
+    try {
+      const data = await api.verifyEmail(token);
+      adoptSession(data);
+      setState('success');
+      setTimeout(() => navigate('/onboarding', { replace: true }), 1500);
+    } catch (err) {
+      const msg = err instanceof ApiError
+        ? err.message
+        : 'El enlace no es válido o ha expirado.';
+      setErrorMessage(msg);
+      setState('error');
+      didVerify.current = false;
     }
-
-    verify();
-  }, [token, navigate, adoptSession]);
+  }
 
   if (!token) {
     return (
@@ -75,6 +79,21 @@ export function VerifyEmailPage() {
         </div>
 
         <div className="rounded-[28px] px-7 py-10 text-center" style={{ ...GLASS, boxShadow: '0 8px 32px rgba(0,0,0,0.40)' }}>
+          {state === 'ready' && (
+            <>
+              <h1 className="font-sans text-lg font-bold text-white">Confirma tu correo</h1>
+              <p className="mt-2 text-sm text-white/50">Toca el botón para activar tu cuenta.</p>
+              <button
+                type="button"
+                onClick={handleConfirm}
+                className="zl-btn mt-5 inline-flex items-center justify-center rounded-full px-6 py-3 text-[13px] font-bold text-white transition-transform hover:scale-[1.03]"
+                style={{ background: GRADIENT, boxShadow: '0 8px 28px rgba(124,58,237,0.4)' }}
+              >
+                Confirmar mi correo
+              </button>
+            </>
+          )}
+
           {state === 'verifying' && (
             <>
               <Loader2 size={36} className="mx-auto mb-4 animate-spin" style={{ color: '#a78bfa' }} />

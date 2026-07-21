@@ -227,9 +227,18 @@ export interface ChatCheckoutCompactPayload {
   initial_values: Partial<Record<ChatShippingFormField['key'], string>>;
   required_fields: Array<ChatShippingFormField['key']>;
   payment_options?: ChatCheckoutPaymentOption[];
+  // Structural flag from the backend: true only on the "review and confirm"
+  // turn. The client shows the explicit confirm action off this, never off the
+  // agent's wording.
+  awaiting_confirmation?: boolean;
 }
 
-export type ChatUiPayload = ChatProductListPayload | ChatCheckoutShippingFormPayload | ChatCheckoutCompactPayload | ChatCartUpdatePayload;
+export interface ChatOrderCreatedPayload {
+  type: 'order_created';
+  order_number: string;
+}
+
+export type ChatUiPayload = ChatProductListPayload | ChatCheckoutShippingFormPayload | ChatCheckoutCompactPayload | ChatCartUpdatePayload | ChatOrderCreatedPayload;
 
 export interface MessageItem {
   id: string;
@@ -442,6 +451,44 @@ export interface AISummaryResponse {
   message_count: number;
 }
 
+export interface VoiceCardApi {
+  message_rhythm?: string;
+  max_burst_messages?: number;
+  typical_message_words?: number;
+  price_style?: string;
+  emoji_palette?: string[];
+  emoji_frequency?: string;
+  punctuation_style?: string;
+  signature_phrases?: string[];
+  greeting_style?: string;
+  formatting_rules?: string[];
+  source?: string;
+}
+
+export interface VoiceImportPreviewResult {
+  voice_card: VoiceCardApi;
+  voice_examples: string[];
+  exchanges: Array<{ question: string; answer: string }>;
+  stats: {
+    brand_messages?: number;
+    conversations?: number;
+    median_words?: number;
+    multi_message_turn_ratio?: number;
+    emoji_message_ratio?: number;
+  };
+  brand: string;
+  participants: Array<{ name: string; messages: number }>;
+  sources: Record<string, number>;
+  skipped: string[];
+}
+
+export interface VoiceImportApplyResult {
+  applied: boolean;
+  manual_locked: boolean;
+  voice_examples_saved: number;
+  exchanges_seeded: number;
+}
+
 export interface AgentAdmin {
   id: string;
   nombre: string;
@@ -611,6 +658,8 @@ export interface ProductApiItem {
   is_bestseller?: boolean;
   popularity_score?: number;
   embedding_vector?: number[];
+  requires_size?: boolean;
+  made_to_order?: boolean;
   offer_type: 'physical' | 'service' | 'hybrid';
   price_type: 'fixed' | 'variable' | 'quote_required';
   service_mode?: 'onsite' | 'remote' | 'hybrid' | 'not_applicable';
@@ -686,6 +735,17 @@ export interface ProductImageUploadResult {
   name: string;
   size: number;
   content_type?: string;
+}
+
+export interface ProductPhotoAnalysisResult {
+  ok: boolean;
+  message?: string;
+  image_url?: string;
+  category?: string;
+  title?: string;
+  description?: string;
+  attributes?: string[];
+  confidence?: number;
 }
 
 export interface ChannelMediaUploadResult {
@@ -1587,12 +1647,10 @@ export interface ProductRelationPayload {
   source_product: string;
   target_product: string;
   relation_type: ProductRelationApiItem['relation_type'];
-  weight: number;
 }
 
 export interface ProductRelationUpdatePayload {
   relation_type?: ProductRelationApiItem['relation_type'];
-  weight?: number;
 }
 
 export interface HistoricalImportReportApiItem {
@@ -1737,7 +1795,7 @@ export const api = {
     return fetchList<ConvListItem>(`/api/conversations/${q}`);
   },
   getConversationStats: () =>
-    fetchApi<{ this_month: number; total: number }>('/api/conversations/stats/'),
+    fetchApi<{ this_month: number; total: number; unread_open_count: number }>('/api/conversations/stats/'),
   getConversation: (id: string) => fetchApi<ConvDetail>(`/api/conversations/${id}/`),
   sendMessage: (id: string, content: string, role = 'agent') =>
     fetchApi<MessageItem>(`/api/conversations/${id}/messages/`, {
@@ -1796,6 +1854,26 @@ export const api = {
     }),
   getTonePreview: (data: { formality: 'formal' | 'balanced' | 'casual'; what_you_sell?: string; who_you_sell_to?: string }) =>
     fetchApi<{ example: string; source: 'ai' | 'fallback' }>('/api/ai/tone-preview/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  previewVoiceImport: (data: { files: File[]; pastedText?: string; brandName?: string; minMessages?: number }) => {
+    const formData = new FormData();
+    data.files.forEach((file) => formData.append('files', file));
+    if (data.pastedText?.trim()) formData.append('pasted_text', data.pastedText);
+    if (data.brandName?.trim()) formData.append('brand_name', data.brandName);
+    if (data.minMessages) formData.append('min_messages', String(data.minMessages));
+    return fetchApi<VoiceImportPreviewResult>('/api/ai/voice-import/preview/', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+  applyVoiceImport: (data: {
+    voice_card: VoiceCardApi;
+    voice_examples: string[];
+    exchanges: Array<{ question: string; answer: string }>;
+  }) =>
+    fetchApi<VoiceImportApplyResult>('/api/ai/voice-import/apply/', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -1956,6 +2034,14 @@ export const api = {
     const formData = new FormData();
     formData.append('file', file);
     return fetchApi<ProductImageUploadResult>('/api/ecommerce/products/upload-image/', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+  analyzeProductPhoto: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return fetchApi<ProductPhotoAnalysisResult>('/api/ecommerce/products/analyze-photo/', {
       method: 'POST',
       body: formData,
     });

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Manrope:wght@400;500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -17,7 +17,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   font-family: "Space Grotesk", "Manrope", "Segoe UI", system-ui, sans-serif;
-  background-color: #f7f4ef;
+  background-color: #eceae4;
   color: #111110;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -41,32 +41,37 @@ body::before {
   z-index: 1;
 }
 
-/* ─── Design tokens as CSS vars ──────────────────────────── */
+/* ─── Design tokens as CSS vars — Zelora "Studio" system ──── */
 :root {
-  /* Content area — warm cream */
-  --bg-page:        #f7f4ef;
-  --bg-panel:       rgba(255,255,255,0.78);
-  --bg-surface:     rgba(255,255,255,0.55);
+  /* Content area — warm cream, solid surfaces (no glass) */
+  --bg-page:        #eceae4;
+  --bg-panel:       #ffffff;
+  --bg-surface:     #f5f4ef;
+  --bg-sunken:      #e7e5de;
+  --border-hair:    rgba(17,17,16,0.10);
   --border-soft:    rgba(17,17,16,0.07);
   --border-medium:  rgba(17,17,16,0.12);
   --text-main:      #111110;
-  --text-muted:     rgba(17,17,16,0.48);
+  --text-muted:     #6e6b5e;
   --accent:         #7c3aed;
   --accent-dark:    #6d28d9;
-  --radius-xl:      28px;
+  --accent-rose:    #c026d3;
+  --gradient-signature: linear-gradient(135deg, #7c3aed 0%, #a21caf 55%, #c026d3 100%);
+  --radius-xl:      22px;
   --radius-lg:      22px;
-  --radius-md:      16px;
-  --shadow-card:    0 1px 3px rgba(0,0,0,0.04), 0 6px 18px rgba(0,0,0,0.05);
-  --shadow-soft:    0 2px 8px rgba(0,0,0,0.04), 0 14px 36px rgba(0,0,0,0.06);
-  --shadow-float:   0 4px 16px rgba(0,0,0,0.05), 0 20px 52px rgba(0,0,0,0.08);
-  /* Sidebar — dark violet */
-  --sidebar-bg:     #17103a;
-  --sidebar-border: rgba(124,58,237,0.18);
-  --sidebar-active: rgba(139,92,246,0.18);
-  --sidebar-hover:  rgba(255,255,255,0.07);
-  --sidebar-text:   rgba(255,255,255,0.58);
-  --sidebar-text-active: #ffffff;
-  --sidebar-label:  rgba(255,255,255,0.28);
+  --radius-md:      14px;
+  --shadow-card:    0 1px 2px rgba(17,17,16,0.03), 0 3px 10px rgba(17,17,16,0.04);
+  --shadow-soft:    0 2px 8px rgba(17,17,16,0.04), 0 12px 32px rgba(17,17,16,0.05);
+  --shadow-float:   0 4px 16px rgba(17,17,16,0.05), 0 20px 52px rgba(17,17,16,0.07);
+  /* Sidebar — riel de tinta (solid ink, no violet wash) */
+  --sidebar-bg:     #16150f;
+  --sidebar-border: rgba(255,255,255,0.08);
+  --sidebar-active: #ffffff;
+  --sidebar-active-text: #16150f;
+  --sidebar-hover:  rgba(255,255,255,0.08);
+  --sidebar-text:   rgba(255,255,255,0.55);
+  --sidebar-text-active: #16150f;
+  --sidebar-label:  rgba(255,255,255,0.30);
 }
 
 /* ─── Scrollbar ──────────────────────────────────────────── */
@@ -88,27 +93,21 @@ body::before {
     @apply mx-auto flex h-full max-w-[1600px] min-h-0 flex-col gap-3 overflow-y-auto;
   }
 
-  /* Primary page header */
+  /* Primary page header — solid panel, no glass */
   .page-header-card {
     background: var(--bg-panel);
-    border: 1px solid rgba(255,255,255,0.70);
-    border-bottom-color: rgba(17,17,16,0.07);
+    border: 1px solid var(--border-hair);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255,255,255,0.80);
-    backdrop-filter: blur(16px) saturate(1.3);
-    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    box-shadow: var(--shadow-card);
     @apply px-5 py-4 sm:px-6 sm:py-4;
   }
 
   /* Secondary card */
   .page-section-card {
     background: var(--bg-panel);
-    border: 1px solid rgba(255,255,255,0.70);
-    border-bottom-color: rgba(17,17,16,0.06);
+    border: 1px solid var(--border-hair);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.75);
-    backdrop-filter: blur(12px) saturate(1.2);
-    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    box-shadow: var(--shadow-card);
     @apply p-4;
   }
 
@@ -125,44 +124,42 @@ body::before {
   }
 
   .page-eyebrow {
-    @apply mb-1.5 inline-block text-[9px] font-semibold uppercase text-brand-500;
-    letter-spacing: 0.18em;
+    @apply mb-1.5 inline-block font-mono text-[10px] font-semibold uppercase text-brand-500;
+    letter-spacing: 0.2em;
+  }
+  .page-eyebrow::before {
+    content: '// ';
   }
 
   .page-meta {
     color: var(--text-muted);
-    @apply text-[11px] font-medium;
+    @apply font-mono text-[11px] font-medium;
   }
 
-  /* ─── Glass card primitive ─────────────────────────────── */
+  /* ─── Card primitive — solid Studio panel ────────────────── */
   .lab-panel {
     background: var(--bg-panel);
-    border: 1px solid rgba(255,255,255,0.70);
-    border-bottom-color: rgba(17,17,16,0.06);
+    border: 1px solid var(--border-hair);
     border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-float), inset 0 1px 0 rgba(255,255,255,0.80);
-    backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    box-shadow: var(--shadow-float);
   }
 
   .lab-card {
     background: var(--bg-surface);
-    border: 1px solid rgba(255,255,255,0.55);
-    border-bottom-color: rgba(17,17,16,0.05);
+    border: 1px solid var(--border-hair);
     border-radius: var(--radius-md);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.65);
   }
 
   /* Chips */
   .lab-chip {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase;
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase;
     letter-spacing: 0.1em;
     background: rgba(17,17,16,0.06);
     color: var(--text-muted);
   }
 
   .lab-chip-accent {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase;
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase;
     letter-spacing: 0.1em;
     background: var(--accent);
     color: white;
@@ -175,14 +172,24 @@ body::before {
 
   /* Stats */
   .lab-stat {
-    @apply text-[26px] font-bold leading-none text-ink-900;
+    @apply text-[20px] font-bold leading-none text-ink-900 xl:text-[26px];
     letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
   }
 
   .lab-stat-label {
-    @apply text-[10px] font-semibold uppercase;
+    @apply font-mono text-[10px] font-semibold uppercase;
     color: var(--text-muted);
     letter-spacing: 0.14em;
+  }
+
+  /* Hero surface — the ONE gradient-of-signature block per view */
+  .lab-hero {
+    background: var(--gradient-signature);
+    border: none;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-soft);
+    color: #ffffff;
   }
 }
 
@@ -193,12 +200,11 @@ body::before {
   .bg-panel    { background: var(--bg-panel); }
   .bg-surface  { background: var(--bg-surface); }
   .border-soft { border-color: var(--border-soft); }
+  /* Kept for call sites still using .glass — now a solid Studio panel (no blur) */
   .glass {
     background: var(--bg-panel);
-    backdrop-filter: blur(16px) saturate(1.3);
-    -webkit-backdrop-filter: blur(16px) saturate(1.3);
-    border: 1px solid rgba(255,255,255,0.60);
-    box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70);
+    border: 1px solid var(--border-hair);
+    box-shadow: var(--shadow-card);
   }
   /* Dot-grid helper (apply to any container) */
   .dot-grid {

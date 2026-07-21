@@ -59,58 +59,58 @@ export function IntegrationsPage() {
   }, []);
 
   return (
-    <div className="page-shell overflow-hidden">
-      <div className="page-stack overflow-hidden">
+    <div className="page-shell xl:overflow-hidden">
+      <div className="page-stack xl:overflow-hidden">
         <PageHeader
           eyebrow="Canales e integraciones"
           title="Integraciones"
           description="Gestiona los canales e integraciones activas del MVP. Por ahora Web Widget y App Chat estan habilitados."
         />
 
-        <div className="grid min-h-0 flex-1 gap-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
+        <div className="grid min-h-0 grid-cols-1 flex-1 gap-3 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
 
           {/* Available */}
           <section
-            className="min-h-0 overflow-hidden rounded-3xl"
-            style={{ border: '1px solid rgba(17,17,16,0.08)', background: 'rgba(255,255,255,0.65)', backdropFilter: 'blur(12px)' }}
+            className="rounded-3xl xl:min-h-0 xl:overflow-hidden"
+            style={{ border: '1px solid rgba(17,17,16,0.10)', background: '#ffffff' }}
           >
             <div
-              className="px-5 py-3.5"
+              className="px-4 py-3 xl:px-5 xl:py-3.5"
               style={{ borderBottom: '1px solid rgba(17,17,16,0.07)' }}
             >
-              <h2 className="flex items-center gap-2 text-[12px] font-semibold text-ink-700" style={{ letterSpacing: '0.06em' }}>
-                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-200/80">
+              <h2 className="flex items-center gap-2 text-[11px] font-semibold text-ink-700 xl:text-[12px]" style={{ letterSpacing: '0.06em' }}>
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-200/80">
                   <Plug size={11} className="text-brand-700" />
                 </div>
                 DISPONIBLES AHORA
               </h2>
             </div>
-            <div className="grid max-h-full gap-2.5 overflow-y-auto p-4 md:grid-cols-2">
+            <div className="grid gap-2.5 p-3 xl:max-h-full xl:overflow-y-auto xl:p-4 md:grid-cols-2">
               {availableItems.map((item) => {
                 const isActive = channelStatus[item.id] ?? false;
                 return (
                   <div
                     key={item.id}
-                    className="rounded-2xl p-4 transition-all duration-150 hover:shadow-soft hover:-translate-y-px"
-                    style={{ border: '1px solid rgba(17,17,16,0.07)', background: 'rgba(255,255,255,0.70)' }}
+                    className="rounded-2xl p-3 transition-all duration-150 hover:shadow-soft hover:-translate-y-px xl:p-4"
+                    style={{ border: '1px solid rgba(17,17,16,0.08)', background: '#f5f4ef' }}
                   >
-                    <div className="flex items-start gap-3">
-                      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-bold text-white ${item.color}`}>
+                    <div className="flex items-start gap-2.5 xl:gap-3">
+                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[10.5px] font-bold text-white xl:h-9 xl:w-9 xl:text-[11px] ${item.color}`}>
                         {item.initials}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <p className="text-[13px] font-semibold text-ink-900">{item.nombre}</p>
+                          <p className="text-[12.5px] font-semibold text-ink-900 xl:text-[13px]">{item.nombre}</p>
                           {isActive ? (
                             <span
-                              className="rounded-full bg-brand-200/60 px-2 py-0.5 text-[9px] font-bold text-brand-700"
+                              className="shrink-0 rounded-full bg-brand-200/60 px-2 py-0.5 text-[9px] font-bold text-brand-700"
                               style={{ letterSpacing: '0.08em' }}
                             >
                               ACTIVO
                             </span>
                           ) : (
                             <span
-                              className="rounded-full bg-ink-100/60 px-2 py-0.5 text-[9px] font-bold text-ink-400"
+                              className="shrink-0 rounded-full bg-ink-100/60 px-2 py-0.5 text-[9px] font-bold text-ink-400"
                               style={{ letterSpacing: '0.08em' }}
                             >
                               INACTIVO
@@ -123,13 +123,13 @@ export function IntegrationsPage() {
                         >
                           {item.categoria}
                         </span>
-                        <p className="mt-1.5 text-[11px] leading-relaxed text-ink-400">{item.descripcion}</p>
+                        <p className="mt-1.5 text-[10.5px] leading-snug text-ink-400 xl:text-[11px] xl:leading-relaxed">{item.descripcion}</p>
                       </div>
                     </div>
-                    <div className="mt-3">
+                    <div className="mt-2.5 xl:mt-3">
                       <Link
                         to={item.path ?? '/integrations'}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-brand-500 px-4 py-1.5 text-[11px] font-semibold text-white shadow-card transition-all duration-150 hover:bg-brand-500 hover:-translate-y-px"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-brand-500 px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-card transition-all duration-150 hover:bg-brand-500 hover:-translate-y-px"
                       >
                         Gestionar <ExternalLink size={11} />
                       </Link>
@@ -142,30 +142,30 @@ export function IntegrationsPage() {
 
           {/* Upcoming */}
           <section
-            className="min-h-0 overflow-hidden rounded-3xl"
-            style={{ border: '1px solid rgba(17,17,16,0.08)', background: 'rgba(255,255,255,0.65)', backdropFilter: 'blur(12px)' }}
+            className="rounded-3xl xl:min-h-0 xl:overflow-hidden"
+            style={{ border: '1px solid rgba(17,17,16,0.10)', background: '#ffffff' }}
           >
             <div
-              className="px-5 py-3.5"
+              className="px-4 py-3 xl:px-5 xl:py-3.5"
               style={{ borderBottom: '1px solid rgba(17,17,16,0.07)' }}
             >
-              <h2 className="text-[12px] font-semibold text-ink-500" style={{ letterSpacing: '0.06em' }}>
+              <h2 className="text-[11px] font-semibold text-ink-500 xl:text-[12px]" style={{ letterSpacing: '0.06em' }}>
                 PROXIMAMENTE
               </h2>
             </div>
-            <div className="grid max-h-full gap-2 overflow-y-auto p-3 sm:grid-cols-2 xl:grid-cols-1">
+            <div className="grid gap-2 p-3 sm:grid-cols-2 xl:max-h-full xl:grid-cols-1 xl:overflow-y-auto">
               {upcomingItems.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-xl p-3"
+                  className="rounded-xl p-2.5 xl:p-3"
                   style={{ border: '1px solid rgba(17,17,16,0.06)', background: 'rgba(17,17,16,0.02)' }}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[10px] font-bold text-white ${item.color}`}>
+                  <div className="flex items-center gap-2.5 xl:gap-3">
+                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-[9.5px] font-bold text-white xl:h-8 xl:w-8 xl:text-[10px] ${item.color}`}>
                       {item.initials}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-semibold text-ink-800">{item.nombre}</p>
+                      <p className="truncate text-[11.5px] font-semibold text-ink-800 xl:text-[12px]">{item.nombre}</p>
                       <span
                         className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase ${CAT_PILL[item.categoria]}`}
                         style={{ letterSpacing: '0.1em' }}
@@ -174,7 +174,7 @@ export function IntegrationsPage() {
                       </span>
                     </div>
                   </div>
-                  <p className="mt-2 text-[11px] leading-relaxed text-ink-400">{item.descripcion}</p>
+                  <p className="mt-1.5 text-[10.5px] leading-snug text-ink-400 xl:mt-2 xl:text-[11px] xl:leading-relaxed">{item.descripcion}</p>
                 </div>
               ))}
             </div>

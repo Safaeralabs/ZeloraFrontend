@@ -429,7 +429,7 @@ export function OrderCreatePage() {
 
       {/* Product picker modal */}
       {showProductPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <Card className="w-full max-w-lg max-h-[80vh] flex flex-col">
             <div className="p-4 border-b border-[rgba(17,17,16,0.06)]">
               <div className="flex items-center justify-between mb-3">

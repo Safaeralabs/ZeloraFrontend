@@ -22,14 +22,14 @@ function AIAgentCard({ icon: Icon, color, bgColor, name, role, description, stat
 
   return (
     <div
-      className={`relative flex flex-col rounded-3xl border p-5 transition-all duration-200 ${
+      className={`relative flex flex-col rounded-3xl border p-3.5 transition-all duration-200 xl:p-5 ${
         isActive
-          ? 'border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 shadow-card backdrop-blur-md'
-          : 'border-[rgba(255,255,255,0.40)] border-b-[rgba(17,17,16,0.05)] bg-white/35 backdrop-blur-sm'
+          ? 'border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white shadow-card'
+          : 'border-[rgba(17,17,16,0.07)] border-b-[rgba(17,17,16,0.05)] bg-[rgba(17,17,16,0.015)]'
       }`}
     >
       {!isActive && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-3xl" style={{ background: 'rgba(236,234,228,0.65)', backdropFilter: 'blur(2px)' }}>
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-3xl" style={{ background: 'rgba(236,234,228,0.85)' }}>
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-ink-200/60">
             <Lock size={14} className="text-ink-400" />
           </div>
@@ -38,16 +38,16 @@ function AIAgentCard({ icon: Icon, color, bgColor, name, role, description, stat
         </div>
       )}
 
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2.5 xl:gap-3">
         <div
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl shadow-card"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl shadow-card xl:h-10 xl:w-10"
           style={{ background: bgColor }}
         >
-          <Icon size={16} className={color} />
+          <Icon size={14} className={color} />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="text-[13px] font-bold text-ink-900">{name}</p>
+            <p className="text-[12.5px] font-bold text-ink-900 xl:text-[13px]">{name}</p>
             {badge && (
               <span className="rounded-full bg-brand-100/80 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-brand-600">
                 {badge}
@@ -66,19 +66,19 @@ function AIAgentCard({ icon: Icon, color, bgColor, name, role, description, stat
         </div>
       </div>
 
-      <p className="mt-3 text-[12px] leading-relaxed text-ink-400">{description}</p>
+      <p className="mt-2.5 text-[11.5px] leading-relaxed text-ink-400 xl:mt-3 xl:text-[12px]">{description}</p>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-1.5 xl:mt-4 xl:gap-2">
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className="rounded-2xl px-3 py-2.5"
+            className="rounded-2xl px-2.5 py-2 xl:px-3 xl:py-2.5"
             style={{ background: 'rgba(17,17,16,0.03)', border: '1px solid rgba(17,17,16,0.06)' }}
           >
-            <p className="text-[18px] font-bold leading-none tracking-tight text-ink-900" style={{ letterSpacing: '-0.02em' }}>
+            <p className="text-[15px] font-bold leading-none tracking-tight text-ink-900 xl:text-[18px]" style={{ letterSpacing: '-0.02em' }}>
               {stat.value}
             </p>
-            <p className="mt-1 text-[10px] text-ink-400">{stat.label}</p>
+            <p className="mt-1 text-[9.5px] leading-snug text-ink-400 xl:text-[10px]">{stat.label}</p>
           </div>
         ))}
       </div>
@@ -157,39 +157,39 @@ export function AIAgentsPanel({
 
   return (
     <div
-      className="rounded-3xl border p-5"
-      style={{ border: '1px solid rgba(17,17,16,0.08)', background: 'rgba(255,255,255,0.70)', backdropFilter: 'blur(12px)' }}
+      className="rounded-3xl border p-3.5 xl:p-5"
+      style={{ border: '1px solid rgba(17,17,16,0.08)', background: '#ffffff' }}
     >
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-3 flex items-center justify-between gap-3 xl:mb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-brand-100/80">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-brand-100/80">
             <Zap size={13} className="text-brand-600" />
           </div>
           <div>
-            <p className="text-[13px] font-bold text-ink-900" style={{ letterSpacing: '-0.01em' }}>
+            <p className="text-[12.5px] font-bold text-ink-900 xl:text-[13px]" style={{ letterSpacing: '-0.01em' }}>
               Tus agentes de IA
             </p>
             <p className="text-[11px] text-ink-400">Sales Agent activo con visibilidad real del funnel</p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 rounded-full bg-brand-50/80 px-3 py-1">
+        <div className="hidden shrink-0 items-center gap-1.5 rounded-full bg-brand-50/80 px-3 py-1 xl:flex">
           <Clock size={10} className="text-brand-500" />
           <span className="text-[10px] font-semibold text-brand-600">Trabajando ahora</span>
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-3">
         {agents.map((agent) => (
           <AIAgentCard key={agent.name} {...agent} />
         ))}
       </div>
 
-      <div className="mt-4 rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.02)] p-3">
+      <div className="mt-3 rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.02)] p-2.5 xl:mt-4 xl:p-3">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-500">Funnel comercial</p>
-          <p className="text-[11px] text-ink-400">Discovery a cierre</p>
+          <p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-ink-500 xl:text-[11px] xl:tracking-[0.12em]">Funnel comercial</p>
+          <p className="text-[10.5px] text-ink-400 xl:text-[11px]">Discovery a cierre</p>
         </div>
-        <div className="grid gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-4 xl:gap-2">
           {[
             { label: 'Discovery', value: funnel.discovery },
             { label: 'Considering', value: funnel.considering },
@@ -198,19 +198,19 @@ export function AIAgentsPanel({
           ].map((step) => (
             <div
               key={step.label}
-              className="rounded-2xl bg-white/75 px-3 py-2.5"
+              className="rounded-2xl bg-white px-2.5 py-2 xl:px-3 xl:py-2.5"
               style={{ border: '1px solid rgba(17,17,16,0.06)' }}
             >
-              <p className="text-[18px] font-bold leading-none tracking-tight text-ink-900">{step.value}</p>
-              <p className="mt-1 text-[10px] text-ink-400">{step.label}</p>
+              <p className="text-[15px] font-bold leading-none tracking-tight text-ink-900 xl:text-[18px]">{step.value}</p>
+              <p className="mt-1 text-[9.5px] text-ink-400 xl:text-[10px]">{step.label}</p>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-1.5 border-t border-[rgba(17,17,16,0.05)] pt-3">
-        <TrendingUp size={11} className="text-ink-400" />
-        <p className="text-[11px] text-ink-400">
+      <div className="mt-3 flex items-center gap-1.5 border-t border-[rgba(17,17,16,0.05)] pt-3 xl:mt-4">
+        <TrendingUp size={11} className="shrink-0 text-ink-400" />
+        <p className="text-[11px] leading-snug text-ink-400">
           Sales Agent trabaja en paralelo con tu equipo humano, activo en tu inbox.
         </p>
       </div>

@@ -165,7 +165,7 @@ export function ProfilePage() {
             type={visible ? 'text' : 'password'}
             value={value}
             onChange={(event) => onChange(event.target.value)}
-            className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-4 py-3 pr-10 text-[13px] focus:border-brand-400 focus:outline-none"
+            className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-4 py-3 pr-10 text-[13px] focus:border-brand-400 focus:outline-none"
           />
           <button
             type="button"
@@ -189,7 +189,7 @@ export function ProfilePage() {
         />
 
         <div className="page-section-card !w-fit p-1">
-          <div className="flex w-fit gap-1 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-1 shadow-card backdrop-blur-sm">
+          <div className="flex w-fit gap-1 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white p-1 shadow-card">
             {tabs.map((item) => (
               <button
                 key={item.key}
@@ -206,7 +206,7 @@ export function ProfilePage() {
 
         {tab === 'perfil' ? (
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="flex flex-col items-center gap-4 rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-6 shadow-card backdrop-blur-sm">
+            <div className="flex flex-col items-center gap-4 rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card">
               <div className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-100 text-2xl font-bold text-brand-700">
                 {getInitials(nombre || 'Usuario')}
               </div>
@@ -216,7 +216,7 @@ export function ProfilePage() {
               </div>
               <button
                 onClick={() => showInfo('Perfil', 'La subida de avatar aun no esta habilitada.')}
-                className="rounded-full border border-[rgba(17,17,16,0.12)] bg-[rgba(255,255,255,0.75)] px-4 py-2 text-[13px] font-semibold text-ink-700 transition hover:bg-white"
+                className="rounded-full border border-[rgba(17,17,16,0.12)] bg-white px-4 py-2 text-[13px] font-semibold text-ink-700 transition hover:bg-white"
               >
                 Cambiar foto
               </button>
@@ -232,7 +232,7 @@ export function ProfilePage() {
               </div>
             </div>
 
-            <div className="lg:col-span-2 rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-6 shadow-card backdrop-blur-sm">
+            <div className="lg:col-span-2 rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card">
               <p className="font-bold text-ink-900">Informacion personal</p>
               <div className="mt-5 space-y-5">
                 <div className="space-y-1">
@@ -242,7 +242,7 @@ export function ProfilePage() {
                       <input
                         value={tempNombre}
                         onChange={(event) => setTempNombre(event.target.value)}
-                        className="flex-1 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-2 text-[13px] focus:border-brand-400 focus:outline-none"
+                        className="flex-1 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-3 py-2 text-[13px] focus:border-brand-400 focus:outline-none"
                         autoFocus
                       />
                       <button
@@ -269,7 +269,7 @@ export function ProfilePage() {
                       </span>
                       <button
                         onClick={() => setEditingName(true)}
-                        className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(17,17,16,0.12)] bg-[rgba(255,255,255,0.75)] text-ink-400 transition hover:bg-white hover:text-ink-700"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-[rgba(17,17,16,0.12)] bg-white text-ink-400 transition hover:bg-white hover:text-ink-700"
                       >
                         <Pencil size={13} />
                       </button>
@@ -298,7 +298,7 @@ export function ProfilePage() {
 
         {tab === 'seguridad' ? (
           <div className="space-y-6">
-            <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-6 shadow-card backdrop-blur-sm">
+            <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card">
               <p className="font-bold text-ink-900">Cambiar contrasena</p>
               <div className="mt-4 space-y-4">
                 {renderPasswordInput('Contrasena actual', currentPwd, setCurrentPwd, showCurrentPwd, () => setShowCurrentPwd((value) => !value))}
@@ -340,7 +340,7 @@ export function ProfilePage() {
 
         {tab === 'sesiones' ? (
           <div className="space-y-4">
-            <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 shadow-card backdrop-blur-sm">
+            <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white shadow-card">
               <div className="border-b border-[rgba(17,17,16,0.06)] px-6 py-4">
                 <p className="font-bold text-ink-900">Sesiones activas</p>
               </div>
@@ -388,7 +388,7 @@ export function ProfilePage() {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-6 shadow-card backdrop-blur-sm">
+            <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card">
               <div className="flex items-start gap-3">
                 <Monitor className="mt-0.5 shrink-0 text-ink-400" size={18} />
                 <div>

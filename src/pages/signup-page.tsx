@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Building2, CheckCircle2, Eye, EyeOff, Loader2, Mail, User } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, Eye, EyeOff, Loader2, Mail, Sparkles, User } from 'lucide-react';
 import { api } from '../services/api';
 import { useNotification } from '../contexts/NotificationContext';
 import { ZeloraLogo } from '../components/brand/zelora-logo';
@@ -179,6 +179,14 @@ export default function SignupPage() {
             <p className="mt-1 text-sm text-white/45">
               {brandStepDone ? 'Un último paso y ya estás dentro.' : 'Comprobamos disponibilidad antes de registrarte.'}
             </p>
+            <div className="mt-3 flex justify-center">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold"
+                style={{ background: 'rgba(124,58,237,0.16)', border: '1px solid rgba(167,139,250,0.3)', color: '#c4b5fd' }}
+              >
+                <Sparkles size={13} /> 7 días gratis · sin tarjeta
+              </span>
+            </div>
           </div>
 
           <form className="space-y-4" onSubmit={handleSignup}>
@@ -352,15 +360,20 @@ export default function SignupPage() {
             ) : null}
 
             {brandStepDone ? (
-              <button
-                type="submit"
-                disabled={!canSubmit || loading}
-                className="zl-btn mt-1 flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-[14px] font-bold text-white transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
-                style={{ background: GRADIENT, boxShadow: '0 8px 28px rgba(124,58,237,0.4)' }}
-              >
-                {loading ? <Loader2 size={15} className="animate-spin" /> : null}
-                Crear cuenta y entrar
-              </button>
+              <>
+                <button
+                  type="submit"
+                  disabled={!canSubmit || loading}
+                  className="zl-btn mt-1 flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-[14px] font-bold text-white transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+                  style={{ background: GRADIENT, boxShadow: '0 8px 28px rgba(124,58,237,0.4)' }}
+                >
+                  {loading ? <Loader2 size={15} className="animate-spin" /> : null}
+                  Empezar mis 7 días gratis
+                </button>
+                <p className="mt-2.5 text-center text-[11.5px] text-white/40">
+                  Sin tarjeta · Cancela cuando quieras
+                </p>
+              </>
             ) : null}
           </form>
 

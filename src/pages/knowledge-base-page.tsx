@@ -14,6 +14,7 @@ import { KnowledgeEditor } from '../components/knowledge/knowledge-editor';
 import { KnowledgeEmptyState } from '../components/knowledge/knowledge-empty-state';
 import { KnowledgeList } from '../components/knowledge/knowledge-list';
 import type { KnowledgeListItem } from '../components/knowledge/types';
+import { VoiceImportWizard } from '../components/voice/voice-import-wizard';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -95,7 +96,7 @@ function categoryOfItem(item: KnowledgeListItem): CategoryFilter {
 
 function Stat({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
   return (
-    <div className={`flex flex-col items-center rounded-2xl px-4 py-2.5 ${accent ? 'bg-brand-50 border border-brand-200/60' : 'bg-white/60 border border-[rgba(17,17,16,0.07)]'}`}>
+    <div className={`flex flex-col items-center rounded-2xl px-4 py-2.5 ${accent ? 'bg-brand-50 border border-brand-200/60' : 'bg-white border border-[rgba(17,17,16,0.07)]'}`}>
       <span className={`text-[18px] font-bold leading-none ${accent ? 'text-brand-600' : 'text-ink-900'}`}>{value}</span>
       <span className="mt-1 text-[10px] font-medium text-ink-400 text-center">{label}</span>
     </div>
@@ -149,7 +150,7 @@ function CandidateRow({
   const kindColor = KIND_COLORS[item.kind] || 'bg-ink-50 text-ink-600 border-ink-200/60';
 
   return (
-    <div className={`rounded-2xl border p-3.5 transition-all ${selected ? 'border-brand-300/70 bg-brand-50/50' : 'border-[rgba(17,17,16,0.08)] bg-white/70 hover:bg-white/90'}`}>
+    <div className={`rounded-2xl border p-3.5 transition-all ${selected ? 'border-brand-300/70 bg-brand-50/50' : 'border-[rgba(17,17,16,0.08)] bg-white hover:bg-white'}`}>
       {/* Top row */}
       <div className="flex items-start gap-3">
         <input
@@ -170,7 +171,7 @@ function CandidateRow({
               </span>
             )}
             {sourceLabel && (
-              <span className="inline-flex items-center rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-ink-600">
+              <span className="inline-flex items-center rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-2 py-0.5 text-[10px] font-semibold text-ink-600">
                 {sourceLabel}
               </span>
             )}
@@ -227,7 +228,7 @@ function CandidateRow({
           <button
             onClick={onReject}
             disabled={acting}
-            className="rounded-full border border-[rgba(17,17,16,0.12)] bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-ink-600 transition hover:bg-white disabled:opacity-40"
+            className="rounded-full border border-[rgba(17,17,16,0.12)] bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-600 transition hover:bg-white disabled:opacity-40"
           >
             <X size={12} />
           </button>
@@ -275,6 +276,7 @@ export function KnowledgeBasePage() {
   const [draftPurpose, setDraftPurpose] = useState<KBArticlePurpose>('faq');
   const [mobilePane, setMobilePane] = useState<'list' | 'editor'>('list');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [voiceTrainerOpen, setVoiceTrainerOpen] = useState(false);
 
   // review queue
   const [candidates, setCandidates] = useState<LearningCandidateApiItem[]>([]);
@@ -514,9 +516,20 @@ export function KnowledgeBasePage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => { void loadKnowledge(); void loadQueue(); }}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[rgba(17,17,16,0.10)] bg-white/80 text-ink-500 transition hover:bg-white"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-[rgba(17,17,16,0.10)] bg-white text-ink-500 transition hover:bg-white"
               >
                 <RefreshCw size={13} className={loading || refreshing ? 'animate-spin' : ''} />
+              </button>
+              <button
+                onClick={() => setVoiceTrainerOpen((prev) => !prev)}
+                className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition ${
+                  voiceTrainerOpen
+                    ? 'border-brand-300 bg-brand-50 text-brand-700'
+                    : 'border-[rgba(17,17,16,0.10)] bg-white text-ink-600 hover:bg-white'
+                }`}
+              >
+                <Sparkles size={13} />
+                Entrena con tus chats
               </button>
               <Button size="sm" onClick={() => setModalOpen(true)}>
                 <Plus size={14} />
@@ -525,6 +538,14 @@ export function KnowledgeBasePage() {
             </div>
           }
         />
+
+        {/* Voice trainer: importa chats reales para clonar la voz de la marca */}
+        {voiceTrainerOpen && (
+          <VoiceImportWizard
+            variant="light"
+            onApplied={() => showSuccess('Voz de la marca actualizada — el agente ya escribe con tu estilo')}
+          />
+        )}
 
         {/* Stats bar */}
         <div className="flex gap-2 overflow-x-auto pb-1">
@@ -543,7 +564,7 @@ export function KnowledgeBasePage() {
               className={`flex-shrink-0 rounded-full border px-3.5 py-1.5 text-[12px] font-semibold transition ${
                 categoryFilter === f.id
                   ? 'border-ink-900 bg-ink-900 text-white'
-                  : 'border-[rgba(17,17,16,0.10)] bg-white/70 text-ink-500 hover:border-[rgba(17,17,16,0.18)] hover:text-ink-800'
+                  : 'border-[rgba(17,17,16,0.10)] bg-white text-ink-500 hover:border-[rgba(17,17,16,0.18)] hover:text-ink-800'
               }`}
             >
               {f.label}
@@ -555,7 +576,7 @@ export function KnowledgeBasePage() {
         </div>
 
         {/* Mobile pane toggle */}
-        <div className="flex gap-1 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-1 xl:hidden">
+        <div className="flex gap-1 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white p-1 xl:hidden">
           {(['list', 'editor'] as const).map((p) => (
             <button
               key={p}
@@ -625,7 +646,7 @@ export function KnowledgeBasePage() {
         </div>
 
         {/* Review queue — collapsible bottom panel */}
-        <div className="rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white/80 shadow-card overflow-hidden">
+        <div className="rounded-2xl border border-[rgba(17,17,16,0.09)] bg-white shadow-card overflow-hidden">
           {/* Queue header */}
           <button
             onClick={() => setQueueExpanded((v) => !v)}
@@ -735,7 +756,7 @@ export function KnowledgeBasePage() {
         </div>
 
         {conflictCandidate && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
             <div className="w-full max-w-xl rounded-3xl border border-[rgba(17,17,16,0.10)] bg-white p-6 shadow-xl">
               <p className="text-[15px] font-bold text-ink-900">Conflictos detectados</p>
               <p className="mt-1.5 text-[13px] text-ink-500">
@@ -811,7 +832,7 @@ export function KnowledgeBasePage() {
 
         {/* Delete confirmation */}
         {confirmDelete && selectedItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
             <div className="w-full max-w-sm rounded-3xl border border-[rgba(17,17,16,0.10)] bg-white p-6 shadow-xl">
               <p className="text-[15px] font-bold text-ink-900">¿Eliminar esta fuente?</p>
               <p className="mt-1.5 text-[13px] text-ink-400">

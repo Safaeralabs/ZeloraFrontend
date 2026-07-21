@@ -15,6 +15,7 @@ import {
   ToggleLeft,
   ToggleRight,
   Lock,
+  ChevronDown,
 } from 'lucide-react';
 import { useNotification } from '../../contexts/NotificationContext';
 import { api } from '../../services/api';
@@ -133,7 +134,7 @@ export function OrganizationsPage() {
   const [onboardingProfile, setOnboardingProfile] = useState<OnboardingProfileApiItem | null>(null);
   const [loadingOrganization, setLoadingOrganization] = useState(true);
   const [savingOrganization, setSavingOrganization] = useState(false);
-  const [paymentDetailTab, setPaymentDetailTab] = useState<PaymentDetailTab>('nequi');
+  const [expandedPaymentMethod, setExpandedPaymentMethod] = useState<PaymentDetailTab | null>(null);
   const [orgStats, setOrgStats] = useState({ agents: '—', articles: '—', campaigns: '—', convThisMonth: '—' });
   const [auditLog, setAuditLog] = useState<SecurityAuditLogItem[]>([]);
   const [loadingAuditLog, setLoadingAuditLog] = useState(false);
@@ -372,12 +373,16 @@ export function OrganizationsPage() {
   function handleTogglePaymentMethod(method: PaymentDetailTab) {
     const nextValue = !paymentMethods.includes(method);
     if (nextValue && !isPaymentMethodConfigured(method, paymentSettings)) {
-      setPaymentDetailTab(method);
+      setExpandedPaymentMethod(method);
       showInfo('Organizacion', `Completa los datos de ${method} para poder activarlo.`);
       return;
     }
     togglePaymentMethod(method, nextValue);
     updatePaymentSettings({ [PAYMENT_ENABLED_FLAG[method]]: nextValue });
+  }
+
+  function togglePaymentMethodExpanded(method: PaymentDetailTab) {
+    setExpandedPaymentMethod((current) => (current === method ? null : method));
   }
 
   // Payment toggles/fields only update local state (see togglePaymentMethod /
@@ -541,7 +546,7 @@ export function OrganizationsPage() {
       </div>
 
       {/* Tabs */}
-      <div className="rounded-[26px] border border-[rgba(17,17,16,0.09)]/80 bg-white/90 shadow-[0_20px_60px_-36px_rgba(15,23,42,0.45)]">
+      <div className="rounded-[26px] border border-[rgba(17,17,16,0.09)]/80 bg-white shadow-[0_20px_60px_-36px_rgba(15,23,42,0.45)]">
         <div className="border-b border-[rgba(17,17,16,0.09)] px-4 py-2.5 sm:px-5">
         <div className="flex flex-wrap gap-1.5">
           {tabs.map((tab) => (
@@ -566,7 +571,7 @@ export function OrganizationsPage() {
         <div className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
           {/* Org card */}
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-5 shadow-card">
+            <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-5 shadow-card">
               <div className="flex items-center gap-3">
                 <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-600 text-white font-bold text-xl shadow-lg">
                   {fields.nombre?.trim()?.slice(0, 2).toUpperCase() || 'OR'}
@@ -609,7 +614,7 @@ export function OrganizationsPage() {
               </div>
             </div>
 
-            <div className="hidden rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-5 shadow-card">
+            <div className="hidden rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-5 shadow-card">
               <p className="mb-1 text-xs font-bold uppercase tracking-widest text-ink-400">Plan actual</p>
               <p className="font-bold text-ink-900 text-base mb-3 capitalize">{ORGANIZATION_PLAN}</p>
               <ul className="space-y-1.5 mb-4">
@@ -631,7 +636,7 @@ export function OrganizationsPage() {
 
           {/* Editable fields */}
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-5 shadow-card">
+            <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-5 shadow-card">
               <h2 className="mb-5 font-bold text-ink-900">Información de la organización</h2>
               {loadingOrganization ? (
                 <div className="mb-4 rounded-xl bg-[rgba(17,17,16,0.025)] px-4 py-3 text-sm text-ink-400">Cargando informacion de onboarding...</div>
@@ -682,281 +687,292 @@ export function OrganizationsPage() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-5 shadow-card">
+              <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-5 shadow-card">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="font-bold text-ink-900">Metodos de pago</h3>
-                    <p className="mt-1 text-xs text-ink-500">Define que puede ofrecer el asistente y deja listos los datos operativos para venta.</p>
+                    <p className="mt-1 text-xs text-ink-500">El Sales Agent solo ofrece un metodo en el chat una vez esta activo y sus datos estan completos.</p>
                   </div>
-                  <div className="rounded-full border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-ink-600">
+                  <div className="rounded-full border border-[rgba(17,17,16,0.08)] bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-600">
                     {paymentMethods.length} activos
                   </div>
                 </div>
 
-                <div className="mt-4 rounded-2xl border border-brand-200/60 bg-brand-50/60 p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-700">Uso en ventas</p>
-                      <p className="mt-1 text-xs leading-relaxed text-brand-700">
-                        El Sales Agent ofrecera estos metodos automaticamente en el chat. Si quieres explicarle condiciones, confirmacion o restricciones, hazlo desde <a href="/knowledge-base" className="font-semibold underline">Knowledge Base</a> con una politica de pago.
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {paymentMethods.length ? paymentMethods.map((method) => (
-                        <span key={method} className="rounded-full border border-brand-200/70 bg-white/90 px-3 py-1 text-[11px] font-semibold text-brand-700">
-                          {method}
-                        </span>
-                      )) : (
-                        <span className="rounded-full border border-brand-200/70 bg-white/90 px-3 py-1 text-[11px] font-semibold text-brand-700">
-                          Sin metodos activos
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 grid gap-3 md:grid-cols-3">
-                  <button
-                    type="button"
-                    onClick={() => handleTogglePaymentMethod('nequi')}
-                    className={`rounded-2xl border p-4 text-left transition ${
-                      paymentMethods.includes('nequi')
-                        ? 'border-brand-300 bg-brand-50/70'
-                        : 'border-[rgba(17,17,16,0.08)] bg-white/80 hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-ink-900">Nequi</p>
-                        <p className="mt-1 text-xs text-ink-500">Pago inmediato por numero celular o QR.</p>
-                        {!paymentMethods.includes('nequi') && !isPaymentMethodConfigured('nequi', paymentSettings) && (
-                          <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-600">
-                            <Lock size={11} /> Completa los datos para activarlo
-                          </p>
-                        )}
-                      </div>
-                      {paymentMethods.includes('nequi') ? (
-                        <ToggleRight size={24} className="text-brand-500" />
-                      ) : (
-                        <ToggleLeft size={24} className="text-ink-300" />
-                      )}
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleTogglePaymentMethod('transferencia bancaria')}
-                    className={`rounded-2xl border p-4 text-left transition ${
-                      paymentMethods.includes('transferencia bancaria')
-                        ? 'border-brand-300 bg-brand-50/70'
-                        : 'border-[rgba(17,17,16,0.08)] bg-white/80 hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-ink-900">Transferencia bancaria</p>
-                        <p className="mt-1 text-xs text-ink-500">Disponible para que el asesor la ofrezca en el chat y en el cierre.</p>
-                        {!paymentMethods.includes('transferencia bancaria') && !isPaymentMethodConfigured('transferencia bancaria', paymentSettings) && (
-                          <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-600">
-                            <Lock size={11} /> Completa los datos para activarlo
-                          </p>
-                        )}
-                      </div>
-                      {paymentMethods.includes('transferencia bancaria') ? (
-                        <ToggleRight size={24} className="text-brand-500" />
-                      ) : (
-                        <ToggleLeft size={24} className="text-ink-300" />
-                      )}
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleTogglePaymentMethod('efectivo')}
-                    className={`rounded-2xl border p-4 text-left transition ${
-                      paymentMethods.includes('efectivo')
-                        ? 'border-brand-300 bg-brand-50/70'
-                        : 'border-[rgba(17,17,16,0.08)] bg-white/80 hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-ink-900">Efectivo</p>
-                        <p className="mt-1 text-xs text-ink-500">Disponible como alternativa cuando el negocio permita pago presencial o contraentrega.</p>
-                        {!paymentMethods.includes('efectivo') && !isPaymentMethodConfigured('efectivo', paymentSettings) && (
-                          <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-600">
-                            <Lock size={11} /> Completa los datos para activarlo
-                          </p>
-                        )}
-                      </div>
-                      {paymentMethods.includes('efectivo') ? (
-                        <ToggleRight size={24} className="text-brand-500" />
-                      ) : (
-                        <ToggleLeft size={24} className="text-ink-300" />
-                      )}
-                    </div>
-                  </button>
-                </div>
-
-                <div className="mt-4 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/80 p-4">
-                  <div className="mb-4 flex flex-wrap gap-2">
-                    {([
-                      { id: 'nequi', label: 'Nequi' },
-                      { id: 'transferencia bancaria', label: 'Transferencia bancaria' },
-                      { id: 'efectivo', label: 'Efectivo' },
-                    ] as const).map((tab) => (
+                <div className="mt-4 space-y-2.5">
+                  {/* Nequi */}
+                  <div className={`overflow-hidden rounded-2xl border transition ${paymentMethods.includes('nequi') ? 'border-brand-300 bg-brand-50/40' : 'border-[rgba(17,17,16,0.08)] bg-white'}`}>
+                    <div className="flex w-full items-start gap-3 p-4 text-left">
                       <button
-                        key={tab.id}
                         type="button"
-                        onClick={() => setPaymentDetailTab(tab.id)}
-                        className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition ${
-                          paymentDetailTab === tab.id
-                            ? 'bg-ink-900 text-white'
-                            : 'border border-[rgba(17,17,16,0.10)] bg-white text-ink-500 hover:text-ink-800'
-                        }`}
+                        onClick={() => togglePaymentMethodExpanded('nequi')}
+                        className="flex min-w-0 flex-1 items-start gap-3 text-left"
                       >
-                        {tab.label}
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-ink-900">Nequi</p>
+                          <p className="mt-1 text-xs text-ink-500">Pago inmediato por numero celular o QR.</p>
+                          {!paymentMethods.includes('nequi') && !isPaymentMethodConfigured('nequi', paymentSettings) && (
+                            <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-600">
+                              <Lock size={11} /> Completa los datos para activarlo
+                            </p>
+                          )}
+                        </div>
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePaymentMethod('nequi')}
+                        aria-label={paymentMethods.includes('nequi') ? 'Desactivar Nequi' : 'Activar Nequi'}
+                        className="shrink-0"
+                      >
+                        {paymentMethods.includes('nequi') ? (
+                          <ToggleRight size={24} className="text-brand-500" />
+                        ) : (
+                          <ToggleLeft size={24} className="text-ink-300" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePaymentMethodExpanded('nequi')}
+                        aria-label={expandedPaymentMethod === 'nequi' ? 'Contraer detalles de Nequi' : 'Editar detalles de Nequi'}
+                        className="shrink-0"
+                      >
+                        <ChevronDown size={16} className={`text-ink-400 transition-transform ${expandedPaymentMethod === 'nequi' ? 'rotate-180' : ''}`} />
+                      </button>
+                    </div>
+                    {expandedPaymentMethod === 'nequi' && (
+                      <div className="border-t border-[rgba(17,17,16,0.08)] bg-white p-4">
+                        <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                          <div>
+                            <div className="mb-3">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Datos de cobro Nequi</p>
+                              <p className="mt-1 text-xs text-ink-500">Estos datos los usa el agente cuando el cliente elige Nequi.</p>
+                            </div>
+                            <div className="grid gap-3 md:grid-cols-2">
+                              <label className="block">
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Numero Nequi</span>
+                                <input
+                                  value={String(paymentSettings.nequi_number || '')}
+                                  onChange={(e) => updatePaymentSettings({ nequi_number: e.target.value })}
+                                  placeholder="Ej: 3001234567"
+                                  className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Titular</span>
+                                <input
+                                  value={String(paymentSettings.nequi_holder || '')}
+                                  onChange={(e) => updatePaymentSettings({ nequi_holder: e.target.value })}
+                                  placeholder="Ej: Valdiri Move SAS"
+                                  className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                                />
+                              </label>
+                            </div>
+                          </div>
+                          <div>
+                            <div className="mb-3">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Instrucciones</p>
+                              <p className="mt-1 text-xs text-ink-500">Mensaje corto para confirmar pago por Nequi.</p>
+                            </div>
+                            <label className="block">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Nota operativa</span>
+                              <textarea
+                                value={String(paymentSettings.nequi_note || '')}
+                                onChange={(e) => updatePaymentSettings({ nequi_note: e.target.value })}
+                                rows={6}
+                                placeholder="Ej: Envia el comprobante con nombre y numero de pedido."
+                                className="mt-2 w-full resize-none rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  {paymentDetailTab === 'nequi' ? (
-                    <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-                      <div>
-                        <div className="mb-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Datos de cobro Nequi</p>
-                          <p className="mt-1 text-xs text-ink-500">Estos datos los usa el agente cuando el cliente elige Nequi.</p>
+                  {/* Transferencia bancaria */}
+                  <div className={`overflow-hidden rounded-2xl border transition ${paymentMethods.includes('transferencia bancaria') ? 'border-brand-300 bg-brand-50/40' : 'border-[rgba(17,17,16,0.08)] bg-white'}`}>
+                    <div className="flex w-full items-start gap-3 p-4 text-left">
+                      <button
+                        type="button"
+                        onClick={() => togglePaymentMethodExpanded('transferencia bancaria')}
+                        className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-ink-900">Transferencia bancaria</p>
+                          <p className="mt-1 text-xs text-ink-500">Disponible para que el asesor la ofrezca en el chat y en el cierre.</p>
+                          {!paymentMethods.includes('transferencia bancaria') && !isPaymentMethodConfigured('transferencia bancaria', paymentSettings) && (
+                            <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-600">
+                              <Lock size={11} /> Completa los datos para activarlo
+                            </p>
+                          )}
                         </div>
-                        <div className="grid gap-3 md:grid-cols-2">
-                          <label className="block">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Numero Nequi</span>
-                            <input
-                              value={String(paymentSettings.nequi_number || '')}
-                              onChange={(e) => updatePaymentSettings({ nequi_number: e.target.value })}
-                              placeholder="Ej: 3001234567"
-                              className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Titular</span>
-                            <input
-                              value={String(paymentSettings.nequi_holder || '')}
-                              onChange={(e) => updatePaymentSettings({ nequi_holder: e.target.value })}
-                              placeholder="Ej: Valdiri Move SAS"
-                              className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
-                            />
-                          </label>
-                        </div>
-                      </div>
-                      <div>
-                        <div className="mb-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Instrucciones</p>
-                          <p className="mt-1 text-xs text-ink-500">Mensaje corto para confirmar pago por Nequi.</p>
-                        </div>
-                        <label className="block">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Nota operativa</span>
-                          <textarea
-                            value={String(paymentSettings.nequi_note || '')}
-                            onChange={(e) => updatePaymentSettings({ nequi_note: e.target.value })}
-                            rows={6}
-                            placeholder="Ej: Envia el comprobante con nombre y numero de pedido."
-                            className="mt-2 w-full resize-none rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
-                          />
-                        </label>
-                      </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePaymentMethod('transferencia bancaria')}
+                        aria-label={paymentMethods.includes('transferencia bancaria') ? 'Desactivar transferencia bancaria' : 'Activar transferencia bancaria'}
+                        className="shrink-0"
+                      >
+                        {paymentMethods.includes('transferencia bancaria') ? (
+                          <ToggleRight size={24} className="text-brand-500" />
+                        ) : (
+                          <ToggleLeft size={24} className="text-ink-300" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePaymentMethodExpanded('transferencia bancaria')}
+                        aria-label={expandedPaymentMethod === 'transferencia bancaria' ? 'Contraer detalles de transferencia' : 'Editar detalles de transferencia'}
+                        className="shrink-0"
+                      >
+                        <ChevronDown size={16} className={`text-ink-400 transition-transform ${expandedPaymentMethod === 'transferencia bancaria' ? 'rotate-180' : ''}`} />
+                      </button>
                     </div>
-                  ) : paymentDetailTab === 'transferencia bancaria' ? (
-                    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-                      <div>
-                        <div className="mb-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Datos bancarios</p>
-                          <p className="mt-1 text-xs text-ink-500">Informacion que el asesor comparte cuando el cliente elige transferencia.</p>
-                        </div>
-                        <div className="grid gap-3 md:grid-cols-2">
-                          <label className="block">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Banco</span>
-                            <input
-                              value={String(paymentSettings.bank_name || '')}
-                              onChange={(e) => updatePaymentSettings({ bank_name: e.target.value })}
-                              placeholder="Ej: Bancolombia"
-                              className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Tipo de cuenta</span>
-                            <input
-                              value={String(paymentSettings.account_type || '')}
-                              onChange={(e) => updatePaymentSettings({ account_type: e.target.value })}
-                              placeholder="Ej: Ahorros"
-                              className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Numero de cuenta</span>
-                            <input
-                              value={String(paymentSettings.account_number || '')}
-                              onChange={(e) => updatePaymentSettings({ account_number: e.target.value })}
-                              placeholder="Ej: 12345678901"
-                              className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Titular</span>
-                            <input
-                              value={String(paymentSettings.account_holder || '')}
-                              onChange={(e) => updatePaymentSettings({ account_holder: e.target.value })}
-                              placeholder="Ej: Valdiri Move SAS"
-                              className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
-                            />
-                          </label>
-                        </div>
-                      </div>
+                    {expandedPaymentMethod === 'transferencia bancaria' && (
+                      <div className="border-t border-[rgba(17,17,16,0.08)] bg-white p-4">
+                        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+                          <div>
+                            <div className="mb-3">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Datos bancarios</p>
+                              <p className="mt-1 text-xs text-ink-500">Informacion que el asesor comparte cuando el cliente elige transferencia.</p>
+                            </div>
+                            <div className="grid gap-3 md:grid-cols-2">
+                              <label className="block">
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Banco</span>
+                                <input
+                                  value={String(paymentSettings.bank_name || '')}
+                                  onChange={(e) => updatePaymentSettings({ bank_name: e.target.value })}
+                                  placeholder="Ej: Bancolombia"
+                                  className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Tipo de cuenta</span>
+                                <input
+                                  value={String(paymentSettings.account_type || '')}
+                                  onChange={(e) => updatePaymentSettings({ account_type: e.target.value })}
+                                  placeholder="Ej: Ahorros"
+                                  className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Numero de cuenta</span>
+                                <input
+                                  value={String(paymentSettings.account_number || '')}
+                                  onChange={(e) => updatePaymentSettings({ account_number: e.target.value })}
+                                  placeholder="Ej: 12345678901"
+                                  className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                                />
+                              </label>
+                              <label className="block">
+                                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Titular</span>
+                                <input
+                                  value={String(paymentSettings.account_holder || '')}
+                                  onChange={(e) => updatePaymentSettings({ account_holder: e.target.value })}
+                                  placeholder="Ej: Valdiri Move SAS"
+                                  className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                                />
+                              </label>
+                            </div>
+                          </div>
 
-                      <div>
-                        <div className="mb-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Instrucciones de confirmacion</p>
-                          <p className="mt-1 text-xs text-ink-500">Guia operativa para pedir soporte y validar el pago.</p>
+                          <div>
+                            <div className="mb-3">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Instrucciones de confirmacion</p>
+                              <p className="mt-1 text-xs text-ink-500">Guia operativa para pedir soporte y validar el pago.</p>
+                            </div>
+                            <label className="block">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Nota de referencia</span>
+                              <textarea
+                                value={String(paymentSettings.payment_reference_note || '')}
+                                onChange={(e) => updatePaymentSettings({ payment_reference_note: e.target.value })}
+                                rows={5}
+                                placeholder="Ej: Enviar comprobante por chat con nombre y producto."
+                                className="mt-2 w-full resize-none rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                              />
+                            </label>
+                          </div>
                         </div>
-                        <label className="block">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Nota de referencia</span>
-                          <textarea
-                            value={String(paymentSettings.payment_reference_note || '')}
-                            onChange={(e) => updatePaymentSettings({ payment_reference_note: e.target.value })}
-                            rows={5}
-                            placeholder="Ej: Enviar comprobante por chat con nombre y producto."
-                            className="mt-2 w-full resize-none rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
-                          />
-                        </label>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-                      <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.02)] p-4">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Resumen</p>
-                        <p className="mt-2 text-sm font-semibold text-ink-900">Pago en efectivo</p>
-                        <p className="mt-1 text-xs leading-relaxed text-ink-500">
-                          Usa este bloque para dejar claro si aplica contraentrega, pago en punto fisico o alguna validacion manual antes de cerrar.
-                        </p>
-                      </div>
-                      <div>
-                        <div className="mb-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Instrucciones para efectivo</p>
-                          <p className="mt-1 text-xs text-ink-500">Lo que debe decir el agente cuando el cliente elige esta alternativa.</p>
+                    )}
+                  </div>
+
+                  {/* Efectivo */}
+                  <div className={`overflow-hidden rounded-2xl border transition ${paymentMethods.includes('efectivo') ? 'border-brand-300 bg-brand-50/40' : 'border-[rgba(17,17,16,0.08)] bg-white'}`}>
+                    <div className="flex w-full items-start gap-3 p-4 text-left">
+                      <button
+                        type="button"
+                        onClick={() => togglePaymentMethodExpanded('efectivo')}
+                        className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-ink-900">Efectivo</p>
+                          <p className="mt-1 text-xs text-ink-500">Disponible como alternativa cuando el negocio permita pago presencial o contraentrega.</p>
+                          {!paymentMethods.includes('efectivo') && !isPaymentMethodConfigured('efectivo', paymentSettings) && (
+                            <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-600">
+                              <Lock size={11} /> Completa los datos para activarlo
+                            </p>
+                          )}
                         </div>
-                        <label className="block">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Detalle operativo</span>
-                          <textarea
-                            value={String(paymentSettings.cash_instructions || '')}
-                            onChange={(e) => updatePaymentSettings({ cash_instructions: e.target.value })}
-                            rows={6}
-                            placeholder="Ej: Pago en efectivo contra entrega o recogida en punto."
-                            className="mt-2 w-full resize-none rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
-                          />
-                        </label>
-                      </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePaymentMethod('efectivo')}
+                        aria-label={paymentMethods.includes('efectivo') ? 'Desactivar efectivo' : 'Activar efectivo'}
+                        className="shrink-0"
+                      >
+                        {paymentMethods.includes('efectivo') ? (
+                          <ToggleRight size={24} className="text-brand-500" />
+                        ) : (
+                          <ToggleLeft size={24} className="text-ink-300" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePaymentMethodExpanded('efectivo')}
+                        aria-label={expandedPaymentMethod === 'efectivo' ? 'Contraer detalles de efectivo' : 'Editar detalles de efectivo'}
+                        className="shrink-0"
+                      >
+                        <ChevronDown size={16} className={`text-ink-400 transition-transform ${expandedPaymentMethod === 'efectivo' ? 'rotate-180' : ''}`} />
+                      </button>
                     </div>
-                  )}
+                    {expandedPaymentMethod === 'efectivo' && (
+                      <div className="border-t border-[rgba(17,17,16,0.08)] bg-white p-4">
+                        <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                          <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.02)] p-4">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Resumen</p>
+                            <p className="mt-2 text-sm font-semibold text-ink-900">Pago en efectivo</p>
+                            <p className="mt-1 text-xs leading-relaxed text-ink-500">
+                              Usa este bloque para dejar claro si aplica contraentrega, pago en punto fisico o alguna validacion manual antes de cerrar.
+                            </p>
+                          </div>
+                          <div>
+                            <div className="mb-3">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Instrucciones para efectivo</p>
+                              <p className="mt-1 text-xs text-ink-500">Lo que debe decir el agente cuando el cliente elige esta alternativa.</p>
+                            </div>
+                            <label className="block">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Detalle operativo</span>
+                              <textarea
+                                value={String(paymentSettings.cash_instructions || '')}
+                                onChange={(e) => updatePaymentSettings({ cash_instructions: e.target.value })}
+                                rows={6}
+                                placeholder="Ej: Pago en efectivo contra entrega o recogida en punto."
+                                className="mt-2 w-full resize-none rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm text-ink-700 outline-none focus:border-brand-400"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                <div className="mt-4 rounded-xl border border-[rgba(17,17,16,0.08)] bg-[rgba(17,17,16,0.025)] px-4 py-2.5">
+                  <p className="text-xs leading-relaxed text-ink-500">
+                    El Sales Agent ofrece automaticamente los metodos activos de arriba. Para explicarle condiciones, confirmacion o restricciones adicionales, agrega una politica de pago en <a href="/knowledge-base" className="font-semibold text-brand-600 underline">Knowledge Base</a>.
+                  </p>
+                </div>
+
                 <button
                   onClick={() => void savePaymentMethods()}
                   disabled={savingOrganization}
@@ -974,12 +990,12 @@ export function OrganizationsPage() {
       {activeTab === 'plataforma' && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-5 shadow-card">
+            <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-5 shadow-card">
               <h2 className="mb-4 text-sm font-bold text-ink-900">Regional y sesion</h2>
               <div className="grid gap-3 md:grid-cols-2">
                 <label className="block">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Idioma</span>
-                  <select value={localeSettings.language || 'es'} onChange={(e) => setOnboardingProfile((current) => current ? ({ ...current, locale_settings: { ...(current.locale_settings || {}), language: e.target.value } }) : current)} className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm outline-none focus:border-brand-400">
+                  <select value={localeSettings.language || 'es'} onChange={(e) => setOnboardingProfile((current) => current ? ({ ...current, locale_settings: { ...(current.locale_settings || {}), language: e.target.value } }) : current)} className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm outline-none focus:border-brand-400">
                     <option value="es">Español</option>
                     <option value="en">English</option>
                     <option value="pt">Português</option>
@@ -987,7 +1003,7 @@ export function OrganizationsPage() {
                 </label>
                 <label className="block">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Zona horaria</span>
-                  <select value={onboardingProfile?.timezone || 'America/Bogota'} onChange={(e) => setOnboardingProfile((current) => current ? { ...current, timezone: e.target.value } : current)} className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm outline-none focus:border-brand-400">
+                  <select value={onboardingProfile?.timezone || 'America/Bogota'} onChange={(e) => setOnboardingProfile((current) => current ? { ...current, timezone: e.target.value } : current)} className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm outline-none focus:border-brand-400">
                     <option value="America/Bogota">America/Bogota</option>
                     <option value="America/New_York">America/New_York</option>
                     <option value="Europe/Madrid">Europe/Madrid</option>
@@ -995,7 +1011,7 @@ export function OrganizationsPage() {
                 </label>
                 <label className="block">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Formato de fecha</span>
-                  <select value={localeSettings.date_format || 'DD/MM/YYYY'} onChange={(e) => setOnboardingProfile((current) => current ? ({ ...current, locale_settings: { ...(current.locale_settings || {}), date_format: e.target.value } }) : current)} className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm outline-none focus:border-brand-400">
+                  <select value={localeSettings.date_format || 'DD/MM/YYYY'} onChange={(e) => setOnboardingProfile((current) => current ? ({ ...current, locale_settings: { ...(current.locale_settings || {}), date_format: e.target.value } }) : current)} className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm outline-none focus:border-brand-400">
                     <option value="DD/MM/YYYY">DD/MM/YYYY</option>
                     <option value="MM/DD/YYYY">MM/DD/YYYY</option>
                     <option value="YYYY-MM-DD">YYYY-MM-DD</option>
@@ -1003,7 +1019,7 @@ export function OrganizationsPage() {
                 </label>
                 <label className="block">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Timeout de sesion</span>
-                  <input type="number" min={30} max={1440} value={localeSettings.session_timeout_minutes || 480} onChange={(e) => setOnboardingProfile((current) => current ? ({ ...current, locale_settings: { ...(current.locale_settings || {}), session_timeout_minutes: Number(e.target.value) } }) : current)} placeholder="Ej: 480" className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md px-3 py-2 text-sm outline-none focus:border-brand-400" />
+                  <input type="number" min={30} max={1440} value={localeSettings.session_timeout_minutes || 480} onChange={(e) => setOnboardingProfile((current) => current ? ({ ...current, locale_settings: { ...(current.locale_settings || {}), session_timeout_minutes: Number(e.target.value) } }) : current)} placeholder="Ej: 480" className="mt-2 w-full rounded-xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-sm outline-none focus:border-brand-400" />
                 </label>
               </div>
               <div className="mt-4 flex items-center justify-between rounded-xl border border-[rgba(17,17,16,0.09)] bg-[rgba(17,17,16,0.025)] px-4 py-3">
@@ -1017,7 +1033,7 @@ export function OrganizationsPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-5 shadow-card">
+            <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-5 shadow-card">
               <h2 className="mb-4 text-sm font-bold text-ink-900">Notificaciones</h2>
               <div className="overflow-hidden rounded-2xl border border-[rgba(17,17,16,0.09)]">
                 <table className="w-full text-sm">
@@ -1050,7 +1066,7 @@ export function OrganizationsPage() {
           </div>
 
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-5 shadow-card">
+            <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-5 shadow-card">
               <h2 className="mb-1 text-sm font-bold text-ink-900">Envios</h2>
               <p className="mb-4 text-xs text-ink-400">
                 Para que el agente responda con precision cuando pregunten si envian o si llega el mismo dia.
@@ -1096,7 +1112,7 @@ export function OrganizationsPage() {
       {activeTab === 'horarios' && (
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Business hours */}
-          <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-6 shadow-card">
+          <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card">
             <h2 className="mb-4 font-bold text-ink-900 flex items-center gap-2"><Clock size={16} className="text-brand-600" /> Horario de atención</h2>
             <div className="space-y-2">
               {businessDays.map((day) => (
@@ -1126,7 +1142,7 @@ export function OrganizationsPage() {
           </div>
 
           {/* SLA config */}
-          <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-6 shadow-card space-y-5">
+          <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card space-y-5">
             <h2 className="font-bold text-ink-900 flex items-center gap-2"><Shield size={16} className="text-brand-600" /> Configuración SLA</h2>
 
             <div>
@@ -1189,7 +1205,7 @@ export function OrganizationsPage() {
           {/* MFA + Password policy */}
           <div className="space-y-4">
             {/* MFA */}
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-6 shadow-card">
+            <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card">
               <h2 className="mb-4 font-bold text-ink-900 flex items-center gap-2"><Shield size={16} className="text-brand-600" /> Autenticación multifactor (MFA)</h2>
               <div className="flex items-center justify-between">
                 <div>
@@ -1206,7 +1222,7 @@ export function OrganizationsPage() {
             </div>
 
             {/* Password policy */}
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-6 shadow-card space-y-4">
+            <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card space-y-4">
               <h2 className="font-bold text-ink-900">Política de contraseñas</h2>
 
               <div>
@@ -1248,7 +1264,7 @@ export function OrganizationsPage() {
           {/* IP Allowlist + Audit log */}
           <div className="space-y-4">
             {/* IP Allowlist */}
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-6 shadow-card">
+            <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card">
               <h2 className="mb-4 font-bold text-ink-900">Lista blanca de IPs</h2>
               <div className="space-y-2 mb-3">
                 {ipList.map((ip) => (
@@ -1279,7 +1295,7 @@ export function OrganizationsPage() {
             </div>
 
             {/* Audit log */}
-            <div className="rounded-2xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] bg-white/65 backdrop-blur-md p-6 shadow-card">
+            <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] border-b-[rgba(17,17,16,0.08)] bg-white p-6 shadow-card">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="font-bold text-ink-900">Registro de auditoría</h2>
                 <div className="flex gap-2">

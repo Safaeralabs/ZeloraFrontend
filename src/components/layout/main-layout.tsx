@@ -33,7 +33,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: 
 };
 
 const NAV_SECTIONS = [
-  { label: 'Sales Agent', paths: ['/', '/inbox', '/knowledge-base', '/analytics'] },
+  { label: 'Sales Agent', paths: ['/dashboard', '/inbox', '/knowledge-base', '/analytics'] },
   { label: 'Comercio', paths: ['/products', '/orders', '/promotions'] },
   { label: 'Canales', paths: ['/integrations', '/app-chat'] },
 ];
@@ -71,7 +71,7 @@ const MOBILE_PRIMARY_NAV = [
 
 type NavEntry = (typeof ALL_NAV)[0];
 
-function NavItem({ item, onClose }: { item: NavEntry; onClose?: () => void }) {
+function NavItem({ item, onClose, badgeCount }: { item: NavEntry; onClose?: () => void; badgeCount?: number }) {
   const Icon = ICON_MAP[item.icon];
   return (
     <NavLink
@@ -85,13 +85,13 @@ function NavItem({ item, onClose }: { item: NavEntry; onClose?: () => void }) {
         }`
       }
       style={({ isActive }) => isActive
-        ? { background: 'rgba(139,92,246,0.20)', color: '#ffffff' }
-        : { color: 'rgba(255,255,255,0.58)' }
+        ? { background: '#ffffff', color: '#16150f' }
+        : { color: 'rgba(255,255,255,0.55)' }
       }
       onMouseEnter={(e) => {
         const el = e.currentTarget;
         if (!el.classList.contains('font-semibold')) {
-          el.style.background = 'rgba(255,255,255,0.07)';
+          el.style.background = 'rgba(255,255,255,0.08)';
           el.style.color = 'rgba(255,255,255,0.90)';
         }
       }}
@@ -99,13 +99,18 @@ function NavItem({ item, onClose }: { item: NavEntry; onClose?: () => void }) {
         const el = e.currentTarget;
         if (!el.classList.contains('font-semibold')) {
           el.style.background = '';
-          el.style.color = 'rgba(255,255,255,0.58)';
+          el.style.color = 'rgba(255,255,255,0.55)';
         }
       }}
       onClick={onClose}
     >
       {Icon && <Icon size={14} className="shrink-0 opacity-80" />}
-      <span className="truncate">{item.label}</span>
+      <span className="flex-1 truncate">{item.label}</span>
+      {badgeCount ? (
+        <span className="flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold leading-none text-white">
+          {badgeCount > 9 ? '9+' : badgeCount}
+        </span>
+      ) : null}
     </NavLink>
   );
 }
@@ -114,10 +119,43 @@ export default function MainLayout() {
   const { agent, isAdmin, logout, orgName } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const { connected } = useWebSocket('/ws/inbox/', 'subprotocol');
+  const { connected, lastMessage } = useWebSocket('/ws/inbox/', 'subprotocol');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const organizationName = orgName || 'organizacion';
   const currentPath = location.pathname;
+  const prevPathRef = useRef(currentPath);
+
+  // ── Inbox unread badge: open conversations with unseen customer messages.
+  // Refetched on mount, on any inbox websocket event (new message / status
+  // change), on a slow poll fallback, and right after leaving /inbox (where
+  // opening a conversation marks it read). ─────────────────────────────────
+  const [unreadOpenCount, setUnreadOpenCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.getConversationStats()
+      .then((stats) => { if (!cancelled) setUnreadOpenCount(stats.unread_open_count || 0); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [lastMessage]);
+
+  useEffect(() => {
+    const leftInbox = prevPathRef.current.startsWith('/inbox') && !currentPath.startsWith('/inbox');
+    if (leftInbox) {
+      api.getConversationStats()
+        .then((stats) => setUnreadOpenCount(stats.unread_open_count || 0))
+        .catch(() => {});
+    }
+  }, [currentPath]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      api.getConversationStats()
+        .then((stats) => setUnreadOpenCount(stats.unread_open_count || 0))
+        .catch(() => {});
+    }, 60000);
+    return () => clearInterval(interval);
+  }, []);
 
   // ── Channel visibility: hide channel-specific entries while inactive and
   // prompt once per login when the org has no active channel at all. Payment
@@ -126,7 +164,6 @@ export default function MainLayout() {
   const [activeChannels, setActiveChannels] = useState<Record<'app', boolean>>({ app: false });
   const [activePrompt, setActivePrompt] = useState<'channel' | 'payment' | null>(null);
   const [channelsRefreshKey, setChannelsRefreshKey] = useState(0);
-  const prevPathRef = useRef(currentPath);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,12 +183,15 @@ export default function MainLayout() {
         ? (profileResult.value.payment_methods || []).length > 0
         : true; // unknown → don't nag on a failed fetch
 
-      if (!anyChannelActive && !sessionStorage.getItem('zelora_channel_prompt_shown')) {
-        sessionStorage.setItem('zelora_channel_prompt_shown', '1');
-        setActivePrompt('channel');
-      } else if (!hasPaymentMethod && !sessionStorage.getItem('zelora_payment_prompt_shown')) {
+      // Payment is a prerequisite for activating any channel, so it takes
+      // priority: nag about payment first, and only prompt to activate a
+      // channel once there is a payment method to back the sale.
+      if (!hasPaymentMethod && !sessionStorage.getItem('zelora_payment_prompt_shown')) {
         sessionStorage.setItem('zelora_payment_prompt_shown', '1');
         setActivePrompt('payment');
+      } else if (hasPaymentMethod && !anyChannelActive && !sessionStorage.getItem('zelora_channel_prompt_shown')) {
+        sessionStorage.setItem('zelora_channel_prompt_shown', '1');
+        setActivePrompt('channel');
       }
     });
     return () => { cancelled = true; };
@@ -183,16 +223,16 @@ export default function MainLayout() {
     [],
   );
 
-  /* ── Sidebar (dark violet) ───────────────────────────────── */
+  /* ── Sidebar — riel de tinta (solid ink, violet is a signature, not a wash) ── */
   const sidebar = (
     <div
       className="flex h-full flex-col"
-      style={{ background: '#17103a', borderRight: '1px solid rgba(124,58,237,0.18)' }}
+      style={{ background: '#16150f', borderRight: '1px solid rgba(255,255,255,0.08)' }}
     >
       {/* Logo */}
       <div
         className="flex items-center justify-between px-4 pb-4 pt-5"
-        style={{ borderBottom: '1px solid rgba(124,58,237,0.14)' }}
+        style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}
       >
         <ZeloraLogo size={28} textSize={15} />
         <button
@@ -210,13 +250,18 @@ export default function MainLayout() {
           <div key={section.label}>
             <p
               className="px-3 pb-1.5 text-[9px] font-semibold uppercase"
-              style={{ color: 'rgba(255,255,255,0.28)', letterSpacing: '0.18em' }}
+              style={{ color: 'rgba(255,255,255,0.30)', letterSpacing: '0.18em' }}
             >
               {section.label}
             </p>
             <div className="space-y-0.5">
               {section.items.map((item) => (
-                <NavItem key={item.path} item={item} onClose={() => setSidebarOpen(false)} />
+                <NavItem
+                  key={item.path}
+                  item={item}
+                  onClose={() => setSidebarOpen(false)}
+                  badgeCount={item.path === '/inbox' ? unreadOpenCount : undefined}
+                />
               ))}
             </div>
           </div>
@@ -226,7 +271,7 @@ export default function MainLayout() {
           <div>
             <p
               className="px-3 pb-1.5 text-[9px] font-semibold uppercase"
-              style={{ color: 'rgba(255,255,255,0.28)', letterSpacing: '0.18em' }}
+              style={{ color: 'rgba(255,255,255,0.30)', letterSpacing: '0.18em' }}
             >
               Admin
             </p>
@@ -240,17 +285,17 @@ export default function MainLayout() {
       </nav>
 
       {/* Profile footer */}
-      <div style={{ borderTop: '1px solid rgba(124,58,237,0.14)' }} className="p-3">
+      <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }} className="p-3">
         <button
           onClick={() => { navigate('/profile'); setSidebarOpen(false); }}
           className="group flex w-full items-center gap-3 rounded-xl p-2 transition-colors"
           style={{ color: 'rgba(255,255,255,0.70)' }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.07)'; }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; }}
           onMouseLeave={(e) => { e.currentTarget.style.background = ''; }}
         >
           <div
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
-            style={{ background: 'rgba(139,92,246,0.28)', color: '#c4b5fd' }}
+            style={{ background: '#7c3aed', color: '#ffffff' }}
           >
             {agent?.nombre?.split(' ').map((n) => n[0]).join('').slice(0, 2) || 'AG'}
           </div>
@@ -269,7 +314,7 @@ export default function MainLayout() {
   );
 
   return (
-    <div className="flex h-dvh overflow-hidden" style={{ background: '#17103a' }}>
+    <div className="flex h-dvh overflow-hidden" style={{ background: '#16150f' }}>
       {/* Desktop sidebar */}
       <div className="hidden w-52 shrink-0 flex-col lg:flex">{sidebar}</div>
 
@@ -278,7 +323,7 @@ export default function MainLayout() {
         <div className="fixed inset-0 z-40 lg:hidden">
           <div
             className="absolute inset-0"
-            style={{ background: 'rgba(17,8,40,0.60)', backdropFilter: 'blur(4px)' }}
+            style={{ background: 'rgba(17,17,16,0.55)' }}
             onClick={() => setSidebarOpen(false)}
           />
           <div className="relative h-full w-[84vw] max-w-[300px] shadow-float">
@@ -291,7 +336,7 @@ export default function MainLayout() {
       <div
         className="flex flex-1 flex-col overflow-hidden"
         style={{
-          background: '#f7f4ef',
+          background: '#eceae4',
           backgroundImage: 'radial-gradient(circle, rgba(17,17,16,0.08) 1px, transparent 1px)',
           backgroundSize: '28px 28px',
           borderRadius: '16px 0 0 16px',
@@ -301,10 +346,8 @@ export default function MainLayout() {
         <header
           className="sticky top-0 z-30 flex h-11 shrink-0 items-center gap-2.5 px-3 sm:px-4"
           style={{
-            background: 'rgba(247,244,239,0.90)',
-            borderBottom: '1px solid rgba(17,17,16,0.07)',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
+            background: '#eceae4',
+            borderBottom: '1px solid rgba(17,17,16,0.10)',
           }}
         >
           <button
@@ -318,8 +361,8 @@ export default function MainLayout() {
           <div
             className="flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px]"
             style={{
-              background: 'rgba(255,255,255,0.80)',
-              border: '1px solid rgba(17,17,16,0.09)',
+              background: '#ffffff',
+              border: '1px solid rgba(17,17,16,0.10)',
             }}
           >
             <div
@@ -371,10 +414,8 @@ export default function MainLayout() {
         <nav
           className="fixed inset-x-0 bottom-0 z-30 px-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.4rem)] pt-2 lg:hidden"
           style={{
-            background: 'rgba(23,16,58,0.97)',
-            borderTop: '1px solid rgba(124,58,237,0.20)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
+            background: '#16150f',
+            borderTop: '1px solid rgba(255,255,255,0.08)',
           }}
         >
           <div className="grid grid-cols-5 gap-1">
@@ -389,13 +430,20 @@ export default function MainLayout() {
                 <NavLink
                   key={item.path}
                   to={item.path}
-                  className="flex min-h-[52px] flex-col items-center justify-center rounded-xl px-1 py-2 text-[10px] font-semibold transition-all duration-150"
+                  className="relative flex min-h-[52px] flex-col items-center justify-center rounded-xl px-1 py-2 text-[10px] font-semibold transition-all duration-150"
                   style={isActive
-                    ? { background: 'rgba(139,92,246,0.22)', color: '#ffffff' }
+                    ? { background: '#ffffff', color: '#16150f' }
                     : { color: 'rgba(255,255,255,0.45)' }
                   }
                 >
-                  <Icon size={16} />
+                  <span className="relative">
+                    <Icon size={16} />
+                    {item.path === '/inbox' && unreadOpenCount > 0 ? (
+                      <span className="absolute -right-2 -top-1.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-red-500 px-[3px] text-[8px] font-bold leading-none text-white">
+                        {unreadOpenCount > 9 ? '9+' : unreadOpenCount}
+                      </span>
+                    ) : null}
+                  </span>
                   <span className="mt-1">{item.label}</span>
                 </NavLink>
               );
@@ -418,7 +466,7 @@ export default function MainLayout() {
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
           <div
             className="absolute inset-0"
-            style={{ background: 'rgba(17,8,40,0.55)', backdropFilter: 'blur(4px)' }}
+            style={{ background: 'rgba(17,17,16,0.55)' }}
             onClick={() => setActivePrompt(null)}
           />
           <div
@@ -440,7 +488,7 @@ export default function MainLayout() {
               <button
                 onClick={() => { setActivePrompt(null); navigate('/integrations'); }}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-                style={{ background: '#7c3aed' }}
+                style={{ background: 'var(--gradient-signature)' }}
               >
                 Ir a canales
                 <ChevronRight size={15} />
@@ -461,7 +509,7 @@ export default function MainLayout() {
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
           <div
             className="absolute inset-0"
-            style={{ background: 'rgba(17,8,40,0.55)', backdropFilter: 'blur(4px)' }}
+            style={{ background: 'rgba(17,17,16,0.55)' }}
             onClick={() => setActivePrompt(null)}
           />
           <div
@@ -476,14 +524,15 @@ export default function MainLayout() {
             </div>
             <h2 className="text-lg font-bold text-ink-900">Configura un metodo de pago</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-500">
-              Tu agente aun no puede cerrar ventas — activa Nequi, transferencia o efectivo
-              con los datos reales para que pueda cobrarle a tus clientes.
+              Sin un metodo de pago no puedes activar ningun canal. Configura Nequi,
+              transferencia o efectivo con los datos reales — es el primer paso para
+              que tu agente pueda cobrarle a tus clientes.
             </p>
             <div className="mt-5 flex flex-col gap-2">
               <button
                 onClick={() => { setActivePrompt(null); navigate('/admin/organizations'); }}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-                style={{ background: '#7c3aed' }}
+                style={{ background: 'var(--gradient-signature)' }}
               >
                 Configurar pago
                 <ChevronRight size={15} />

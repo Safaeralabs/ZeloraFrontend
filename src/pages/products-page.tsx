@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { AlertTriangle, CheckCircle2, Copy, ImagePlus, Loader2, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, ImagePlus, Loader2, Package, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react';
 import { getProductAvailableUnits } from '../data/ecommerce';
 import { Button, Card, Tag } from '../components/ui/primitives';
 import { PageHeader } from '../components/ui/page-header';
@@ -77,6 +77,7 @@ function newOffer(): Product {
     title: '',
     brand: '',
     category: '',
+    description: '',
     offerType: 'physical',
     priceType: 'fixed',
     serviceMode: 'not_applicable',
@@ -108,6 +109,38 @@ const RELATION_TYPE_LABELS: Record<ProductRelationApiItem['relation_type'], stri
   alternativa_barata: 'Alternativa barata',
   similar_a: 'Similar a',
   evita_con: 'Evita con',
+};
+
+// What each connection type means for the merchant, plus how the Sales Agent
+// uses it in the chat. Shown inline so configuring is self-explanatory.
+const RELATION_TYPE_META: Record<
+  ProductRelationApiItem['relation_type'],
+  { hint: string; agent: string }
+> = {
+  combina_con: {
+    hint: 'Se usan juntos (ej. camisa + pantalón).',
+    agent: 'El agente lo ofrece como complemento cuando el cliente lleva este producto.',
+  },
+  bundle_con: {
+    hint: 'Se venden como paquete o combo.',
+    agent: 'El agente lo ofrece como combo junto a este producto.',
+  },
+  alternativa_premium: {
+    hint: 'La versión mejor / más cara del producto.',
+    agent: 'El agente la ofrece como mejora (upsell) si el cliente busca más calidad.',
+  },
+  alternativa_barata: {
+    hint: 'La versión más económica del producto.',
+    agent: 'El agente la ofrece si el cliente duda por el precio.',
+  },
+  similar_a: {
+    hint: 'Un producto parecido, misma categoría.',
+    agent: 'El agente lo ofrece si el cliente quiere ver más opciones.',
+  },
+  evita_con: {
+    hint: 'No deberían venderse juntos.',
+    agent: 'El agente evita recomendar ambos en la misma compra.',
+  },
 };
 
 function getProductStatusLabel(status: Product['status']) {
@@ -185,6 +218,7 @@ function mapApiProductToUi(product: ProductApiItem): Product {
     title: product.title,
     brand: product.brand,
     category: product.category,
+    description: product.description ?? '',
     offerType: product.offer_type,
     priceType: product.price_type,
     serviceMode: product.service_mode ?? 'not_applicable',
@@ -223,12 +257,14 @@ function mapUiProductToPayload(product: Product): ProductPayload {
     title: product.title,
     brand: product.brand,
     category: product.category,
-    description: '',
+    description: product.description,
     offer_type: product.offerType,
     price_type: product.priceType,
     service_mode: product.serviceMode,
     requires_booking: product.requiresBooking,
-    requires_shipping: product.requiresShipping,
+    // No manual toggle for this anymore — a pure service never ships,
+    // physical/hybrid offers do.
+    requires_shipping: product.offerType !== 'service',
     service_duration_minutes: product.serviceDurationMinutes,
     capacity: product.capacity,
     fulfillment_notes: product.fulfillmentNotes,
@@ -352,16 +388,17 @@ function OfferEditor({
   const [attemptedSave, setAttemptedSave] = useState(false);
   const [relationTargetId, setRelationTargetId] = useState('');
   const [relationType, setRelationType] = useState<ProductRelationApiItem['relation_type']>('combina_con');
-  const [relationWeight, setRelationWeight] = useState('1');
   const [relationError, setRelationError] = useState('');
   const [creatingRelation, setCreatingRelation] = useState(false);
   const [editingRelationId, setEditingRelationId] = useState<string | null>(null);
   const [editRelationType, setEditRelationType] = useState<ProductRelationApiItem['relation_type']>('combina_con');
-  const [editRelationWeight, setEditRelationWeight] = useState('1');
   const [updatingRelationId, setUpdatingRelationId] = useState<string | null>(null);
   const [deletingRelationId, setDeletingRelationId] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [pendingSlot, setPendingSlot] = useState<number | null>(null);
+  const aiPhotoInputRef = useRef<HTMLInputElement>(null);
+  const [analyzingPhoto, setAnalyzingPhoto] = useState(false);
+  const { showSuccess, showError } = useNotification();
 
   const promo = getPromotion(draft);
   const relatedToDraft = relations.filter(
@@ -380,12 +417,6 @@ function OfferEditor({
       return;
     }
 
-    const parsedWeight = Number(relationWeight);
-    if (!Number.isFinite(parsedWeight) || parsedWeight <= 0) {
-      setRelationError('El peso debe ser mayor que 0.');
-      return;
-    }
-
     setRelationError('');
     setCreatingRelation(true);
     try {
@@ -393,10 +424,8 @@ function OfferEditor({
         source_product: draft.id,
         target_product: relationTargetId,
         relation_type: relationType,
-        weight: parsedWeight,
       });
       setRelationTargetId('');
-      setRelationWeight('1');
     } catch (error) {
       setRelationError(error instanceof Error ? error.message : 'No se pudo crear la conexión.');
     } finally {
@@ -416,7 +445,6 @@ function OfferEditor({
   function beginEditRelation(relation: ProductRelationApiItem) {
     setEditingRelationId(relation.id);
     setEditRelationType(relation.relation_type);
-    setEditRelationWeight(String(relation.weight));
     setRelationError('');
   }
 
@@ -426,18 +454,11 @@ function OfferEditor({
   }
 
   async function handleUpdateRelation(id: string) {
-    const parsedWeight = Number(editRelationWeight);
-    if (!Number.isFinite(parsedWeight) || parsedWeight <= 0) {
-      setRelationError('El peso debe ser mayor que 0.');
-      return;
-    }
-
     setRelationError('');
     setUpdatingRelationId(id);
     try {
       await onUpdateRelation(id, {
         relation_type: editRelationType,
-        weight: parsedWeight,
       });
       setEditingRelationId(null);
     } catch (error) {
@@ -515,6 +536,33 @@ function OfferEditor({
   function handleCropCancel() {
     setCropSrc(null);
     setCropIndex(null);
+  }
+
+  async function handleAnalyzePhotoSelected(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setAnalyzingPhoto(true);
+    try {
+      const result = await api.analyzeProductPhoto(file);
+      if (!result.ok) {
+        showError('Foto de producto', result.message || 'No pudimos analizar la foto. Intenta con otra.');
+        return;
+      }
+      setDraft((prev) => ({
+        ...prev,
+        title: result.title || prev.title,
+        category: result.category || prev.category,
+        description: result.description || prev.description,
+        images: result.image_url ? [...prev.images, result.image_url].slice(0, 5) : prev.images,
+      }));
+      showSuccess('Foto analizada', 'Revisa los datos antes de guardar — puedes editar cualquier campo.');
+    } catch (error) {
+      showError('Foto de producto', error instanceof Error ? error.message : 'No pudimos analizar la foto. Intenta con otra.');
+    } finally {
+      setAnalyzingPhoto(false);
+    }
   }
 
   function updateVariant(idx: number, patch: Partial<ProductVariant>) {
@@ -603,7 +651,7 @@ function OfferEditor({
       {/* backdrop */}
       <div
         className="flex-1"
-        style={{ background: 'rgba(17,17,16,0.40)', backdropFilter: 'blur(4px)' }}
+        style={{ background: 'rgba(17,17,16,0.55)' }}
         onClick={onClose}
       />
 
@@ -659,6 +707,17 @@ function OfferEditor({
                   {shouldShowErrors && validation.title ? (
                     <span className="text-[11px] font-medium text-red-600">{validation.title}</span>
                   ) : null}
+                </label>
+
+                <label className={LABEL}>
+                  Descripción
+                  <textarea
+                    value={draft.description}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, description: e.target.value }))}
+                    placeholder="Ej: Camiseta oversized en algodón peinado, corte relajado, ideal para uso diario."
+                    rows={3}
+                    className={`${INPUT} resize-none`}
+                  />
                 </label>
 
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -755,23 +814,51 @@ function OfferEditor({
 
             {/* ── Card 2: Galería ── */}
             <Card className="p-5">
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-[13px] font-bold text-ink-900">Galería de imágenes</p>
                   <p className="mt-0.5 text-[11px] text-ink-400">Hasta 5 imágenes. La primera se usa como portada.</p>
                 </div>
-                <span className="rounded-full bg-[rgba(17,17,16,0.05)] px-2.5 py-1 text-[10px] font-semibold text-ink-500">
-                  {draft.images.length}/5
-                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => aiPhotoInputRef.current?.click()}
+                    disabled={analyzingPhoto || draft.images.length >= 5}
+                    className="flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50/70 px-3 py-1.5 text-[11px] font-semibold text-brand-600 transition hover:bg-brand-100 disabled:opacity-50"
+                  >
+                    {analyzingPhoto ? (
+                      <>
+                        <Loader2 size={12} className="animate-spin" /> Analizando...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={12} /> Analizar foto con IA
+                      </>
+                    )}
+                  </button>
+                  <span className="rounded-full bg-[rgba(17,17,16,0.05)] px-2.5 py-1 text-[10px] font-semibold text-ink-500">
+                    {draft.images.length}/5
+                  </span>
+                </div>
               </div>
+              <p className="mb-3 text-[11px] text-ink-400">
+                Sube una foto del producto y la IA sugiere nombre, categoría y descripción — tú los revisas antes de guardar.
+              </p>
 
-              {/* hidden file input */}
+              {/* hidden file inputs */}
               <input
                 ref={imageInputRef}
                 type="file"
                 accept="image/*"
                 className="hidden"
                 onChange={handleFileInputChange}
+              />
+              <input
+                ref={aiPhotoInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => void handleAnalyzePhotoSelected(e)}
               />
 
               <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
@@ -796,7 +883,7 @@ function OfferEditor({
                           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/40 opacity-0 transition-opacity hover:opacity-100">
                             <button
                               onClick={() => openExistingImageCrop(index)}
-                              className="rounded-lg bg-white/90 px-2 py-1 text-[10px] font-semibold text-ink-800"
+                              className="rounded-lg bg-white px-2 py-1 text-[10px] font-semibold text-ink-800"
                             >
                               Recortar
                             </button>
@@ -865,7 +952,7 @@ function OfferEditor({
 
               <div className="space-y-3">
                 {draft.variants.map((variant, idx) => (
-                  <div key={variant.id} className="rounded-xl border border-[rgba(17,17,16,0.09)] bg-white/60 p-3.5">
+                  <div key={variant.id} className="rounded-xl border border-[rgba(17,17,16,0.09)] bg-white p-3.5">
                     <div className="mb-3 flex items-center justify-between">
                       <p className="text-[11px] font-bold text-ink-600 uppercase tracking-wide">
                         Variante #{idx + 1}
@@ -1069,7 +1156,7 @@ function OfferEditor({
                 <Tag text={`${relatedToDraft.length} conexiones`} color="bg-ink-100/70 text-ink-600" />
               </div>
 
-              <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/80 p-3">
+              <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white p-3">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.10em] text-ink-400">Señales que usa el motor (backend)</p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2">
@@ -1090,9 +1177,9 @@ function OfferEditor({
               </div>
 
               <div className="mt-3 space-y-1.5">
-                <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/80 p-2.5">
+                <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white p-2.5">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.10em] text-ink-400">Agregar conexión</p>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_170px_96px_auto]">
+                  <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_190px_auto]">
                     <select
                       value={relationTargetId}
                       onChange={(e) => setRelationTargetId(e.target.value)}
@@ -1114,16 +1201,6 @@ function OfferEditor({
                         <option key={value} value={value}>{label}</option>
                       ))}
                     </select>
-                    <input
-                      type="number"
-                      min={0.1}
-                      step={0.1}
-                      value={relationWeight}
-                      onChange={(e) => setRelationWeight(e.target.value)}
-                      disabled={!canEditRelations || creatingRelation}
-                      className={`${INPUT} py-2 text-[12px]`}
-                      placeholder="Peso"
-                    />
                     <button
                       type="button"
                       onClick={() => void handleCreateRelation()}
@@ -1133,6 +1210,12 @@ function OfferEditor({
                       {creatingRelation ? '...' : 'Agregar'}
                     </button>
                   </div>
+                  {/* Inline explanation of the selected type + what the agent does with it */}
+                  <div className="mt-2 rounded-lg bg-[rgba(17,17,16,0.03)] px-2.5 py-2">
+                    <p className="text-[11px] text-ink-600">{RELATION_TYPE_META[relationType].hint}</p>
+                    <p className="mt-0.5 text-[11px] font-medium text-brand-600">{RELATION_TYPE_META[relationType].agent}</p>
+                  </div>
+                  <p className="mt-1.5 text-[10px] text-ink-400">La conexión funciona en ambos sentidos: no necesitas configurarla también en el otro producto.</p>
                   {relationError ? <p className="mt-2 text-[11px] font-medium text-red-600">{relationError}</p> : null}
                   {!canEditRelations ? (
                     <p className="mt-2 text-[11px] text-ink-500">Guarda el producto para habilitar conexiones.</p>
@@ -1143,7 +1226,7 @@ function OfferEditor({
                     const counterpart = relation.source_product === draft.id ? relation.target_product : relation.source_product;
                     const isEditing = editingRelationId === relation.id;
                     return (
-                      <div key={relation.id} className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2 text-[12px]">
+                      <div key={relation.id} className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2 text-[12px]">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="truncate font-semibold text-ink-700">{productTitles[counterpart] || 'Producto relacionado'}</p>
@@ -1151,7 +1234,6 @@ function OfferEditor({
                           </div>
                           {!isEditing ? (
                             <div className="flex items-center gap-1.5">
-                              <Tag text={`Peso ${relation.weight.toFixed(2)}`} color="bg-brand-100/60 text-brand-700" />
                               <button
                                 type="button"
                                 onClick={() => beginEditRelation(relation)}
@@ -1173,7 +1255,7 @@ function OfferEditor({
                           ) : null}
                         </div>
                         {isEditing ? (
-                          <div className="mt-2 grid gap-2 sm:grid-cols-[170px_96px_auto_auto]">
+                          <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
                             <select
                               value={editRelationType}
                               onChange={(e) => setEditRelationType(e.target.value as ProductRelationApiItem['relation_type'])}
@@ -1183,14 +1265,6 @@ function OfferEditor({
                                 <option key={value} value={value}>{label}</option>
                               ))}
                             </select>
-                            <input
-                              type="number"
-                              min={0.1}
-                              step={0.1}
-                              value={editRelationWeight}
-                              onChange={(e) => setEditRelationWeight(e.target.value)}
-                              className={`${INPUT} py-2 text-[12px]`}
-                            />
                             <button
                               type="button"
                               onClick={() => void handleUpdateRelation(relation.id)}
@@ -1217,7 +1291,7 @@ function OfferEditor({
                   </p>
                 )}
                 {liveProductPromotions.length > 0 ? (
-                  <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2">
+                  <div className="rounded-xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.10em] text-ink-400">Promos aplicables</p>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {liveProductPromotions.slice(0, 3).map((promotion) => (
@@ -1234,17 +1308,6 @@ function OfferEditor({
               <p className="mb-4 text-[13px] font-bold text-ink-900">Logística de entrega</p>
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between rounded-xl border border-[rgba(17,17,16,0.09)] bg-white/70 px-4 py-3">
-                  <div>
-                    <p className="text-[13px] font-semibold text-ink-800">Requiere despacho</p>
-                    <p className="mt-0.5 text-[11px] text-ink-400">Activa si el producto se envía físicamente al cliente.</p>
-                  </div>
-                  <Toggle
-                    checked={draft.requiresShipping}
-                    onChange={(val) => setDraft((prev) => ({ ...prev, requiresShipping: val }))}
-                  />
-                </div>
-
                 <label className={LABEL}>
                   Notas logísticas
                   <textarea
@@ -1277,7 +1340,7 @@ function OfferEditor({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-[rgba(17,17,16,0.12)] bg-white/90 px-5 py-2.5 text-[13px] font-semibold text-ink-700 shadow-sm transition hover:bg-white"
+              className="rounded-full border border-[rgba(17,17,16,0.12)] bg-white px-5 py-2.5 text-[13px] font-semibold text-ink-700 shadow-sm transition hover:bg-white"
             >
               Cancelar
             </button>
@@ -1492,34 +1555,34 @@ export function ProductsPage() {
           <Card className="shrink-0 p-4 text-[13px] text-ink-400">Cargando catálogo...</Card>
         ) : null}
 
-        <div className="grid shrink-0 gap-3 md:grid-cols-3">
+        <div className="grid shrink-0 grid-cols-3 gap-2 md:gap-3">
           {[
             { label: 'Productos', value: summary.total, tone: 'bg-sky-100/70 text-sky-600', icon: Package },
             { label: 'Activos', value: summary.active, tone: 'bg-brand-100/70 text-brand-700', icon: CheckCircle2 },
             { label: 'Sin stock', value: summary.outOfStock, tone: 'bg-amber-100/70 text-amber-600', icon: AlertTriangle },
           ].map((item) => (
-            <Card key={item.label} className="p-3">
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-semibold text-ink-400">{item.label}</p>
-                <div className={`rounded-lg p-1.5 ${item.tone}`}>
+            <Card key={item.label} className="p-2 xl:p-3">
+              <div className="flex items-center justify-between gap-1">
+                <p className="truncate text-[10px] font-semibold text-ink-400 xl:text-[11px]">{item.label}</p>
+                <div className={`hidden shrink-0 rounded-lg p-1.5 xl:block ${item.tone}`}>
                   <item.icon size={14} />
                 </div>
               </div>
-              <p className="mt-1.5 text-[24px] font-bold text-ink-900">{item.value}</p>
+              <p className="mt-1 text-[19px] font-bold text-ink-900 xl:mt-1.5 xl:text-[24px]">{item.value}</p>
             </Card>
           ))}
         </div>
 
-        <Card className="shrink-0 p-3">
+        <Card className="shrink-0 p-2.5 xl:p-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[12px] font-semibold text-ink-700">Filtrar catálogo</p>
+            <p className="text-[11.5px] font-semibold text-ink-700 xl:text-[12px]">Filtrar catálogo</p>
             <p className="rounded-full bg-[rgba(17,17,16,0.05)] px-2.5 py-1 text-[10px] font-semibold text-ink-500">
               {filteredProducts.length} de {products.length}
             </p>
           </div>
-          <div className="mt-2 grid gap-2 lg:grid-cols-[minmax(0,1.5fr)_170px_auto]">
-            <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-3 py-2">
-              <Search size={13} className="text-ink-400" />
+          <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1.5fr)_170px_auto]">
+            <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-3 py-2">
+              <Search size={13} className="shrink-0 text-ink-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -1527,24 +1590,26 @@ export function ProductsPage() {
                 className="w-full bg-transparent text-[13px] text-ink-700 outline-none placeholder:text-ink-300"
               />
             </div>
-            <label className="flex min-w-0 items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2">
-              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">Categoría</span>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full bg-transparent text-[12px] font-medium text-ink-700 outline-none"
+            <div className="grid grid-cols-[1fr_auto] gap-2 lg:contents">
+              <label className="flex min-w-0 items-center gap-2 rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2">
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">Categoría</span>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full min-w-0 bg-transparent text-[12px] font-medium text-ink-700 outline-none"
+                >
+                  {categories.map((item) => (
+                    <option key={item} value={item}>{item === 'all' ? 'Todas' : item}</option>
+                  ))}
+                </select>
+              </label>
+              <button
+                onClick={() => { setSearch(''); setCategory('all'); }}
+                className="shrink-0 rounded-full border border-[rgba(17,17,16,0.08)] px-3 py-2 text-[11px] font-semibold text-ink-500 transition hover:bg-[rgba(17,17,16,0.04)]"
               >
-                {categories.map((item) => (
-                  <option key={item} value={item}>{item === 'all' ? 'Todas' : item}</option>
-                ))}
-              </select>
-            </label>
-            <button
-              onClick={() => { setSearch(''); setCategory('all'); }}
-              className="rounded-full border border-[rgba(17,17,16,0.08)] px-3 py-2 text-[11px] font-semibold text-ink-500 transition hover:bg-[rgba(17,17,16,0.04)]"
-            >
-              Limpiar
-            </button>
+                Limpiar
+              </button>
+            </div>
           </div>
         </Card>
 
@@ -1554,13 +1619,13 @@ export function ProductsPage() {
               const relationSummary = productConnectionSummary[product.id];
               return (
               <Card key={product.id} className="overflow-hidden">
-                <div className="grid grid-cols-1 gap-0 sm:grid-cols-[92px_1fr]">
-                  <div className="h-[128px] rounded-l-3xl sm:h-full sm:min-h-[128px]" style={{ background: 'rgba(17,17,16,0.05)' }}>
+                <div className="grid grid-cols-[76px_1fr] gap-0 xl:grid-cols-[92px_1fr]">
+                  <div className="h-full min-h-[100px] rounded-l-3xl xl:min-h-[128px]" style={{ background: 'rgba(17,17,16,0.05)' }}>
                     {product.images[0] ? (
                       <img src={product.images[0]} alt={product.title} className="h-full w-full rounded-l-3xl object-cover" />
                     ) : null}
                   </div>
-                  <div className="space-y-2.5 p-3">
+                  <div className="space-y-2 p-2.5 xl:space-y-2.5 xl:p-3">
                     <div className="flex flex-wrap items-center gap-1">
                       <Tag text={getPriceTypeLabel(product.priceType)} color="bg-ink-100/60 text-ink-500" />
                       <Tag text={getProductStatusLabel(product.status)} color={getProductStatusColor(product.status)} />
@@ -1570,34 +1635,34 @@ export function ProductsPage() {
                       {product.requiresShipping && <Tag text="Despacho" color="bg-sky-50/80 text-sky-600" />}
                     </div>
                     <div>
-                      <p className="text-[13px] font-bold text-ink-900" style={{ letterSpacing: '-0.01em' }}>{product.title}</p>
-                      <p className="text-[12px] text-ink-400">{product.brand} · {product.category}</p>
+                      <p className="text-[12.5px] font-bold text-ink-900 xl:text-[13px]" style={{ letterSpacing: '-0.01em' }}>{product.title}</p>
+                      <p className="text-[11px] text-ink-400 xl:text-[12px]">{product.brand} · {product.category}</p>
                     </div>
-                    <p className="line-clamp-2 text-[11px] text-ink-500">{product.fulfillmentNotes}</p>
-                    <div className="grid gap-1.5 sm:grid-cols-2">
-                      <div className="rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.025)] px-2.5 py-2">
+                    <p className="line-clamp-2 text-[10.5px] leading-snug text-ink-500 xl:text-[11px]">{product.fulfillmentNotes}</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <div className="rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.025)] px-2 py-1.5 xl:px-2.5 xl:py-2">
                         <p className="lab-stat-label">Stock</p>
-                        <p className="mt-0.5 text-[12px] font-bold text-ink-800">
-                          {getProductAvailableUnits(product)} und disponibles
+                        <p className="mt-0.5 text-[11px] font-bold text-ink-800 xl:text-[12px]">
+                          {getProductAvailableUnits(product)} und disp.
                         </p>
                       </div>
-                      <div className="rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.025)] px-2.5 py-2">
-                        <p className="lab-stat-label">Precio base · <span className="font-bold">{getCurrency(product)}</span></p>
-                        <p className="mt-0.5 text-[12px] font-bold text-ink-800">
+                      <div className="rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.025)] px-2 py-1.5 xl:px-2.5 xl:py-2">
+                        <p className="lab-stat-label">Precio · <span className="font-bold">{getCurrency(product)}</span></p>
+                        <p className="mt-0.5 text-[11px] font-bold text-ink-800 xl:text-[12px]">
                           {formatPrice(product.variants[0]?.price ?? 0, getCurrency(product))}
                         </p>
                       </div>
                     </div>
-                    <div className="rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.025)] px-2.5 py-2">
+                    <div className="rounded-2xl border border-[rgba(17,17,16,0.06)] bg-[rgba(17,17,16,0.025)] px-2 py-1.5 xl:px-2.5 xl:py-2">
                       <p className="lab-stat-label">Conexiones de catálogo</p>
-                      <p className="mt-0.5 text-[12px] font-bold text-ink-800">
+                      <p className="mt-0.5 text-[11px] font-bold text-ink-800 xl:text-[12px]">
                         {relationSummary?.count ?? 0} relacionadas
                       </p>
-                      <p className="mt-0.5 line-clamp-1 text-[11px] text-ink-500">
+                      <p className="mt-0.5 line-clamp-1 text-[10.5px] text-ink-500 xl:text-[11px]">
                         {relationSummary?.labels.length ? relationSummary.labels.slice(0, 2).join(' · ') : 'Sin conexiones'}
                       </p>
                     </div>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex flex-wrap gap-1">
                         {product.tags.slice(0, 3).map((tag) => (
                           <Tag key={tag} text={tag} color="bg-ink-100/60 text-ink-500" />

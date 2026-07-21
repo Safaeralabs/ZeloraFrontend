@@ -72,15 +72,10 @@ function parseUiPayload(raw: unknown): ChatUiPayload | null {
     if (typeof payload.title !== 'string' || !Array.isArray(payload.fields) || !Array.isArray(payload.cart_items)) return null;
     return payload as unknown as ChatUiPayload;
   }
+  if (payload.type === 'order_created') {
+    return payload as unknown as ChatUiPayload;
+  }
   return null;
-}
-
-function normalizeChatText(value: string): string {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
 }
 
 export function AppChatPublicPage() {
@@ -313,26 +308,13 @@ export function AppChatPublicPage() {
     return null;
   }, [messages]);
 
-  const cartLocked = useMemo(() => {
-    return messages.some((message) => {
-      const text = normalizeChatText(message.content || '');
-      if (!text) return false;
-      if (message.role === 'bot') {
-        return (
-          /tu pedido\s*#?[a-z0-9-]+\s*fue creado/.test(text)
-          || text.includes('pedido confirmado')
-        );
-      }
-      if (message.role === 'user') {
-        return (
-          text.includes('confirmo mi pedido')
-          || text.includes('si, confirmo mi pedido')
-          || text.includes('si confirmo mi pedido')
-        );
-      }
-      return false;
-    });
-  }, [messages]);
+  // Cart lock is driven by the backend's structural `order_created` signal, not
+  // by pattern-matching the agent's reply. The server also hard-blocks any
+  // mutation once an order exists, so this is purely the UI reflecting truth.
+  const cartLocked = useMemo(
+    () => messages.some((message) => message.ui_payload?.type === 'order_created'),
+    [messages]
+  );
 
   useEffect(() => {
     if (input.trim()) return;

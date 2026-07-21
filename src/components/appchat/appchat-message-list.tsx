@@ -268,7 +268,7 @@ export function AppChatMessageList({
                       style={{ backgroundColor: config.agent_bubble_color || '#ffffff' }}
                     >
                       {renderRichMessage(message.content, bubbleTextClass, 'font-semibold text-ink-900', resolveProduct)}
-                      {onConfirmOrder && /confirmas que cree el pedido/i.test(message.content || '') ? (
+                      {onConfirmOrder && message.ui_payload?.type === 'checkout_compact' && message.ui_payload.awaiting_confirmation ? (
                         <div className="mt-2">
                           <button
                             type="button"

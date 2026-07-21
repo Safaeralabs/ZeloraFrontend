@@ -8,8 +8,7 @@ import type { Channel, FulfillmentStatus, OrderStatus, PaymentStatus, Sentiment,
 export function Card({ children, className = '' }: PropsWithChildren<{ className?: string }>) {
   return (
     <div
-      className={`rounded-3xl border border-[rgba(255,255,255,0.55)] border-b-[rgba(17,17,16,0.08)] border-r-[rgba(17,17,16,0.05)] bg-white/65 shadow-card backdrop-blur-md ${className}`}
-      style={{ boxShadow: 'var(--shadow-card), inset 0 1px 0 rgba(255,255,255,0.70)' }}
+      className={`rounded-3xl border border-[rgba(17,17,16,0.10)] bg-white shadow-card ${className}`}
     >
       {children}
     </div>
@@ -62,14 +61,14 @@ interface KpiCardProps {
 
 export function KpiCard({ label, value, sub, trend, trendText }: KpiCardProps) {
   return (
-    <Card className="p-5 sm:p-6">
+    <Card className="p-3.5 xl:p-6">
       <p className="lab-stat-label">{label}</p>
-      <p className="lab-stat mt-3">{value}</p>
-      <div className="mt-2.5 flex items-center gap-2">
-        {sub && <p className="text-[11px] text-ink-400">{sub}</p>}
+      <p className="lab-stat mt-2 xl:mt-3">{value}</p>
+      <div className="mt-2 flex items-center gap-2 xl:mt-2.5">
+        {sub && <p className="text-[10.5px] leading-snug text-ink-400 xl:text-[11px]">{sub}</p>}
         {trend && trend !== 'neutral' && (
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
               trend === 'up'
                 ? 'bg-brand-100 text-brand-700'
                 : 'bg-red-50 text-red-600'
@@ -88,10 +87,10 @@ export function KpiCard({ label, value, sub, trend, trendText }: KpiCardProps) {
    STATUS BADGES  — pill system indicators
 ───────────────────────────────────────────────────────────── */
 const statusConfig: Record<Status, { label: string; className: string }> = {
-  nuevo:      { label: 'Nuevo',      className: 'bg-blue-50/80 text-blue-600' },
-  en_proceso: { label: 'En proceso', className: 'bg-amber-50/80 text-amber-600' },
-  escalado:   { label: 'Escalado',   className: 'bg-orange-50/80 text-orange-600' },
-  resuelto:   { label: 'Resuelto',   className: 'bg-brand-50/80 text-brand-600' },
+  nuevo:      { label: 'Nuevo',      className: 'bg-blue-50 text-blue-600' },
+  en_proceso: { label: 'En proceso', className: 'bg-amber-50 text-amber-600' },
+  escalado:   { label: 'Escalado',   className: 'bg-orange-50 text-orange-600' },
+  resuelto:   { label: 'Resuelto',   className: 'bg-brand-50 text-brand-600' },
 };
 
 export function StatusBadge({ status }: { status: Status }) {
@@ -107,14 +106,14 @@ export function StatusBadge({ status }: { status: Status }) {
 }
 
 /* Channel badges */
-const fallbackChannelConfig = { label: 'Canal', className: 'bg-ink-100/70 text-ink-500' };
+const fallbackChannelConfig = { label: 'Canal', className: 'bg-ink-100 text-ink-500' };
 const channelConfig: Record<Channel | 'app' | 'app-chat', { label: string; className: string }> = {
-  app:        { label: 'App Chat',  className: 'bg-violet-50/80 text-violet-600' },
-  'app-chat': { label: 'App Chat',  className: 'bg-violet-50/80 text-violet-600' },
-  web:        { label: 'Web',       className: 'bg-sky-50/80 text-sky-600' },
-  whatsapp:   { label: 'WhatsApp',  className: 'bg-emerald-50/80 text-emerald-600' },
-  instagram:  { label: 'Instagram', className: 'bg-fuchsia-50/80 text-fuchsia-600' },
-  tiktok:     { label: 'TikTok',   className: 'bg-ink-100/70 text-ink-600' },
+  app:        { label: 'App Chat',  className: 'bg-violet-50 text-violet-600' },
+  'app-chat': { label: 'App Chat',  className: 'bg-violet-50 text-violet-600' },
+  web:        { label: 'Web',       className: 'bg-sky-50 text-sky-600' },
+  whatsapp:   { label: 'WhatsApp',  className: 'bg-emerald-50 text-emerald-600' },
+  instagram:  { label: 'Instagram', className: 'bg-fuchsia-50 text-fuchsia-600' },
+  tiktok:     { label: 'TikTok',   className: 'bg-ink-100 text-ink-600' },
 };
 
 export function ChannelBadge({ channel }: { channel: Channel | string }) {
@@ -135,9 +134,9 @@ export function ChannelBadge({ channel }: { channel: Channel | string }) {
 
 /* Sentiment badges */
 const sentimentConfig: Record<Sentiment, { label: string; className: string }> = {
-  positivo: { label: 'Positivo', className: 'bg-brand-50/80 text-brand-700' },
-  neutro:   { label: 'Neutro',   className: 'bg-ink-100/70 text-ink-500' },
-  negativo: { label: 'Negativo', className: 'bg-red-50/80 text-red-600' },
+  positivo: { label: 'Positivo', className: 'bg-brand-50 text-brand-700' },
+  neutro:   { label: 'Neutro',   className: 'bg-ink-100 text-ink-500' },
+  negativo: { label: 'Negativo', className: 'bg-red-50 text-red-600' },
 };
 
 export function SentimentBadge({ sentiment }: { sentiment: Sentiment }) {
@@ -154,9 +153,9 @@ export function SentimentBadge({ sentiment }: { sentiment: Sentiment }) {
 
 /* Stock badges */
 const stockConfig: Record<StockStatus, { label: string; className: string }> = {
-  in_stock:      { label: 'En stock',   className: 'bg-brand-50/80 text-brand-700' },
-  low_stock:     { label: 'Stock bajo', className: 'bg-amber-50/80 text-amber-600' },
-  out_of_stock:  { label: 'Agotado',    className: 'bg-red-50/80 text-red-600' },
+  in_stock:      { label: 'En stock',   className: 'bg-brand-50 text-brand-700' },
+  low_stock:     { label: 'Stock bajo', className: 'bg-amber-50 text-amber-600' },
+  out_of_stock:  { label: 'Agotado',    className: 'bg-red-50 text-red-600' },
 };
 
 export function StockBadge({ status }: { status: StockStatus }) {
@@ -173,12 +172,12 @@ export function StockBadge({ status }: { status: StockStatus }) {
 
 /* Order status badges */
 const orderStatusConfig: Record<OrderStatus, { label: string; className: string }> = {
-  new:        { label: 'Nuevo',          className: 'bg-sky-50/80 text-sky-600' },
-  paid:       { label: 'Pagado',         className: 'bg-violet-50/80 text-violet-600' },
-  processing: { label: 'En preparacion', className: 'bg-amber-50/80 text-amber-600' },
-  shipped:    { label: 'Enviado',        className: 'bg-cyan-50/80 text-cyan-600' },
-  delivered:  { label: 'Entregado',      className: 'bg-brand-50/80 text-brand-700' },
-  cancelled:  { label: 'Cancelado',      className: 'bg-red-50/80 text-red-600' },
+  new:        { label: 'Nuevo',          className: 'bg-sky-50 text-sky-600' },
+  paid:       { label: 'Pagado',         className: 'bg-violet-50 text-violet-600' },
+  processing: { label: 'En preparacion', className: 'bg-amber-50 text-amber-600' },
+  shipped:    { label: 'Enviado',        className: 'bg-cyan-50 text-cyan-600' },
+  delivered:  { label: 'Entregado',      className: 'bg-brand-50 text-brand-700' },
+  cancelled:  { label: 'Cancelado',      className: 'bg-red-50 text-red-600' },
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
@@ -197,11 +196,11 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
    PAYMENT STATUS BADGE
 ───────────────────────────────────────────────────────────── */
 const paymentStatusConfig: Record<PaymentStatus, { label: string; className: string }> = {
-  pending:        { label: 'Pendiente',         className: 'bg-amber-50/80 text-amber-700' },
-  paid:           { label: 'Pagado',            className: 'bg-emerald-50/80 text-emerald-700' },
-  partially_paid: { label: 'Pago parcial',      className: 'bg-amber-50/80 text-amber-700' },
-  refunded:       { label: 'Reembolsado',       className: 'bg-blue-50/80 text-blue-700' },
-  voided:         { label: 'Anulado',           className: 'bg-red-50/80 text-red-600' },
+  pending:        { label: 'Pendiente',         className: 'bg-amber-50 text-amber-700' },
+  paid:           { label: 'Pagado',            className: 'bg-emerald-50 text-emerald-700' },
+  partially_paid: { label: 'Pago parcial',      className: 'bg-amber-50 text-amber-700' },
+  refunded:       { label: 'Reembolsado',       className: 'bg-blue-50 text-blue-700' },
+  voided:         { label: 'Anulado',           className: 'bg-red-50 text-red-600' },
 };
 
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
@@ -220,10 +219,10 @@ export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
    FULFILLMENT STATUS BADGE
 ───────────────────────────────────────────────────────────── */
 const fulfillmentStatusConfig: Record<FulfillmentStatus, { label: string; className: string }> = {
-  unfulfilled: { label: 'Sin enviar',         className: 'bg-amber-50/80 text-amber-700' },
-  partial:     { label: 'Envio parcial',      className: 'bg-blue-50/80 text-blue-700' },
-  fulfilled:   { label: 'Enviado',            className: 'bg-emerald-50/80 text-emerald-700' },
-  returned:    { label: 'Devuelto',           className: 'bg-red-50/80 text-red-600' },
+  unfulfilled: { label: 'Sin enviar',         className: 'bg-amber-50 text-amber-700' },
+  partial:     { label: 'Envio parcial',      className: 'bg-blue-50 text-blue-700' },
+  fulfilled:   { label: 'Enviado',            className: 'bg-emerald-50 text-emerald-700' },
+  returned:    { label: 'Devuelto',           className: 'bg-red-50 text-red-600' },
 };
 
 export function FulfillmentStatusBadge({ status }: { status: FulfillmentStatus }) {
@@ -250,7 +249,7 @@ export function Skeleton({ className = '' }: { className?: string }) {
 /* ─────────────────────────────────────────────────────────────
    BUTTON  — capsule system
 ───────────────────────────────────────────────────────────── */
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonVariant = 'primary' | 'hero' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -260,14 +259,18 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
+  // Studio default: solid ink, not violet — violet is a signature, not a workhorse color.
   primary:
-    'bg-brand-500 text-white hover:bg-brand-500 focus:ring-brand-300 shadow-card font-semibold',
+    'bg-ink-900 text-white hover:bg-ink-800 focus:ring-ink-300 shadow-card font-semibold',
+  // Reserve for the ONE standout CTA per view (violet gradient of firma).
+  hero:
+    'text-white shadow-soft font-semibold [background:var(--gradient-signature)] hover:opacity-95',
   secondary:
-    'bg-white/80 text-ink-700 border border-[rgba(17,17,16,0.12)] hover:bg-white hover:border-[rgba(17,17,16,0.18)] focus:ring-ink-200 shadow-card backdrop-blur-sm',
+    'bg-white text-ink-700 border border-[rgba(17,17,16,0.12)] hover:border-[rgba(17,17,16,0.22)] focus:ring-ink-200 shadow-card',
   ghost:
     'bg-transparent text-ink-600 hover:bg-[rgba(17,17,16,0.05)] focus:ring-ink-200',
   danger:
-    'bg-red-50 text-red-600 border border-red-200/60 hover:bg-red-100 focus:ring-red-200',
+    'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 focus:ring-red-200',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

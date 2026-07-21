@@ -43,12 +43,6 @@ function stringifyTokens(values?: string[]) {
   return (values || []).join(', ');
 }
 
-function normalizeAutonomyLevel(value?: string | null): SalesAgentUiSettings['autonomyLevel'] {
-  if (value === 'asistido' || value === 'semi_autonomo' || value === 'full') return value;
-  if (value === 'autonomo') return 'full';
-  return 'semi_autonomo';
-}
-
 function validate(form: AgentFormState, isEdit: boolean): string | null {
   if (!form.nombre.trim()) return 'El nombre es obligatorio';
   if (!form.email.trim()) return 'El correo es obligatorio';
@@ -64,8 +58,7 @@ function validate(form: AgentFormState, isEdit: boolean): string | null {
 // ── types ─────────────────────────────────────────────────────────────────────
 
 type AgentsTab = 'ia' | 'humanos';
-type ConfigTab = 'identidad' | 'ejecucion' | 'estrategia' | 'guardrails' | 'marca' | 'playbook' | 'buyer' | 'evaluator';
-type SalesConfigTab = 'identidad' | 'ejecucion' | 'marca';
+type SalesConfigTab = 'identidad' | 'marca' | 'ventas' | 'reglas' | 'ejecucion';
 type GeneralConfigTab = 'identidad' | 'alcance';
 type AiAgentKind = 'sales';
 
@@ -76,11 +69,10 @@ const EMPTY_FORM: AgentFormState = { nombre: '', email: '', password: '', confir
 
 interface SalesAgentUiSettings {
   enabled: boolean;
-  autonomyLevel: 'asistido' | 'semi_autonomo' | 'full';
+  // Live knobs only — autonomy/recommendation-depth/handoff-mode were removed
+  // because nothing in the backend consumes them.
   followupMode: 'apagado' | 'suave' | 'activo';
   maxFollowups: '0' | '1' | '2' | '3';
-  recommendationDepth: '1' | '2' | '3';
-  handoffMode: 'temprano' | 'balanceado' | 'estricto';
   maxResponseLength: 'brief' | 'standard' | 'detailed';
 }
 
@@ -127,20 +119,22 @@ interface SalesAgentProfileState {
   preferredClosingStyle: string;
   urgencyStyle: string;
   customerStyleNotes: string;
-  // Playbook
+  // Playbook — how the agent sells at each moment (consumed by BrandVoice)
   openingStyle: string;
   recommendationStyle: string;
   objectionStyle: string;
   closingStyle: string;
   followUpStyle: string;
   upsellStyle: string;
-  escalateConditions: string[];
-  // Buyer model
-  idealBuyers: string[];
-  purchaseSignals: string[];
-  lowIntentSignals: string[];
-  bulkBuyerSignals: string[];
   commonObjections: string[];
+  // Commerce rules — hard guardrails the agent must respect (BrandVoice.commerce_rule_lines + brand_guard)
+  discountPolicy: string;
+  negotiationPolicy: string;
+  inventoryPromiseRule: string;
+  deliveryPromiseRule: string;
+  returnPolicySummary: string;
+  forbiddenClaims: string[];
+  forbiddenPromises: string[];
 }
 
 const DEFAULT_PROFILE: SalesAgentProfileState = {
@@ -151,8 +145,9 @@ const DEFAULT_PROFILE: SalesAgentProfileState = {
   valueProposition: '', keyDifferentiators: [], recommendedPhrases: [], avoidPhrases: [], voiceExamples: [],
   preferredClosingStyle: '', urgencyStyle: 'soft', customerStyleNotes: '',
   openingStyle: '', recommendationStyle: '', objectionStyle: '', closingStyle: '',
-  followUpStyle: '', upsellStyle: '', escalateConditions: [],
-  idealBuyers: [], purchaseSignals: [], lowIntentSignals: [], bulkBuyerSignals: [], commonObjections: [],
+  followUpStyle: '', upsellStyle: '', commonObjections: [],
+  discountPolicy: '', negotiationPolicy: '', inventoryPromiseRule: '', deliveryPromiseRule: '',
+  returnPolicySummary: '', forbiddenClaims: [], forbiddenPromises: [],
 };
 
 const DEFAULT_SHIPPING_PROFILE: SalesShippingProfileState = {
@@ -171,6 +166,7 @@ function mapProfile(profile: OnboardingProfileApiItem): SalesAgentProfileState {
   const brand = profile.org_profile?.brand || ap.brand_profile || profile.brand_profile || {};
   const playbook = sales.playbook || ap.sales_playbook || profile.sales_playbook || {};
   const buyer = sales.buyer_model || ap.buyer_model || profile.buyer_model || {};
+  const rules = sales.commerce_rules || ap.commerce_rules || profile.commerce_rules || {};
   const onboardingName = (profile.sales_agent_name || '').trim();
   const runtimeName = (sales.name || '').trim();
   return {
@@ -198,12 +194,14 @@ function mapProfile(profile: OnboardingProfileApiItem): SalesAgentProfileState {
     closingStyle: playbook.closing_style || '',
     followUpStyle: playbook.follow_up_style || '',
     upsellStyle: playbook.upsell_style || '',
-    escalateConditions: playbook.escalate_conditions || [],
-    idealBuyers: buyer.ideal_buyers || [],
-    purchaseSignals: buyer.purchase_signals || [],
-    lowIntentSignals: buyer.low_intent_signals || [],
-    bulkBuyerSignals: buyer.bulk_buyer_signals || [],
     commonObjections: buyer.common_objections || [],
+    discountPolicy: rules.discount_policy || '',
+    negotiationPolicy: rules.negotiation_policy || '',
+    inventoryPromiseRule: rules.inventory_promise_rule || '',
+    deliveryPromiseRule: rules.delivery_promise_rule || '',
+    returnPolicySummary: rules.return_policy_summary || '',
+    forbiddenClaims: rules.forbidden_claims || [],
+    forbiddenPromises: rules.forbidden_promises || [],
   };
 }
 
@@ -236,7 +234,7 @@ function FieldLabel({ children, hint }: { children: React.ReactNode; hint?: stri
 function InputField({ label, hint, value, onChange, placeholder, rows }: {
   label: string; hint?: string; value: string; onChange: (v: string) => void; placeholder?: string; rows?: number;
 }) {
-  const cls = 'w-full rounded-xl border border-[rgba(17,17,16,0.09)] bg-white/80 px-3 py-2.5 text-[13px] text-ink-800 outline-none transition focus:border-brand-400 focus:bg-white';
+  const cls = 'w-full rounded-xl border border-[rgba(17,17,16,0.09)] bg-white px-3 py-2.5 text-[13px] text-ink-800 outline-none transition focus:border-brand-400 focus:bg-white';
   return (
     <div>
       <FieldLabel hint={hint}>{label}</FieldLabel>
@@ -257,7 +255,7 @@ function SelectField({ label, hint, value, onChange, options }: {
     <div>
       <FieldLabel hint={hint}>{label}</FieldLabel>
       <select value={value} onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-[rgba(17,17,16,0.09)] bg-white/80 px-3 py-2.5 text-[13px] text-ink-800 outline-none transition focus:border-brand-400">
+        className="w-full rounded-xl border border-[rgba(17,17,16,0.09)] bg-white px-3 py-2.5 text-[13px] text-ink-800 outline-none transition focus:border-brand-400">
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </div>
@@ -276,7 +274,7 @@ function LineListField({ label, hint, value, onChange, placeholder, rows }: {
         onChange={(e) => onChange(e.target.value.split('\n'))}
         rows={rows || 4}
         placeholder={placeholder || 'Un mensaje por línea'}
-        className="w-full resize-none rounded-xl border border-[rgba(17,17,16,0.09)] bg-white/80 px-3 py-2.5 text-[13px] text-ink-800 outline-none transition focus:border-brand-400 focus:bg-white"
+        className="w-full resize-none rounded-xl border border-[rgba(17,17,16,0.09)] bg-white px-3 py-2.5 text-[13px] text-ink-800 outline-none transition focus:border-brand-400 focus:bg-white"
       />
     </div>
   );
@@ -293,7 +291,7 @@ function TokenField({ label, hint, value, onChange, placeholder }: {
         onChange={(e) => onChange(parseTokenInput(e.target.value))}
         rows={2}
         placeholder={placeholder || 'Separados por comas'}
-        className="w-full resize-none rounded-xl border border-[rgba(17,17,16,0.09)] bg-white/80 px-3 py-2.5 text-[13px] text-ink-800 outline-none transition focus:border-brand-400 focus:bg-white"
+        className="w-full resize-none rounded-xl border border-[rgba(17,17,16,0.09)] bg-white px-3 py-2.5 text-[13px] text-ink-800 outline-none transition focus:border-brand-400 focus:bg-white"
       />
       {value.length > 0 && (
         <div className="mt-1.5 flex flex-wrap gap-1">
@@ -312,7 +310,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 function SectionCard({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/75 p-4">{children}</div>;
+  return <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-4">{children}</div>;
 }
 
 function formatSituationLabel(value: string) {
@@ -352,7 +350,7 @@ function EvaluatorPanel({ salesMetrics }: { salesMetrics: SalesAgentMetricsApiIt
             { label: 'Checkout', value: stageCounts?.checkout ?? 0 },
             { label: 'Handoff', value: stageCounts?.handoff ?? 0 },
           ].map((item) => (
-            <div key={item.label} className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/80 px-3 py-2.5">
+            <div key={item.label} className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white px-3 py-2.5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[12px] font-semibold text-ink-700">{item.label}</p>
                 <p className="text-[12px] font-bold text-ink-900">{item.value}</p>
@@ -379,7 +377,7 @@ function EvaluatorPanel({ salesMetrics }: { salesMetrics: SalesAgentMetricsApiIt
           ) : (
             <div className="mt-2 space-y-1.5">
               {topSituations.map((item) => (
-                <div key={item.situation} className="flex items-center justify-between rounded-xl bg-white/80 px-2.5 py-1.5 text-[12px]">
+                <div key={item.situation} className="flex items-center justify-between rounded-xl bg-white px-2.5 py-1.5 text-[12px]">
                   <span className="font-medium text-ink-700">{formatSituationLabel(item.situation)}</span>
                   <span className="text-ink-500">{item.count}</span>
                 </div>
@@ -403,16 +401,16 @@ export function SharedBrandContextCard({ whatYouSell, whoYouSellTo }: { whatYouS
             Este contexto lo heredan ambos agentes. La base se define a nivel de marca y el detalle operativo se amplía en Knowledge Base.
           </p>
         </div>
-        <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+        <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
           Abrir KB
         </Link>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <div className="rounded-2xl border border-white/80 bg-white/75 px-3 py-2.5">
+        <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-3 py-2.5">
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">Qué vende la marca</p>
           <p className="mt-1 text-[12px] text-ink-700">{whatYouSell.trim() || 'Aún no definido en onboarding.'}</p>
         </div>
-        <div className="rounded-2xl border border-white/80 bg-white/75 px-3 py-2.5">
+        <div className="rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-3 py-2.5">
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">A quién sirve</p>
           <p className="mt-1 text-[12px] text-ink-700">{whoYouSellTo.trim() || 'Aún no definido en onboarding.'}</p>
         </div>
@@ -425,8 +423,10 @@ export function SharedBrandContextCard({ whatYouSell, whoYouSellTo }: { whatYouS
 
 const CONFIG_TABS: { id: SalesConfigTab; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
   { id: 'identidad', label: 'Identidad', icon: Bot },
-  { id: 'ejecucion', label: 'Ejecucion', icon: Settings2 },
   { id: 'marca', label: 'Voz de marca', icon: Sparkles },
+  { id: 'ventas', label: 'Cómo vende', icon: ShoppingCart },
+  { id: 'reglas', label: 'Reglas', icon: Shield },
+  { id: 'ejecucion', label: 'Operación', icon: Settings2 },
 ];
 
 const GENERAL_CONFIG_TABS: { id: GeneralConfigTab; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] = [
@@ -446,7 +446,7 @@ function GeneralConfigPanel({
       <div className="space-y-5">
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-4">
-            <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/75 p-4">
+            <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-4">
               <SectionTitle>Identidad</SectionTitle>
               <div className="grid gap-3 sm:grid-cols-2">
                 <InputField label="Nombre del agente" hint="Nombre visible como asistente principal" value={profile.name} onChange={(v) => set('name', v)} placeholder="Ej: Asistente general" />
@@ -467,7 +467,7 @@ function GeneralConfigPanel({
               </div>
             </div>
 
-            <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/75 p-4">
+            <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-4">
               <SectionTitle>Alcance</SectionTitle>
               <div className="grid gap-3">
                 <InputField
@@ -622,206 +622,6 @@ function UnifiedGeneralConfigPanel({
   );
 }
 
-function ConfigPanel({
-  profile,
-  set,
-}: {
-  profile: SalesAgentProfileState;
-  set: <K extends keyof SalesAgentProfileState>(k: K, v: SalesAgentProfileState[K]) => void;
-}) {
-  const [tab, setTab] = useState<ConfigTab>('identidad');
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Tab bar */}
-      <div className="flex gap-0.5 overflow-x-auto border-b border-[rgba(17,17,16,0.07)] pb-0 pt-1 px-1">
-        {CONFIG_TABS.map((t) => {
-          const Icon = t.icon;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex flex-shrink-0 items-center gap-1.5 rounded-t-xl px-3 py-2 text-[12px] font-semibold transition ${
-                tab === t.id
-                  ? 'border border-b-white border-[rgba(17,17,16,0.09)] bg-white text-ink-900 -mb-px'
-                  : 'text-ink-400 hover:text-ink-700'
-              }`}
-            >
-              <Icon size={12} />
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tab content */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {tab === 'identidad' && (
-          <SectionCard>
-          <SectionTitle>Identidad</SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <InputField label="Nombre del agente" hint="Cómo se llama tu asistente IA" value={profile.name} onChange={(v) => set('name', v)} placeholder="Ej: Nombre del asistente virtual" />
-            <InputField label="Persona del agente" hint="Carácter y estilo — da vida al bot" value={profile.agentPersona} onChange={(v) => set('agentPersona', v)} placeholder="Describe el carácter: formal, cercano, experto, empático…" />
-            <div className="sm:col-span-2">
-              <InputField label="Misión de la organización" hint="El por qué — da contexto al agente" value={profile.missionStatement} onChange={(v) => set('missionStatement', v)} rows={2} placeholder="¿Cuál es el propósito de la organización?" />
-            </div>
-            <div className="sm:col-span-2">
-              <InputField label="Mensaje de bienvenida" hint="Primer mensaje al iniciar una conversación nueva. Vacío = el agente decide según el playbook." value={profile.greetingMessage} onChange={(v) => set('greetingMessage', v)} placeholder="Ej: Buenos días, soy el asistente de [Tu Marca]. ¿En qué le puedo ayudar?" />
-            </div>
-            <SelectField
-              label="Idioma de respuesta"
-              hint="Auto detecta el idioma del cliente"
-              value={profile.responseLanguage}
-              onChange={(v) => set('responseLanguage', v as SalesAgentProfileState['responseLanguage'])}
-              options={[{ value: 'auto', label: 'Auto (detecta idioma del cliente)' }, { value: 'es', label: 'Siempre español' }, { value: 'en', label: 'Always English' }]}
-            />
-          </div>
-          </SectionCard>
-        )}
-
-        {tab === 'marca' && (
-          <SectionCard>
-          <SectionTitle>Marca y tono</SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {/* Learned-from-chats banner — only show if data is populated */}
-            {(profile.toneOfVoice || profile.brandPersonality || profile.recommendedPhrases.length > 0) && (
-              <div className="sm:col-span-2 rounded-2xl border border-violet-200/70 bg-violet-50/60 px-3 py-2.5">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles size={11} className="text-violet-600 flex-shrink-0" />
-                  <p className="text-[11px] font-bold text-violet-700">Aprendido de conversaciones reales</p>
-                </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-violet-600">
-                  El tono, las frases y el perfil de esta sección fueron inferidos del análisis de chats anteriores con clientes. Puedes editarlos libremente.
-                </p>
-              </div>
-            )}
-            <InputField
-              label="Tono de voz"
-              hint="Describe cómo debe sonar el agente — libre, sin opciones fijas"
-              value={profile.toneOfVoice}
-              onChange={(v) => set('toneOfVoice', v)}
-              placeholder="Ej: profesional y formal, amigable pero directo…"
-            />
-            <SelectField label="Nivel de formalidad" value={profile.formalityLevel} onChange={(v) => set('formalityLevel', v)}
-              options={[
-                { value: 'relajado', label: 'Relajado — tuteo, coloquial' },
-                { value: 'balanced', label: 'Balanceado' },
-                { value: 'formal', label: 'Formal — usted, corporativo' },
-              ]}
-            />
-            <div className="sm:col-span-2">
-              <InputField label="Personalidad de marca" hint="Cómo se comporta la organización con sus usuarios" value={profile.brandPersonality} onChange={(v) => set('brandPersonality', v)} rows={2} placeholder="Describe cómo se presenta la organización: tono, actitud, valores en la conversación" />
-            </div>
-            <div className="sm:col-span-2">
-              <InputField label="Propuesta de valor" hint="Qué hace única a esta organización" value={profile.valueProposition} onChange={(v) => set('valueProposition', v)} rows={2} placeholder="¿Qué te diferencia de las alternativas? ¿Por qué elegirnos?" />
-            </div>
-            <SelectField label="Estilo de cierre" value={profile.preferredClosingStyle} onChange={(v) => set('preferredClosingStyle', v)}
-              options={[
-                { value: '', label: '— Sin definir —' },
-                { value: 'directo', label: 'Directo — pregunta de acción' },
-                { value: 'consultivo', label: 'Consultivo — confirma y ofrece más' },
-                { value: 'suave', label: 'Suave — sin presión' },
-              ]}
-            />
-            <SelectField label="Intensidad comercial" hint="Cuánta presión puede ejercer el agente" value={profile.urgencyStyle} onChange={(v) => set('urgencyStyle', v)}
-              options={[
-                { value: 'soft', label: 'Suave — sin presión' },
-                { value: 'moderate', label: 'Moderada' },
-                { value: 'high', label: 'Alta — cierre directo' },
-              ]}
-            />
-            <div className="sm:col-span-2">
-              <TokenField label="Diferenciadores clave" hint="Lo que más enorgullece a la organización" value={profile.keyDifferentiators} onChange={(v) => set('keyDifferentiators', v)} placeholder="Separados por coma: ventajas, beneficios, atributos únicos" />
-            </div>
-            <TokenField label="Frases recomendadas" hint="Expresiones que el agente debe usar" value={profile.recommendedPhrases} onChange={(v) => set('recommendedPhrases', v)} placeholder="Frases o expresiones propias de la marca, separadas por coma" />
-            <TokenField label="Frases a evitar" hint="Lo que nunca debe decir el agente" value={profile.avoidPhrases} onChange={(v) => set('avoidPhrases', v)} placeholder="Expresiones que no van con la voz de la marca, separadas por coma" />
-            <div className="sm:col-span-2">
-              <LineListField
-                label="Mensajes de ejemplo (así escribe tu marca)"
-                hint="Pega 3-6 mensajes reales que enviarías a un cliente por chat — el agente imita este estilo, no el contenido"
-                value={profile.voiceExamples}
-                onChange={(v) => set('voiceExamples', v)}
-                placeholder={'Hola! Qué bueno verte por acá. ¿Buscas algo para ti o para regalar?\nEse modelo te va a encantar, es de los que más rotan. ¿Te lo separo?'}
-                rows={5}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <InputField
-                label="Notas sobre los usuarios"
-                hint="Cómo se comunican y qué necesitan — aprendido de conversaciones"
-                value={profile.customerStyleNotes}
-                onChange={(v) => set('customerStyleNotes', v)}
-                rows={3}
-                placeholder="¿Cómo se expresan tus clientes? ¿Qué preguntan con más frecuencia? ¿Qué tono usan?"
-              />
-            </div>
-          </div>
-          </SectionCard>
-        )}
-
-        {tab === 'playbook' && (
-          <SectionCard>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <SectionTitle>Cómo responde el agente en cada etapa</SectionTitle>
-            <div />
-            <div className="sm:col-span-2">
-              <InputField label="Recomendación" hint="Cómo presenta y justifica sus sugerencias" value={profile.recommendationStyle} onChange={(v) => set('recommendationStyle', v)} rows={2} placeholder="¿Cómo presenta opciones? ¿Cuántas muestra? ¿Cómo las justifica?" />
-            </div>
-            <div className="sm:col-span-2">
-              <InputField label="Manejo de objeciones" hint="Cómo responde cuando el usuario duda o pone peros" value={profile.objectionStyle} onChange={(v) => set('objectionStyle', v)} rows={2} placeholder="¿Cómo responde ante dudas? ¿Valida primero? ¿Da datos? ¿Hace una pregunta?" />
-            </div>
-            <div className="sm:col-span-2">
-              <InputField label="Cierre" hint="Cómo empuja hacia la decisión o acción" value={profile.closingStyle} onChange={(v) => set('closingStyle', v)} rows={2} placeholder="¿Cómo invita al usuario a tomar acción? ¿Resume opciones? ¿Confirma disponibilidad?" />
-            </div>
-            <InputField label="Follow-up" hint="Qué hace si el usuario dice 'luego'" value={profile.followUpStyle} onChange={(v) => set('followUpStyle', v)} rows={2} placeholder="¿Recuerda la conversación? ¿Ofrece alternativas? ¿Cuándo vuelve a contactar?" />
-            <InputField label="Complementos / Upsell" hint="Cómo sugiere un producto o servicio adicional" value={profile.upsellStyle} onChange={(v) => set('upsellStyle', v)} rows={2} placeholder="¿En qué momento menciona complementos? ¿Cuántos? ¿Cómo los presenta?" />
-            <div className="sm:col-span-2">
-              <InputField label="Respuesta ante competidores" hint="Qué hace cuando el usuario menciona otra marca u opción" value={profile.competitorResponse} onChange={(v) => set('competitorResponse', v)} rows={2} placeholder="¿Reconoce al competidor? ¿Destaca diferenciadores? ¿Evita el tema?" />
-            </div>
-            <div className="sm:col-span-2">
-              <TokenField label="Condiciones de escalado" hint="Cuándo el agente debe pasar a un humano" value={profile.escalateConditions} onChange={(v) => set('escalateConditions', v)} placeholder="Separados por coma: casos que requieren revisión humana" />
-            </div>
-          </div>
-          </SectionCard>
-        )}
-
-        {tab === 'buyer' && (
-          <SectionCard>
-          <SectionTitle>Audiencia</SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2 rounded-2xl border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.02)] px-3 py-2.5">
-              <p className="text-[11px] font-bold text-ink-700">Perfil de audiencia — señales de intención</p>
-              <p className="mt-0.5 text-[11px] text-ink-400">
-                Las objeciones específicas están en <Link to="/knowledge-base" className="font-semibold text-brand-600 hover:underline">Knowledge Base → Objeciones y cierre</Link>. Aquí solo van los perfiles y señales que el agente usa para detectar intención.
-              </p>
-            </div>
-            <div className="sm:col-span-2">
-              <TokenField label="Perfiles de usuario ideales" hint="Quiénes son los usuarios que más se benefician" value={profile.idealBuyers} onChange={(v) => set('idealBuyers', v)} placeholder="Separados por coma: describe los tipos de usuario que más interactúan" />
-            </div>
-            <TokenField label="Señales de intención alta" hint="Frases que indican que el usuario quiere actuar ya" value={profile.purchaseSignals} onChange={(v) => set('purchaseSignals', v)} placeholder="Separados por coma: frases o preguntas que indican interés real" />
-            <TokenField label="Señales de bajo interés" hint="Indicios de que el usuario no está listo" value={profile.lowIntentSignals} onChange={(v) => set('lowIntentSignals', v)} placeholder="Separados por coma: frases que indican poca urgencia" />
-            <div className="sm:col-span-2">
-              <TokenField label="Señales de consulta empresarial / B2B" hint="Clientes institucionales o en volumen" value={profile.bulkBuyerSignals} onChange={(v) => set('bulkBuyerSignals', v)} placeholder="Separados por coma: frases que indican una consulta empresarial" />
-            </div>
-          </div>
-          </SectionCard>
-        )}
-
-        {tab === 'evaluator' && (
-          <SectionCard>
-            <SectionTitle>Quality Evaluator (P2.4)</SectionTitle>
-            <p className="text-[12px] text-ink-500">
-              Esta vista detallada está disponible en la configuración V2 del Sales Agent.
-            </p>
-          </SectionCard>
-        )}
-      </div>
-    </div>
-  );
-}
-
-void ConfigPanel;
-
 function ConfigPanelV2({
   profile,
   set,
@@ -928,10 +728,12 @@ function ConfigPanelV2({
           <SectionCard>
             <div className="space-y-4">
               <div>
-                <SectionTitle>Ejecucion</SectionTitle>
-                <div className="grid gap-3 md:grid-cols-2">
+                <SectionTitle>Comportamiento</SectionTitle>
+                <div className="grid gap-3 md:grid-cols-3">
                   {[
                     { key: 'maxResponseLength', label: 'Largo de respuesta', opts: [{ value: 'brief', label: 'Breve' }, { value: 'standard', label: 'Estandar' }, { value: 'detailed', label: 'Detallado' }] },
+                    { key: 'followupMode', label: 'Seguimiento', opts: [{ value: 'apagado', label: 'Apagado' }, { value: 'suave', label: 'Suave' }, { value: 'activo', label: 'Activo' }] },
+                    { key: 'maxFollowups', label: 'Máx. seguimientos', opts: [{ value: '0', label: '0' }, { value: '1', label: '1' }, { value: '2', label: '2' }, { value: '3', label: '3' }] },
                   ].map(({ key, label, opts }) => (
                     <label key={key} className="rounded-2xl border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.02)] px-3 py-2.5">
                       <span className="block text-[10px] font-semibold uppercase tracking-[0.10em] text-ink-400">{label}</span>
@@ -951,21 +753,21 @@ function ConfigPanelV2({
               <div className="rounded-2xl border border-brand-200/60 bg-brand-50/45 p-3">
                 <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-700">Fuentes operativas del agente</p>
                 <p className="mt-1 text-[12px] leading-relaxed text-brand-700">
-                  Envios, devoluciones, descuentos, tiempos de entrega y reglas comerciales no se editan aqui. El Sales Agent las toma del catalogo, promociones y Knowledge Base.
+                  Los productos, precios, stock y promociones salen del catálogo; las FAQs y políticas del Knowledge Base. Las reglas duras de descuento y las promesas prohibidas se configuran en la pestaña "Reglas".
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  <Link to="/products" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                  <Link to="/products" className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
                     Catalogo
                   </Link>
-                  <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                  <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
                     Abrir KB
                   </Link>
-                  <span className="rounded-full border border-brand-200/80 bg-white/70 px-2.5 py-1 text-[10px] font-medium text-brand-700">Promociones activas</span>
-                  <span className="rounded-full border border-brand-200/80 bg-white/70 px-2.5 py-1 text-[10px] font-medium text-brand-700">Politicas y FAQs</span>
+                  <span className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-medium text-brand-700">Promociones activas</span>
+                  <span className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-medium text-brand-700">Politicas y FAQs</span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white/85 p-3">
+              <div className="rounded-2xl border border-[rgba(17,17,16,0.08)] bg-white p-3">
                 <SectionTitle>Reglas de envio</SectionTitle>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <SelectField
@@ -1037,7 +839,7 @@ function ConfigPanelV2({
                     Tono, propuesta de valor y frases a evitar son las piezas mas utiles para alinear el agente con la marca sin sobreconfigurar.
                   </p>
                 </div>
-                <div className="mb-4 rounded-2xl border border-[rgba(17,17,16,0.07)] bg-white/80 px-3 py-2.5">
+                <div className="mb-4 rounded-2xl border border-[rgba(17,17,16,0.07)] bg-white px-3 py-2.5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.10em] text-ink-500">Preset rapido</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {brandPresets.map((preset) => (
@@ -1136,6 +938,59 @@ function ConfigPanelV2({
           </SectionCard>
         )}
 
+        {tab === 'ventas' && (
+          <SectionCard>
+            <SectionTitle>Cómo vende</SectionTitle>
+            <div className="mb-4 rounded-2xl border border-[rgba(17,17,16,0.07)] bg-[rgba(17,17,16,0.02)] px-3 py-2.5">
+              <p className="text-[12px] font-medium text-ink-700">El estilo del agente en cada momento de la venta.</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
+                Cada campo se inyecta en el prompt según la etapa de la conversación. Déjalos vacíos para usar el comportamiento por defecto.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <InputField label="Al abrir" hint="Cómo inicia y descubre necesidades" value={profile.openingStyle} onChange={(v) => set('openingStyle', v)} rows={2} placeholder="Ej: saluda breve y pregunta qué busca antes de mostrar opciones." />
+              <InputField label="Al recomendar" hint="Cómo presenta los productos" value={profile.recommendationStyle} onChange={(v) => set('recommendationStyle', v)} rows={2} placeholder="Ej: muestra 1-2 opciones con el beneficio principal de cada una." />
+              <InputField label="Ante objeciones" hint="Cómo responde dudas o rechazos" value={profile.objectionStyle} onChange={(v) => set('objectionStyle', v)} rows={2} placeholder="Ej: reencuadra al valor y ofrece una facilidad si aplica." />
+              <InputField label="Al cerrar" hint="Cómo propone concretar el pedido" value={profile.closingStyle} onChange={(v) => set('closingStyle', v)} rows={2} placeholder="Ej: propone crear el pedido con una pregunta directa." />
+              <InputField label="Al hacer seguimiento" hint="Tono cuando retoma una conversación" value={profile.followUpStyle} onChange={(v) => set('followUpStyle', v)} rows={2} placeholder="Ej: retoma con calidez recordando lo que le interesó." />
+              <InputField label="Al sugerir complementos" hint="Cómo hace cross-sell / upsell" value={profile.upsellStyle} onChange={(v) => set('upsellStyle', v)} rows={2} placeholder="Ej: sugiere lo que combina sin presionar." />
+              <div className="sm:col-span-2">
+                <LineListField label="Objeciones frecuentes" hint="Las que más escuchas — el agente las anticipa (una por línea)" value={profile.commonObjections} onChange={(v) => set('commonObjections', v)} placeholder={'Ej: "está caro"\n"lo pienso"\n"¿hacen envíos?"'} />
+              </div>
+            </div>
+          </SectionCard>
+        )}
+
+        {tab === 'reglas' && (
+          <SectionCard>
+            <SectionTitle>Reglas de comercio</SectionTitle>
+            <div className="mb-4 rounded-2xl border border-amber-200/70 bg-amber-50/60 px-3 py-2.5">
+              <div className="flex items-center gap-1.5">
+                <Shield size={11} className="flex-shrink-0 text-amber-600" />
+                <p className="text-[11px] font-bold text-amber-700">Límites duros del agente</p>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-amber-700">
+                Lo que el agente puede y NO puede prometer u ofrecer. Las prohibiciones se aplican también como filtro después de generar la respuesta.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <InputField label="Política de descuentos" hint="Hasta cuánto puede ceder, si es que puede" value={profile.discountPolicy} onChange={(v) => set('discountPolicy', v)} rows={2} placeholder="Ej: máximo 10% y solo en compras sobre $200.000." />
+              <InputField label="Política de negociación" hint="Si puede negociar precio o condiciones" value={profile.negotiationPolicy} onChange={(v) => set('negotiationPolicy', v)} rows={2} placeholder="Ej: no negocia precio; puede ofrecer envío gratis desde cierto monto." />
+              <InputField label="Promesas de inventario" hint="Qué puede afirmar sobre stock" value={profile.inventoryPromiseRule} onChange={(v) => set('inventoryPromiseRule', v)} rows={2} placeholder="Ej: nunca promete reposición con fecha exacta." />
+              <InputField label="Promesas de entrega" hint="Qué puede afirmar sobre tiempos" value={profile.deliveryPromiseRule} onChange={(v) => set('deliveryPromiseRule', v)} rows={2} placeholder="Ej: entrega 2-4 días hábiles, sin garantizar horas." />
+              <div className="sm:col-span-2">
+                <InputField label="Resumen de devoluciones" hint="Regla corta que el agente puede citar" value={profile.returnPolicySummary} onChange={(v) => set('returnPolicySummary', v)} rows={2} placeholder="Ej: cambios dentro de 5 días con etiqueta y factura." />
+              </div>
+              <div className="sm:col-span-2">
+                <LineListField label="Afirmaciones prohibidas" hint="Cosas que NUNCA debe afirmar (una por línea)" value={profile.forbiddenClaims} onChange={(v) => set('forbiddenClaims', v)} placeholder={'Ej: "es el mejor del mercado"\n"garantizado de por vida"'} />
+              </div>
+              <div className="sm:col-span-2">
+                <LineListField label="Promesas prohibidas" hint="Cosas que NUNCA debe prometer (una por línea)" value={profile.forbiddenPromises} onChange={(v) => set('forbiddenPromises', v)} placeholder={'Ej: "te lo aparto"\n"te aviso cuando llegue"'} />
+              </div>
+            </div>
+          </SectionCard>
+        )}
+
         <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <SectionCard>
             <SectionTitle>Metricas recientes</SectionTitle>
@@ -1161,13 +1016,13 @@ function ConfigPanelV2({
               <div className="rounded-2xl border border-brand-200/60 bg-brand-50/50 p-3">
                 <p className="text-[12px] font-semibold text-brand-700">El agente conoce el negocio por tres fuentes: catalogo, promociones y Knowledge Base.</p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  <Link to="/products" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                  <Link to="/products" className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
                     Catalogo
                   </Link>
-                  <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                  <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
                     KB
                   </Link>
-                  <Link to="/products" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                  <Link to="/products" className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
                     Promociones
                   </Link>
                 </div>
@@ -1251,8 +1106,8 @@ function AgentModal({ open, onClose, onSuccess, editAgent }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(17,17,16,0.40)', backdropFilter: 'blur(6px)' }}>
-      <div className="w-full sm:max-w-md rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 shadow-card backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(17,17,16,0.55)' }}>
+      <div className="w-full sm:max-w-md rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white shadow-card">
         <div className="flex items-center justify-between border-b border-[rgba(17,17,16,0.06)] px-6 py-4">
           <h3 className="font-bold text-ink-900">{isEdit ? 'Editar asesor' : 'Nuevo asesor'}</h3>
           <button onClick={onClose} className="rounded-full p-1 text-ink-400 transition hover:bg-[rgba(17,17,16,0.04)] hover:text-ink-600"><X size={16} /></button>
@@ -1265,14 +1120,14 @@ function AgentModal({ open, onClose, onSuccess, editAgent }: {
             <div key={field}>
               <label className="mb-1 block text-xs font-semibold text-ink-600">{label}</label>
               <input type={type} value={form[field as keyof AgentFormState] as string} onChange={(e) => set(field as keyof AgentFormState, e.target.value)}
-                className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-4 py-3 text-[13px] text-ink-800 outline-none transition focus:border-brand-400"
+                className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-4 py-3 text-[13px] text-ink-800 outline-none transition focus:border-brand-400"
                 placeholder={placeholder} />
             </div>
           ))}
           <div>
             <label className="mb-1 block text-xs font-semibold text-ink-600">Rol</label>
             <select value={form.rol} onChange={(e) => set('rol', e.target.value)}
-              className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-4 py-3 text-[13px] text-ink-800 outline-none focus:border-brand-400">
+              className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-4 py-3 text-[13px] text-ink-800 outline-none focus:border-brand-400">
               <option value="asesor">Asesor</option>
               <option value="admin">Administrador</option>
             </select>
@@ -1289,7 +1144,7 @@ function AgentModal({ open, onClose, onSuccess, editAgent }: {
                 <div key={field}>
                   <label className="mb-1 block text-xs font-semibold text-ink-600">{field === 'password' ? 'Contraseña *' : 'Confirmar contraseña *'}</label>
                   <input type="password" value={form[field as keyof AgentFormState] as string} onChange={(e) => set(field as keyof AgentFormState, e.target.value)}
-                    className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white/80 px-4 py-3 text-[13px] text-ink-800 outline-none focus:border-brand-400"
+                    className="w-full rounded-2xl border border-[rgba(17,17,16,0.10)] bg-white px-4 py-3 text-[13px] text-ink-800 outline-none focus:border-brand-400"
                     placeholder={field === 'password' ? 'Mínimo 8 caracteres' : 'Repetir contraseña'} />
                 </div>
               ))}
@@ -1297,7 +1152,7 @@ function AgentModal({ open, onClose, onSuccess, editAgent }: {
           )}
           {error && <p className="rounded-2xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{error}</p>}
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="flex-1 rounded-full border border-[rgba(17,17,16,0.12)] bg-white/75 py-2 text-[13px] font-semibold text-ink-700 transition hover:bg-white">Cancelar</button>
+            <button type="button" onClick={onClose} className="flex-1 rounded-full border border-[rgba(17,17,16,0.12)] bg-white py-2 text-[13px] font-semibold text-ink-700 transition hover:bg-white">Cancelar</button>
             <button type="submit" disabled={loading}
               className="flex flex-1 items-center justify-center gap-2 rounded-full bg-brand-500 py-2 text-[13px] font-semibold text-white transition hover:bg-brand-600 disabled:opacity-60">
               {loading && <Loader2 size={14} className="animate-spin" />}
@@ -1328,9 +1183,7 @@ export function AgentsPage() {
   const [salesMetrics, setSalesMetrics] = useState<SalesAgentMetricsApiItem | null>(null);
   const [activeTab, setActiveTab] = useState<AgentsTab>('ia');
   const [settings, setSettings] = useState<SalesAgentUiSettings>({
-    enabled: true, autonomyLevel: 'semi_autonomo', followupMode: 'suave',
-    maxFollowups: '1', recommendationDepth: '2', handoffMode: 'balanceado',
-    maxResponseLength: 'standard',
+    enabled: true, followupMode: 'suave', maxFollowups: '1', maxResponseLength: 'standard',
   });
 
   const fetchAgents = useCallback(async () => {
@@ -1357,11 +1210,8 @@ export function AgentsPage() {
         const sa = p.sales_agent || p.ai_preferences?.sales_agent;
         if (sa) setSettings({
           enabled: true,
-          autonomyLevel: normalizeAutonomyLevel(sa.autonomy_level),
           followupMode: sa.followup_mode ?? 'suave',
           maxFollowups: String(sa.max_followups ?? 1) as SalesAgentUiSettings['maxFollowups'],
-          recommendationDepth: String(sa.recommendation_depth ?? 2) as SalesAgentUiSettings['recommendationDepth'],
-          handoffMode: sa.handoff_mode ?? 'balanceado',
           maxResponseLength: (sa.max_response_length ?? 'standard') as SalesAgentUiSettings['maxResponseLength'],
         });
       } catch { /* keep defaults */ }
@@ -1425,11 +1275,8 @@ export function AgentsPage() {
           response_language: profile.responseLanguage,
           max_response_length: settings.maxResponseLength,
           model_name: currentProfile.sales_agent?.model_name || currentProfile.ai_preferences?.sales_agent?.model_name || 'gpt-4.1-nano',
-          autonomy_level: settings.autonomyLevel,
           followup_mode: settings.followupMode,
           max_followups: Number(settings.maxFollowups),
-          recommendation_depth: Number(settings.recommendationDepth) as 1 | 2 | 3,
-          handoff_mode: settings.handoffMode,
           competitor_response: profile.competitorResponse.trim(),
           playbook: {
             opening_style: profile.openingStyle.trim(),
@@ -1438,14 +1285,18 @@ export function AgentsPage() {
             closing_style: profile.closingStyle.trim(),
             follow_up_style: profile.followUpStyle.trim(),
             upsell_style: profile.upsellStyle.trim(),
-            escalate_conditions: profile.escalateConditions,
           },
           buyer_model: {
-            ideal_buyers: profile.idealBuyers,
-            purchase_signals: profile.purchaseSignals,
-            low_intent_signals: profile.lowIntentSignals,
-            bulk_buyer_signals: profile.bulkBuyerSignals,
             common_objections: profile.commonObjections,
+          },
+          commerce_rules: {
+            discount_policy: profile.discountPolicy.trim(),
+            negotiation_policy: profile.negotiationPolicy.trim(),
+            inventory_promise_rule: profile.inventoryPromiseRule.trim(),
+            delivery_promise_rule: profile.deliveryPromiseRule.trim(),
+            return_policy_summary: profile.returnPolicySummary.trim(),
+            forbidden_claims: profile.forbiddenClaims,
+            forbidden_promises: profile.forbiddenPromises,
           },
         },
         ai_preferences: {
@@ -1471,10 +1322,6 @@ export function AgentsPage() {
     } finally { setTogglingId(null); setDeactivateId(null); }
   }
 
-  const total = agents.length;
-  const activos = agents.filter((a) => a.activo).length;
-  const admins = agents.filter((a) => a.rol === 'admin').length;
-
   return (
     <div className="page-shell">
       <div className="page-stack min-h-0">
@@ -1482,16 +1329,6 @@ export function AgentsPage() {
           eyebrow="Equipo operativo"
           title="Agentes"
           description="Configura el Sales Agent y el equipo humano de asesores."
-          meta={
-            <div className="flex flex-wrap items-center gap-2">
-              {[{ label: 'Asesores', value: total }, { label: 'Activos', value: activos }, { label: 'Admins', value: admins }].map((item) => (
-                <span key={item.label} className="inline-flex items-center gap-1 rounded-full bg-[rgba(17,17,16,0.05)] px-2.5 py-1 text-[11px] font-semibold text-ink-600">
-                  <span className="text-ink-400">{item.label}</span>
-                  <span className="text-ink-700">{item.value}</span>
-                </span>
-              ))}
-            </div>
-          }
           actions={
             activeTab === 'humanos' ? (
               <button onClick={() => { setEditAgent(null); setModalOpen(true); }}
@@ -1507,7 +1344,7 @@ export function AgentsPage() {
         )}
 
         {/* Tab switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 p-1.5 shadow-card">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-1.5 shadow-card">
           {[{ key: 'ia', label: 'Agentes IA' }, { key: 'humanos', label: 'Asesores humanos' }].map((tab) => (
             <button key={tab.key} onClick={() => setActiveTab(tab.key as AgentsTab)}
               className={`rounded-full px-3 py-1.5 text-[12px] font-semibold transition ${activeTab === tab.key ? 'bg-ink-900 text-white shadow-card' : 'text-ink-500 hover:bg-[rgba(17,17,16,0.04)] hover:text-ink-700'}`}>
@@ -1521,7 +1358,7 @@ export function AgentsPage() {
           <div className="min-h-[780px] flex-1 grid min-h-0 gap-3 xl:grid-cols-[minmax(0,1fr)]">
 
             {/* Left — config */}
-            <div className="min-h-[780px] flex flex-col overflow-hidden rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/80 shadow-card">
+            <div className="min-h-[780px] flex flex-col overflow-hidden rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white shadow-card">
               {/* Agent cards row */}
               <div className="grid grid-cols-2 gap-2 border-b border-[rgba(17,17,16,0.07)] p-3 xl:grid-cols-4">
                 {[
@@ -1542,7 +1379,7 @@ export function AgentsPage() {
                       className={`rounded-2xl border p-2.5 text-left transition ${card.tone} ${isSelected ? 'ring-2 ring-ink-900/12' : ''} ${!isSelectable ? 'cursor-default opacity-80' : 'hover:-translate-y-0.5'}`}
                     >
                       <div className="flex items-center gap-2">
-                        <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-white/90 shadow-sm flex-shrink-0">
+                        <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-white shadow-sm flex-shrink-0">
                           <Icon size={13} className={card.accent} />
                         </div>
                         <div className="min-w-0">
@@ -1588,7 +1425,7 @@ export function AgentsPage() {
 
               {/* Behavior controls */}
               {false && (
-                <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/80 p-3 shadow-card">
+                <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-3 shadow-card">
                   <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">Comportamiento del agente</p>
                   <div className="grid gap-2">
                   {[
@@ -1600,7 +1437,7 @@ export function AgentsPage() {
                     { key: 'handoffMode', label: 'Escalado', opts: [{ value: 'temprano', label: 'Temprano' }, { value: 'balanceado', label: 'Balanceado' }, { value: 'estricto', label: 'Estricto' }] },
                     { key: 'maxResponseLength', label: 'Largo de respuesta', opts: [{ value: 'brief', label: 'Breve (1-2 frases)' }, { value: 'standard', label: 'Estándar' }, { value: 'detailed', label: 'Detallado' }] },
                   ].map(({ key, label, opts }) => (
-                    <label key={key} className="rounded-2xl border border-[rgba(17,17,16,0.07)] bg-white/70 px-2.5 py-2">
+                    <label key={key} className="rounded-2xl border border-[rgba(17,17,16,0.07)] bg-white px-2.5 py-2">
                       <span className="block text-[10px] font-semibold uppercase tracking-[0.10em] text-ink-400">{label}</span>
                       <select
                         value={key === 'enabled' ? (settings.enabled ? 'on' : 'off') : settings[key as keyof SalesAgentUiSettings] as string}
@@ -1623,7 +1460,7 @@ export function AgentsPage() {
               )}
 
               {/* Metrics */}
-              {selectedAiAgent === 'sales' && <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/80 p-3 shadow-card">
+              {selectedAiAgent === 'sales' && <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-3 shadow-card">
                 <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500">Métricas recientes</p>
                 <div className="grid grid-cols-2 gap-1.5">
                   {[
@@ -1634,7 +1471,7 @@ export function AgentsPage() {
                     { label: 'Confianza', value: salesMetrics?.avg_confidence_pct !== undefined ? `${salesMetrics?.avg_confidence_pct}%` : undefined },
                     { label: 'Con producto', value: salesMetrics?.product_recommendations },
                   ].map(({ label, value }) => (
-                    <div key={label} className="rounded-2xl border border-[rgba(17,17,16,0.06)] bg-white/80 px-2.5 py-2">
+                    <div key={label} className="rounded-2xl border border-[rgba(17,17,16,0.06)] bg-white px-2.5 py-2">
                       <p className="text-[10px] uppercase tracking-[0.10em] text-ink-400">{label}</p>
                       <p className="mt-0.5 text-[13px] font-semibold text-ink-800">{value !== undefined ? String(value) : '—'}</p>
                     </div>
@@ -1643,20 +1480,20 @@ export function AgentsPage() {
               </div>}
 
               {/* Connections */}
-              {selectedAiAgent === 'sales' && <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/80 p-3 shadow-card">
+              {selectedAiAgent === 'sales' && <div className="rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white p-3 shadow-card">
                 <div className="mb-3 rounded-2xl border border-brand-200/60 bg-brand-50/60 p-3">
                   <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">Fuentes comerciales</p>
                   <p className="mt-1 text-[11px] leading-relaxed text-brand-700">
                     Pagos, envios, descuentos y politicas ya no se configuran aqui. El agente los toma de la configuracion operativa y de Knowledge Base.
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <Link to="/onboarding" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                    <Link to="/onboarding" className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
                       Pagos
                     </Link>
-                    <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                    <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
                       Politicas
                     </Link>
-                    <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
+                    <Link to="/knowledge-base" className="rounded-full border border-brand-200/80 bg-white px-2.5 py-1 text-[10px] font-semibold text-brand-700 transition hover:bg-white">
                       KB
                     </Link>
                   </div>
@@ -1668,7 +1505,7 @@ export function AgentsPage() {
                     { title: 'Knowledge Base', text: 'FAQs, objeciones, políticas — la voz real del agente', to: '/knowledge-base' },
                   ].map((item) => (
                     <Link key={item.title} to={item.to}
-                      className="flex items-center justify-between gap-2 rounded-2xl border border-[rgba(17,17,16,0.06)] bg-white/80 px-3 py-2 transition hover:bg-white">
+                      className="flex items-center justify-between gap-2 rounded-2xl border border-[rgba(17,17,16,0.06)] bg-white px-3 py-2 transition hover:bg-white">
                       <div>
                         <p className="text-[12px] font-semibold text-ink-800">{item.title}</p>
                         <p className="text-[10px] text-ink-400">{item.text}</p>
@@ -1684,7 +1521,7 @@ export function AgentsPage() {
 
         {/* ── Human tab ── */}
         {activeTab === 'humanos' && (
-          <div className="min-h-0 flex-1 overflow-hidden rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white/70 shadow-card">
+          <div className="min-h-0 flex-1 overflow-hidden rounded-3xl border border-[rgba(17,17,16,0.08)] bg-white shadow-card">
             <div className="h-full overflow-auto">
               <table className="w-full min-w-[600px]">
                 <thead>
@@ -1701,7 +1538,7 @@ export function AgentsPage() {
                       {[40, 16, 14, 20].map((w, j) => <td key={j} className="px-4 py-3"><Skeleton className={`h-4 w-${w}`} /></td>)}
                     </tr>
                   )) : agents.map((agent) => (
-                    <tr key={agent.id} className="border-b border-[rgba(17,17,16,0.06)] transition hover:bg-[rgba(255,255,255,0.30)]">
+                    <tr key={agent.id} className="border-b border-[rgba(17,17,16,0.06)] transition hover:bg-[rgba(17,17,16,0.03)]">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">{getInitials(agent.nombre)}</div>
@@ -1729,11 +1566,11 @@ export function AgentsPage() {
                         ) : (
                           <div className="flex items-center gap-2">
                             <button onClick={() => { setEditAgent(agent); setModalOpen(true); }}
-                              className="flex items-center gap-1 rounded-full border border-[rgba(17,17,16,0.12)] bg-white/75 px-3 py-1.5 text-[11px] font-semibold text-ink-700 hover:bg-white">
+                              className="flex items-center gap-1 rounded-full border border-[rgba(17,17,16,0.12)] bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-700 hover:bg-white">
                               <Pencil size={11} /> Editar
                             </button>
                             <button onClick={() => setDeactivateId(agent.id)} disabled={togglingId === agent.id}
-                              className="flex items-center gap-1 rounded-full border border-[rgba(17,17,16,0.12)] bg-white/75 px-3 py-1.5 text-[11px] font-semibold text-ink-700 hover:bg-white disabled:opacity-50">
+                              className="flex items-center gap-1 rounded-full border border-[rgba(17,17,16,0.12)] bg-white px-3 py-1.5 text-[11px] font-semibold text-ink-700 hover:bg-white disabled:opacity-50">
                               {agent.activo ? <><ToggleRight size={13} className="text-emerald-600" /> Desactivar</> : <><ToggleLeft size={13} /> Activar</>}
                             </button>
                           </div>
