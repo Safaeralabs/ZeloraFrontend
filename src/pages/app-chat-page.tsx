@@ -27,6 +27,7 @@ type Settings = {
   socialVisibility: string;
   componentStyle: string;
   layoutTemplate: string;
+  catalogStyle: string;
   backgroundImageUrl: string;
   fontFamily: string;
   presentationStyle: string;
@@ -75,6 +76,7 @@ const DEFAULT_SETTINGS: Settings = {
   socialVisibility: 'auto',
   componentStyle: 'soft_cards',
   layoutTemplate: 'stack',
+  catalogStyle: 'grid',
   backgroundImageUrl: '',
   fontFamily: 'Plus Jakarta Sans',
   presentationStyle: 'bottom_sheet',
@@ -198,6 +200,7 @@ function mapApi(connection: AppChatConnectionApiItem): Settings {
     socialVisibility: connection.social_visibility,
     componentStyle: connection.component_style || 'soft_cards',
     layoutTemplate: normalizeLayoutTemplate(connection.layout_template),
+    catalogStyle: connection.catalog_style || 'grid',
     backgroundImageUrl: sanitizeMediaUrl(connection.background_image_url),
     fontFamily: connection.font_family,
     presentationStyle: connection.presentation_style,
@@ -660,6 +663,7 @@ function buildPreviewConfig(s: Settings, agentGreeting: string): AppChatPublicCo
     social_visibility: s.socialVisibility,
     component_style: s.componentStyle,
     layout_template: normalizeLayoutTemplate(s.layoutTemplate),
+    catalog_style: s.catalogStyle,
     ticker_enabled: s.tickerEnabled,
     ticker_text: s.tickerText,
     show_featured_products: s.showFeaturedProducts,
@@ -820,6 +824,7 @@ function AppChatPreviewCard({ s, agentGreeting, onAvatarClick, onHeroClick, comp
               inputRef={inputRef}
               onInputChange={() => {}}
               onSend={() => {}}
+              onQuickReply={() => {}}
               onOpenCatalog={() => {}}
               onCloseCatalog={() => {}}
               onCatalogQueryChange={() => {}}
@@ -1101,6 +1106,7 @@ export function AppChatPage() {
         social_visibility: settings.socialVisibility,
         component_style: settings.componentStyle,
         layout_template: settings.layoutTemplate,
+        catalog_style: settings.catalogStyle,
         background_image_url: safeBackgroundImageUrl,
         font_family: settings.fontFamily,
         presentation_style: settings.presentationStyle,
@@ -1660,6 +1666,26 @@ export function AppChatPage() {
 
                 <div className="pt-1"><Toggle label="Banner ticker" description="Muestra una cinta animada tipo Wall Street en la parte superior" checked={settings.tickerEnabled} onChange={(v) => set('tickerEnabled', v)} /></div>
                 <div className="pt-1"><Toggle label="Bloques de producto" description="Muestra hasta 3 productos destacados arriba del chat" checked={settings.showFeaturedProducts} onChange={(v) => set('showFeaturedProducts', v)} /></div>
+                <div className="pt-3">
+                  <p className="text-[12px] font-semibold text-ink-900">Estilo de catalogo</p>
+                  <p className="mt-0.5 text-[10.5px] leading-snug text-ink-400">Como se ve el panel &quot;Ver tienda&quot; cuando el cliente toca comprar</p>
+                  <div className="mt-2 inline-flex rounded-full bg-[rgba(17,17,16,0.05)] p-1">
+                    <button
+                      type="button"
+                      onClick={() => set('catalogStyle', 'grid')}
+                      className={`rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition ${settings.catalogStyle === 'grid' ? 'bg-[#111110] text-white' : 'text-ink-500'}`}
+                    >
+                      Grid
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => set('catalogStyle', 'list')}
+                      className={`rounded-full px-3.5 py-1.5 text-[11px] font-semibold transition ${settings.catalogStyle === 'list' ? 'bg-[#111110] text-white' : 'text-ink-500'}`}
+                    >
+                      Lista
+                    </button>
+                  </div>
+                </div>
               </div>
             </SectionCard>
             </div>

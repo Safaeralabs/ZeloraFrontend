@@ -61,6 +61,23 @@ export default {
         wide:  '0.12em',
         wider: '0.18em',
       },
+      keyframes: {
+        'shop-hint': {
+          '0%, 60%, 100%': { transform: 'scale(1)' },
+          '66%': { transform: 'scale(0.88)' },
+          '74%': { transform: 'scale(1.06)' },
+          '82%': { transform: 'scale(1)' },
+        },
+        'shop-ring': {
+          '0%, 58%': { opacity: '0', transform: 'scale(1)' },
+          '68%': { opacity: '0.55', transform: 'scale(1)' },
+          '100%': { opacity: '0', transform: 'scale(1.7)' },
+        },
+      },
+      animation: {
+        'shop-hint': 'shop-hint 3.6s ease-in-out infinite',
+        'shop-ring': 'shop-ring 3.6s ease-out infinite',
+      },
     }
   },
   plugins: []

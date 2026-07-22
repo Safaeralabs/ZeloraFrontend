@@ -44,6 +44,7 @@ const DEFAULT_CONFIG: AppChatPublicConfig = {
   social_visibility: 'auto',
   component_style: 'soft_cards',
   layout_template: 'stack',
+  catalog_style: 'grid',
   ticker_enabled: false,
   ticker_text: '',
   show_featured_products: true,
@@ -520,6 +521,7 @@ export function AppChatPublicPage() {
         inputRef={inputRef}
         onInputChange={setInput}
         onSend={() => void sendMessage()}
+        onQuickReply={(text) => void sendMessage({ messageText: text })}
         onOpenCatalog={openCatalog}
         onCloseCatalog={() => setCatalogOpen(false)}
         onCatalogQueryChange={setCatalogQuery}

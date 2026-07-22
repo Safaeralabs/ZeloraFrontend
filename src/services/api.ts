@@ -1083,6 +1083,7 @@ export interface AppChatConnectionApiItem {
   social_visibility: string;
   component_style: string;
   layout_template: string;
+  catalog_style: string;
   background_image_url: string;
   background_overlay: string;
   font_family: string;
@@ -1138,6 +1139,7 @@ export interface AppChatConnectionPayload {
   social_visibility?: string;
   component_style?: string;
   layout_template?: string;
+  catalog_style?: string;
   background_image_url?: string;
   background_overlay?: string;
   font_family?: string;
@@ -1191,6 +1193,7 @@ export interface AppChatPublicConfig {
   social_visibility: string;
   component_style: string;
   layout_template: string;
+  catalog_style: string;
   background_image_url: string;
   background_overlay: string;
   font_family: string;

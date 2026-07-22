@@ -55,6 +55,49 @@ export function formatCop(value: number) {
   return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
 }
 
+export type ProductPromotion = { active?: boolean; type?: 'percentage' | 'fixed'; value?: number; title?: string };
+
+export function getProductPromotion(product: PublicProductApiItem): ProductPromotion | undefined {
+  return product.attributes?.promotion as ProductPromotion | undefined;
+}
+
+export function getPromotionalPrice(basePrice: number, promotion: ProductPromotion | undefined) {
+  if (!promotion?.active || !promotion.value || basePrice <= 0) return 0;
+  if (promotion.type === 'fixed') return Math.max(basePrice - promotion.value, 0);
+  return Math.max(basePrice - basePrice * (promotion.value / 100), 0);
+}
+
+export function getPromotionBadgeLabel(promotion: ProductPromotion | undefined) {
+  if (!promotion?.active || !promotion.value) return '';
+  return promotion.type === 'fixed' ? `-${formatCop(promotion.value)}` : `-${promotion.value}%`;
+}
+
+export function normalizeCategoryKey(value: string) {
+  return value.trim().toLowerCase();
+}
+
+export function getCategoryOptions(products: PublicProductApiItem[]) {
+  const seen = new Map<string, string>();
+  for (const product of products) {
+    const raw = (product.category || '').trim();
+    if (!raw) continue;
+    const key = normalizeCategoryKey(raw);
+    if (!seen.has(key)) seen.set(key, raw);
+  }
+  return Array.from(seen.values()).sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+export function getProductStockBadge(product: PublicProductApiItem): { label: string; low: boolean } | null {
+  if (product.offer_type !== 'physical' || product.variants.length === 0) return null;
+  const available = product.variants.reduce(
+    (sum, v) => sum + Math.max((v.stock ?? 0) - (v.reserved ?? 0), 0),
+    0
+  );
+  if (available <= 0) return { label: 'Agotado', low: true };
+  if (available <= 5) return { label: `Últimas ${available}`, low: true };
+  return { label: 'Disponible', low: false };
+}
+
 export function getSocialItems(config: AppChatPublicConfig) {
   return [
     config.instagram_url ? { href: config.instagram_url, icon: <Instagram size={14} /> } : null,

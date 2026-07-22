@@ -8,6 +8,7 @@ import { AppChatMessageList } from './appchat-message-list';
 import {
   buildTickerLoop,
   getBackgroundFill,
+  getCategoryOptions,
   getComponentSkin,
   getFontStack,
   getPromoCardImage,
@@ -15,6 +16,15 @@ import {
   getSocialItems,
   normalizeLayoutTemplate,
 } from './appchat-utils';
+
+const WELCOME_MESSAGE_ID = '__appchat_welcome__';
+
+function buildQuickReplies(categoryOptions: string[]) {
+  const chips = ['Ver catálogo'];
+  chips.push(...categoryOptions.slice(0, 2));
+  chips.push('Envíos');
+  return chips;
+}
 
 type AppChatShellProps = {
   config: AppChatPublicConfig;
@@ -39,6 +49,7 @@ type AppChatShellProps = {
   onOpenCatalog: () => void;
   onCloseCatalog: () => void;
   onCatalogQueryChange: (value: string) => void;
+  onQuickReply?: (text: string) => void;
   onAskAbout: (product: PublicProductApiItem) => void;
   onAddToCart?: (product: PublicProductApiItem) => void;
   onSelectProduct?: (card: ChatProductCard) => void;
@@ -78,6 +89,7 @@ export function AppChatShell({
   onOpenCatalog,
   onCloseCatalog,
   onCatalogQueryChange,
+  onQuickReply,
   onAskAbout,
   onAddToCart,
   onSelectProduct,
@@ -121,23 +133,49 @@ export function AppChatShell({
     prevUserMessageCount.current = userMessageCount;
   }, [userMessageCount]);
 
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const categoryOptions = useMemo(() => getCategoryOptions(products), [products]);
+
   const filteredProducts = useMemo(() => {
     const query = catalogQuery.trim().toLowerCase();
     const sorted = [...products].sort((a, b) => {
-      const aIn = a.variants.some((v) => v.stock - v.reserved > 0);
-      const bIn = b.variants.some((v) => v.stock - v.reserved > 0);
+      const aIn = a.variants.some((v) => (v.stock ?? 0) - (v.reserved ?? 0) > 0);
+      const bIn = b.variants.some((v) => (v.stock ?? 0) - (v.reserved ?? 0) > 0);
       if (aIn !== bIn) return aIn ? -1 : 1;
       return a.title.localeCompare(b.title);
     });
-    if (!query) return sorted;
-    return sorted.filter((product) => {
+    const byCategory = categoryFilter
+      ? sorted.filter((product) => (product.category || '').trim().toLowerCase() === categoryFilter.toLowerCase())
+      : sorted;
+    if (!query) return byCategory;
+    return byCategory.filter((product) => {
       const haystack = [product.title, product.brand, product.category, ...(product.tags || []), ...(product.variants || []).map((v) => v.name)]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
       return haystack.includes(query);
     });
-  }, [catalogQuery, products]);
+  }, [catalogQuery, categoryFilter, products]);
+
+  const quickReplies = useMemo(() => buildQuickReplies(categoryOptions), [categoryOptions]);
+
+  const displayMessages = useMemo<MessageItem[]>(() => {
+    if (messages.length > 0 || !config.welcome_message) return messages;
+    return [{
+      id: WELCOME_MESSAGE_ID,
+      role: 'assistant',
+      content: config.welcome_message,
+      timestamp: new Date().toISOString(),
+    }];
+  }, [config.welcome_message, messages]);
+
+  function handleQuickReply(text: string) {
+    if (text === 'Ver catálogo') {
+      onOpenCatalog();
+      return;
+    }
+    onQuickReply?.(text);
+  }
 
   const productHrefMap = useMemo(
     () => new Map<string, PublicProductApiItem>(products.map((product) => [`/shop/${orgSlug}/${product.id}`, product])),
@@ -183,7 +221,7 @@ export function AppChatShell({
           ? 'border border-white/70 shadow-[0_10px_24px_rgba(15,23,42,0.08)] backdrop-blur-md'
           : 'border border-[rgba(17,17,16,0.08)] shadow-[0_10px_24px_rgba(15,23,42,0.06)]';
   const messageListProps = {
-    messages,
+    messages: displayMessages,
     typingMessage,
     isBotTyping,
     scrollerRef,
@@ -199,6 +237,21 @@ export function AppChatShell({
     onSubmitCompactCheckout,
     onConfirmOrder,
   };
+
+  const quickReplyRow = messages.length === 0 && quickReplies.length > 0 ? (
+    <div className="flex flex-wrap gap-1.5 pb-2.5">
+      {quickReplies.map((label) => (
+        <button
+          key={label}
+          type="button"
+          onClick={() => handleQuickReply(label)}
+          className="rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-3 py-1.5 text-[10.5px] font-semibold text-ink-700 transition hover:bg-[rgba(17,17,16,0.04)]"
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  ) : null;
 
   const chatInputProps = {
     input,
@@ -345,17 +398,15 @@ export function AppChatShell({
             />
           </a>
         ))}
-        <a
-          href="#catalogo"
-          onClick={(e) => { e.preventDefault(); onOpenCatalog(); }}
-          className={`flex shrink-0 flex-col items-center justify-center px-2 py-3 text-center ${carouselCardClass} ${storeButtonClass}`}
-          style={{ width: `${productCardWidth}px` }}
+        <button
+          type="button"
+          onClick={onOpenCatalog}
+          aria-label="Ver tienda"
+          className="relative flex h-[30px] w-[30px] shrink-0 items-center justify-center self-center rounded-full border border-[rgba(17,17,16,0.16)] text-ink-700 transition hover:opacity-90"
         >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/70 text-ink-900">
-            <ShoppingBag size={15} />
-          </span>
-          <span className="mt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-500">Ver tienda</span>
-        </a>
+          <span className="pointer-events-none absolute inset-0 animate-shop-ring rounded-full border border-[rgba(17,17,16,0.35)] motion-reduce:animate-none" />
+          <ShoppingBag size={13} className="relative animate-shop-hint motion-reduce:animate-none" />
+        </button>
       </div>
     </div>
   ) : null;
@@ -557,10 +608,15 @@ export function AppChatShell({
                         <img src={getPromoCardImage(product, index)} alt={product.title} className="aspect-[0.74] h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
                       </a>
                     ))}
-                    <a href="#catalogo" onClick={(e) => { e.preventDefault(); onOpenCatalog(); }} className={`flex shrink-0 flex-col items-center justify-center px-1.5 py-2 text-center ${carouselCardClass} ${storeButtonClass}`} style={{ width: `${productCardWidth - 14}px` }}>
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/70 text-ink-900"><ShoppingBag size={10} /></span>
-                      <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.14em] text-ink-500">Ver</span>
-                    </a>
+                    <button
+                      type="button"
+                      onClick={onOpenCatalog}
+                      aria-label="Ver tienda"
+                      className="relative flex h-[26px] w-[26px] shrink-0 items-center justify-center self-center rounded-full border border-[rgba(17,17,16,0.16)] text-ink-700"
+                    >
+                      <span className="pointer-events-none absolute inset-0 animate-shop-ring rounded-full border border-[rgba(17,17,16,0.35)] motion-reduce:animate-none" />
+                      <ShoppingBag size={11} className="relative animate-shop-hint motion-reduce:animate-none" />
+                    </button>
                   </div>
                 </div>
               ) : null}
@@ -569,6 +625,7 @@ export function AppChatShell({
             <div className="mx-3 mt-3 flex min-h-0 flex-1 flex-col overflow-hidden border-t border-[rgba(17,17,16,0.05)] pt-3">
               <AppChatMessageList {...messageListProps} />
               <div className="shrink-0 border-t border-[rgba(17,17,16,0.05)] pt-2.5">
+                {quickReplyRow}
                 {error ? <p className="mb-1.5 text-xs text-rose-600">{error}</p> : null}
                 <AppChatChatInput {...chatInputProps} showGradientLine />
               </div>
@@ -582,7 +639,11 @@ export function AppChatShell({
             orgSlug={orgSlug}
             heroHeight={heroHeight}
             scrollerRef={catalogScrollerRef}
+            catalogStyle={config.catalog_style}
+            categoryOptions={categoryOptions}
+            categoryFilter={categoryFilter}
             onQueryChange={onCatalogQueryChange}
+            onCategoryFilterChange={setCategoryFilter}
             onClose={onCloseCatalog}
             onAskAbout={onAskAbout}
             onAddToCart={onAddToCart}
@@ -749,6 +810,7 @@ export function AppChatShell({
           <div className={chatZoneClass}>
             <AppChatMessageList {...messageListProps} />
             <div className="shrink-0 border-t border-[rgba(17,17,16,0.05)] pt-3">
+              {quickReplyRow}
               {error ? <p className="mb-2 text-sm text-rose-600">{error}</p> : null}
               <AppChatChatInput {...chatInputProps} showGradientLine />
             </div>
@@ -761,7 +823,11 @@ export function AppChatShell({
             orgSlug={orgSlug}
             heroHeight={collapsed ? 0 : heroHeight}
             scrollerRef={catalogScrollerRef}
+            catalogStyle={config.catalog_style}
+            categoryOptions={categoryOptions}
+            categoryFilter={categoryFilter}
             onQueryChange={onCatalogQueryChange}
+            onCategoryFilterChange={setCategoryFilter}
             onClose={onCloseCatalog}
             onAskAbout={onAskAbout}
             onAddToCart={onAddToCart}
