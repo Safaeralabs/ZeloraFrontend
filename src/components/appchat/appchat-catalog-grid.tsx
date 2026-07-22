@@ -89,17 +89,17 @@ export function AppChatCatalogGrid({
               <PriceBlock product={product} />
               <StockTag product={product} />
               {onAskAbout ? (
-                <div className="mt-2 flex gap-1.5">
+                <div className="mt-2 flex items-center gap-1">
                   <a
                     href={`/shop/${orgSlug}/${product.id}/comprar`}
-                    className="flex-1 rounded-full bg-[#111110] px-2 py-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-white"
+                    className="min-w-0 flex-1 truncate rounded-full bg-[#111110] px-1.5 py-1.5 text-center text-[9px] font-semibold uppercase tracking-[0.04em] text-white"
                   >
                     Comprar
                   </a>
                   <button
                     type="button"
                     onClick={() => onAskAbout(product)}
-                    className="flex-1 rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-2 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-700"
+                    className="min-w-0 flex-1 truncate rounded-full border border-[rgba(17,17,16,0.10)] bg-white px-1.5 py-1.5 text-[9px] font-semibold uppercase tracking-[0.04em] text-ink-700"
                   >
                     Preguntar
                   </button>
@@ -107,11 +107,11 @@ export function AppChatCatalogGrid({
                     <button
                       type="button"
                       onClick={() => onAddToCart(product)}
-                      className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full border border-[rgba(17,17,16,0.12)] bg-white text-ink-800 transition hover:bg-[rgba(17,17,16,0.05)]"
+                      className="inline-flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border border-[rgba(17,17,16,0.12)] bg-white text-ink-800 transition hover:bg-[rgba(17,17,16,0.05)]"
                       aria-label={`Agregar ${product.title} al carrito`}
                       title="Agregar al carrito"
                     >
-                      <Plus size={13} />
+                      <Plus size={11} />
                     </button>
                   ) : null}
                 </div>
