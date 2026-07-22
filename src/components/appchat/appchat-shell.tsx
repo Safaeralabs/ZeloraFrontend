@@ -133,6 +133,13 @@ export function AppChatShell({
     prevUserMessageCount.current = userMessageCount;
   }, [userMessageCount]);
 
+  // Opening the catalog always collapses the portada first — otherwise the
+  // panel's top offset stacks on top of the (still expanded) identity block
+  // and the product grid is left with barely any height to show info in.
+  useEffect(() => {
+    if (catalogOpen) setCollapsed(true);
+  }, [catalogOpen]);
+
   const [categoryFilter, setCategoryFilter] = useState('');
   const categoryOptions = useMemo(() => getCategoryOptions(products), [products]);
 
