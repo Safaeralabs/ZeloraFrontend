@@ -828,13 +828,16 @@ const CONTROL_IMAGES = [shotCatalog, shotInbox, shotAnalytics];
 
 /* ─── Language toggle ───────────────────────────────────────── */
 
+const LANG_FLAGS: Record<Lang, string> = { es: '🇪🇸', en: '🇬🇧' };
+
 function LangToggle({ lang, onChange, ariaLabel }: { lang: Lang; onChange: (l: Lang) => void; ariaLabel: string }) {
   return (
     <div role="group" aria-label={ariaLabel} className="flex items-center gap-0.5 rounded-full p-1" style={GLASS}>
       {(['es', 'en'] as const).map((l) => (
         <button key={l} onClick={() => onChange(l)}
-          className="rounded-full px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.04em] transition-all"
+          className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.04em] transition-all ${lang === l ? '' : 'opacity-55 grayscale hover:opacity-80'}`}
           style={lang === l ? { background: GRADIENT, color: '#fff' } : { color: 'rgba(255,255,255,0.55)' }}>
+          <span aria-hidden className="text-[14px] leading-none">{LANG_FLAGS[l]}</span>
           {l}
         </button>
       ))}
