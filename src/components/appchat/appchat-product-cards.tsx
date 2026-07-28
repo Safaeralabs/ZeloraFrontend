@@ -15,10 +15,10 @@ const AUTO_ADVANCE_MS = 2600;
 
 export function AppChatProductCards({
   payload,
-  onSelect,
+  orgSlug,
 }: {
   payload: ChatProductListPayload;
-  onSelect: (card: ChatProductCard) => void;
+  orgSlug: string;
 }) {
   const products = payload.products.slice(0, 3);
   const [index, setIndex] = useState(0);
@@ -47,10 +47,9 @@ export function AppChatProductCards({
             style={{ width: `${products.length * 100}%`, transform: `translateX(-${(index * 100) / products.length}%)` }}
           >
             {products.map((card, i) => (
-              <button
+              <a
                 key={card.id}
-                type="button"
-                onClick={() => onSelect(card)}
+                href={`/shop/${orgSlug}/${card.id}`}
                 className="relative h-full shrink-0 text-left"
                 style={{ width: `${100 / products.length}%` }}
               >
@@ -75,7 +74,7 @@ export function AppChatProductCards({
                     </p>
                   ) : null}
                 </div>
-              </button>
+              </a>
             ))}
           </div>
         </div>

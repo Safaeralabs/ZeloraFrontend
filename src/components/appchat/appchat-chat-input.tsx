@@ -1,5 +1,6 @@
+import { useRef } from 'react';
 import type { RefObject } from 'react';
-import { SendHorizonal } from 'lucide-react';
+import { ImagePlus, SendHorizonal } from 'lucide-react';
 
 export function AppChatChatInput({
   input,
@@ -13,6 +14,8 @@ export function AppChatChatInput({
   showGradientLine,
   onChange,
   onSend,
+  onAttachImage,
+  attachingImage,
 }: {
   input: string;
   sending: boolean;
@@ -25,7 +28,10 @@ export function AppChatChatInput({
   showGradientLine?: boolean;
   onChange: (value: string) => void;
   onSend: () => void;
+  onAttachImage?: (file: File) => void;
+  attachingImage?: boolean;
 }) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const shellClass =
     componentStyle === 'neo_brutalism'
       ? 'rounded-[18px] border-2 border-[#111110] bg-white/82 px-3 shadow-[4px_4px_0_#111110]'
@@ -46,6 +52,32 @@ export function AppChatChatInput({
 
   return (
     <div className={`flex items-center gap-3 ${shellClass}`}>
+      {onAttachImage ? (
+        <>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) onAttachImage(file);
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={sending || attachingImage}
+            aria-label="Adjuntar foto"
+            title="Adjuntar foto"
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition disabled:opacity-40 ${sendButtonClass}`}
+            style={{ color: primaryColor }}
+          >
+            <ImagePlus size={16} className={attachingImage ? 'animate-pulse' : ''} />
+          </button>
+        </>
+      ) : null}
       <div className="relative flex-1">
         {!input ? (
           <span

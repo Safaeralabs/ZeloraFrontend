@@ -8,7 +8,6 @@ import type {
   AppChatPublicConfig,
   ChatCheckoutCompactPayload,
   ChatCheckoutShippingFormPayload,
-  ChatProductCard,
   ChatUiPayload,
   MessageItem,
   PublicProductApiItem,
@@ -88,6 +87,7 @@ export function AppChatPublicPage() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [attachingImage, setAttachingImage] = useState(false);
   const [sessionToken, setSessionToken] = useState('');
   const [isBotTyping, setIsBotTyping] = useState(false);
   const [typingMessage, setTypingMessage] = useState<MessageItem | null>(null);
@@ -366,10 +366,19 @@ export function AppChatPublicPage() {
   async function sendMessage(options?: {
     messageText?: string;
     structuredPayload?: AppChatInboundPayload['structured_payload'];
+    mediaUrl?: string;
+    mediaType?: string;
   }) {
-    const message = options?.messageText?.trim() || input.trim();
+    const message = options?.messageText?.trim() || input.trim() || (options?.mediaUrl ? 'Te comparto una foto' : '');
     if (!message || sending) return;
-    const optimistic: MessageItem = { id: `user-${Date.now()}`, role: 'user', content: message, timestamp: new Date().toISOString() };
+    const optimistic: MessageItem = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: message,
+      timestamp: new Date().toISOString(),
+      media_url: options?.mediaUrl,
+      media_type: options?.mediaType,
+    };
     shouldAutoScrollRef.current = true;
     setMessages((current) => [...current, optimistic]);
     setInput('');
@@ -382,6 +391,8 @@ export function AppChatPublicPage() {
         session_id: sessionId,
         session_token: sessionToken,
         message,
+        media_url: options?.mediaUrl,
+        media_type: options?.mediaType,
         platform: 'unknown',
         structured_payload: options?.structuredPayload,
       });
@@ -401,6 +412,21 @@ export function AppChatPublicPage() {
       clearBotAnimationTimers();
     } finally {
       setSending(false);
+    }
+  }
+
+  async function attachImage(file: File) {
+    if (sending || attachingImage || !sessionToken) return;
+    setError('');
+    setAttachingImage(true);
+    try {
+      const upload = await api.uploadAppChatCustomerMedia(orgSlug, sessionId, sessionToken, file);
+      setCatalogOpen(false);
+      await sendMessage({ mediaUrl: upload.url, mediaType: upload.content_type });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo enviar la foto.');
+    } finally {
+      setAttachingImage(false);
     }
   }
 
@@ -428,14 +454,6 @@ export function AppChatPublicPage() {
           product_id: product.id,
         },
       },
-    });
-  }
-
-  function selectProduct(card: ChatProductCard) {
-    setCatalogOpen(false);
-    void sendMessage({
-      messageText: card.selection_message,
-      structuredPayload: card.selection_payload,
     });
   }
 
@@ -521,13 +539,14 @@ export function AppChatPublicPage() {
         inputRef={inputRef}
         onInputChange={setInput}
         onSend={() => void sendMessage()}
+        onAttachImage={(file) => void attachImage(file)}
+        attachingImage={attachingImage}
         onQuickReply={(text) => void sendMessage({ messageText: text })}
         onOpenCatalog={openCatalog}
         onCloseCatalog={() => setCatalogOpen(false)}
         onCatalogQueryChange={setCatalogQuery}
         onAskAbout={askAboutProduct}
         onAddToCart={addProductToCart}
-        onSelectProduct={selectProduct}
         onSubmitShippingForm={submitShippingForm}
         onSubmitCompactCheckout={submitCompactCheckout}
         onConfirmOrder={confirmOrder}

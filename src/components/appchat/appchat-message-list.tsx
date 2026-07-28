@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { RefObject } from 'react';
-import type { AppChatPublicConfig, ChatCheckoutCompactPayload, ChatCheckoutShippingFormPayload, ChatProductCard, MessageItem, PublicProductApiItem } from '../../services/api';
+import type { AppChatPublicConfig, ChatCheckoutCompactPayload, ChatCheckoutShippingFormPayload, MessageItem, PublicProductApiItem } from '../../services/api';
 import { AppChatProductCards } from './appchat-product-cards';
 import { formatTime, renderRichMessage } from './appchat-utils';
 import './appchat-escalation.css';
@@ -191,7 +191,7 @@ export function AppChatMessageList({
   bubbleTextClass,
   productHrefMap,
   config,
-  onSelectProduct,
+  orgSlug,
   onSubmitShippingForm,
   onSubmitCompactCheckout,
   onConfirmOrder,
@@ -207,7 +207,7 @@ export function AppChatMessageList({
   bubbleTextClass: string;
   productHrefMap: Map<string, PublicProductApiItem>;
   config: Pick<AppChatPublicConfig, 'user_bubble_color' | 'agent_bubble_color' | 'header_logo_url' | 'app_name' | 'primary_color' | 'component_style'>;
-  onSelectProduct?: (card: ChatProductCard) => void;
+  orgSlug: string;
   onSubmitShippingForm?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
   onSubmitCompactCheckout?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
   onConfirmOrder?: () => void;
@@ -255,6 +255,13 @@ export function AppChatMessageList({
                     className={userBubbleClass}
                     style={userBubbleStyle}
                   >
+                    {message.media_url && message.media_type?.startsWith('image/') ? (
+                      <img
+                        src={message.media_url}
+                        alt="Foto enviada"
+                        className="mb-1.5 max-h-56 w-full rounded-[12px] object-cover"
+                      />
+                    ) : null}
                     {renderRichMessage(message.content, bubbleTextClass, userTextClass, resolveProduct)}
                   </div>
                   <span className="px-1 text-[10px] text-slate-400">{formatTime(message.timestamp)}</span>
@@ -279,8 +286,8 @@ export function AppChatMessageList({
                           </button>
                         </div>
                       ) : null}
-                      {message.ui_payload?.type === 'product_list' && onSelectProduct ? (
-                        <AppChatProductCards payload={message.ui_payload} onSelect={onSelectProduct} />
+                      {message.ui_payload?.type === 'product_list' ? (
+                        <AppChatProductCards payload={message.ui_payload} orgSlug={orgSlug} />
                       ) : null}
                       {message.ui_payload?.type === 'checkout_shipping_form' && onSubmitShippingForm ? (
                         <ShippingFormCard payload={message.ui_payload} onSubmit={onSubmitShippingForm} />

@@ -1,7 +1,7 @@
 import type { CSSProperties, RefObject } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, ChevronDown, ChevronUp, ShoppingBag } from 'lucide-react';
-import type { AppChatPublicConfig, ChatCheckoutCompactPayload, ChatProductCard, MessageItem, PublicProductApiItem } from '../../services/api';
+import type { AppChatPublicConfig, ChatCheckoutCompactPayload, MessageItem, PublicProductApiItem } from '../../services/api';
 import { AppChatCatalogPanel } from './appchat-catalog-grid';
 import { AppChatChatInput } from './appchat-chat-input';
 import { AppChatMessageList } from './appchat-message-list';
@@ -46,13 +46,14 @@ type AppChatShellProps = {
   inputRef: RefObject<HTMLInputElement | null>;
   onInputChange: (value: string) => void;
   onSend: () => void;
+  onAttachImage?: (file: File) => void;
+  attachingImage?: boolean;
   onOpenCatalog: () => void;
   onCloseCatalog: () => void;
   onCatalogQueryChange: (value: string) => void;
   onQuickReply?: (text: string) => void;
   onAskAbout: (product: PublicProductApiItem) => void;
   onAddToCart?: (product: PublicProductApiItem) => void;
-  onSelectProduct?: (card: ChatProductCard) => void;
   onSubmitShippingForm?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
   onSubmitCompactCheckout?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
   onConfirmOrder?: () => void;
@@ -86,13 +87,14 @@ export function AppChatShell({
   inputRef,
   onInputChange,
   onSend,
+  onAttachImage,
+  attachingImage = false,
   onOpenCatalog,
   onCloseCatalog,
   onCatalogQueryChange,
   onQuickReply,
   onAskAbout,
   onAddToCart,
-  onSelectProduct,
   onSubmitShippingForm,
   onSubmitCompactCheckout,
   onConfirmOrder,
@@ -239,7 +241,7 @@ export function AppChatShell({
     bubbleTextClass,
     productHrefMap,
     config,
-    onSelectProduct,
+    orgSlug,
     onSubmitShippingForm,
     onSubmitCompactCheckout,
     onConfirmOrder,
@@ -271,6 +273,8 @@ export function AppChatShell({
     placeholderVisible,
     onChange: onInputChange,
     onSend,
+    onAttachImage,
+    attachingImage,
   };
 
   const cartItemCount = (cartSummary?.cart_items || []).reduce((acc, item) => acc + Number(item.qty || 0), 0);

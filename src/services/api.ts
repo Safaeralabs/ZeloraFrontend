@@ -245,6 +245,8 @@ export interface MessageItem {
   role: string;
   content: string;
   timestamp: string;
+  media_url?: string | null;
+  media_type?: string | null;
   ui_payload?: ChatUiPayload | null;
 }
 
@@ -1222,6 +1224,8 @@ export interface AppChatInboundPayload {
   session_id: string;
   session_token?: string;
   message: string;
+  media_url?: string;
+  media_type?: string;
   platform?: 'ios' | 'android' | 'unknown';
   app_user_id?: string;
   nombre?: string;
@@ -2156,6 +2160,17 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+  uploadAppChatCustomerMedia: (orgSlug: string, sessionId: string, sessionToken: string, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('organization_slug', orgSlug);
+    formData.append('session_id', sessionId);
+    formData.append('session_token', sessionToken);
+    return fetchApi<{ url: string; content_type: string }>('/api/channels/appchat/upload-customer-media/', {
+      method: 'POST',
+      body: formData,
+    });
+  },
   getAppChatConversation: (orgSlug: string, sessionId: string, sessionToken: string) =>
     fetchCached(`public-appchat-conversation:${orgSlug}:${sessionId}:${sessionToken}`, () =>
       fetchApi<WebChatInboundResponse>(
