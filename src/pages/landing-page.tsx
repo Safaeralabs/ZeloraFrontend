@@ -296,6 +296,29 @@ function Marquee({ items }: { items: string[] }) {
   );
 }
 
+/* ─── "El impacto" — 3 numbered result cards ────────────────── */
+
+function ImpactSection({ copy }: { copy: LandingCopy['impact'] }) {
+  return (
+    <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+      <SectionHeading eyebrow={copy.eyebrow} title={copy.title} />
+      <div className="mt-9 grid gap-5 sm:grid-cols-3">
+        {copy.cards.map((card, i) => (
+          <Reveal key={card.title} delay={i * 0.09}>
+            <div className="relative flex h-full flex-col gap-3 rounded-[22px] p-6" style={GLASS}>
+              <span aria-hidden className="font-sans text-[15px] font-black tracking-[-0.02em]" style={{ color: VIOLET_LIGHT }}>
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <h3 className="font-sans text-[17px] font-extrabold text-white">{card.title}</h3>
+              <p className="text-[13.5px] leading-relaxed text-white/62">{card.body}</p>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /* ─── Mini-store: the link in your bio ──────────────────────── */
 
 /** Instagram-style bio mock highlighting the store link. */
@@ -522,17 +545,37 @@ function VoiceSection({ copy }: { copy: LandingCopy['voice'] }) {
 /* ─── Superpowers bento ─────────────────────────────────────── */
 
 function AIFeaturesSection({ copy }: { copy: LandingCopy['ai'] }) {
+  const [active, setActive] = useState(0);
+  const category = copy.categories[active];
+  const hasBig = category.features.some((f) => f.big);
+  const colsClass = hasBig
+    ? 'sm:grid-cols-2 lg:grid-cols-3'
+    : category.features.length === 4
+      ? 'sm:grid-cols-2 lg:grid-cols-4'
+      : 'sm:grid-cols-2 lg:grid-cols-3';
+
   return (
     <section id="ia" className="mx-auto max-w-6xl scroll-mt-8 px-5 py-20 sm:px-8 sm:py-24">
       <SectionHeading eyebrow={copy.eyebrow} title={copy.title} lead={copy.lead} center={false} />
-      <div className="mt-9 grid grid-flow-row-dense auto-rows-[1fr] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {copy.features.map((f, i) => (
-          <Reveal key={f.title} delay={(i % 4) * 0.05} className={f.span}>
-            <div className={`zl-card relative flex h-full flex-col gap-2.5 overflow-hidden rounded-[22px] p-6 ${f.big ? '' : ''}`}
+      <div className="mt-9 flex flex-wrap gap-2">
+        {copy.categories.map((c, i) => (
+          <button key={c.id} onClick={() => setActive(i)}
+            className="rounded-full px-5 py-2.5 text-[13px] font-bold transition-all"
+            style={i === active
+              ? { background: GRADIENT, color: '#fff', boxShadow: '0 8px 28px rgba(124,58,237,0.4)' }
+              : { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.10)', color: 'rgba(255,255,255,0.65)' }}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <div className={`mt-6 grid grid-cols-1 gap-4 ${colsClass}`}>
+        {category.features.map((f) => (
+          <Reveal key={`${category.id}-${f.title}`} className={f.big ? 'sm:col-span-2 lg:col-span-2' : undefined}>
+            <div className="zl-card relative flex h-full flex-col gap-2.5 overflow-hidden rounded-[22px] p-6"
               style={f.big
                 ? { background: `linear-gradient(150deg, rgba(124,58,237,0.28), rgba(236,72,153,0.14)), rgba(255,255,255,0.03)`, border: '1px solid rgba(167,139,250,0.28)', backdropFilter: 'blur(12px)' }
                 : GLASS}>
-              {!f.big && <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: GRADIENT, opacity: f.span ? 1 : 0.35 }} />}
+              {!f.big && <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: GRADIENT, opacity: 0.35 }} />}
               <span className="flex h-11 w-11 items-center justify-center rounded-xl"
                 style={{ background: 'rgba(124,58,237,0.16)', border: '1px solid rgba(167,139,250,0.28)' }}>
                 <f.icon size={20} style={{ color: VIOLET_LIGHT }} />
@@ -933,6 +976,9 @@ export default function LandingPage() {
 
           <PhoneShowcase key={lang} phone={copy.phone} />
         </header>
+
+        {/* ═══ El impacto ═══ */}
+        <ImpactSection copy={copy.impact} />
 
         {/* ═══ Superpowers marquee ═══ */}
         <Marquee items={copy.marquee} />

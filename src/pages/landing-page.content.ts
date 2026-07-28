@@ -24,6 +24,10 @@ export type Faq = { q: string; a: string };
 
 export type ControlCard = { alt: string; title: string; body: string };
 
+export type ImpactCard = { title: string; body: string };
+
+export type FeatCategory = { id: string; label: string; features: Feat[] };
+
 export type StoreTile = { name: string; price: string; from: string; to: string };
 
 export interface LandingCopy {
@@ -47,6 +51,7 @@ export interface LandingCopy {
     closedTitle: string; closedSubtitle: string;
   };
   marquee: string[];
+  impact: { eyebrow: string; title: string; cards: ImpactCard[] };
   miniStore: { eyebrow: string; title: string; lead: string; features: { icon: typeof Link2; title: string; body: string }[] };
   igBio: {
     statLabels: [string, string, string];
@@ -58,7 +63,7 @@ export interface LandingCopy {
     toggleRobot: string; toggleBrand: string;
     robotChat: ChatStep[]; brandChat: ChatStep[]; chips: string[];
   };
-  ai: { eyebrow: string; title: string; lead: string; features: Feat[]; bigCardChat: ChatStep[] };
+  ai: { eyebrow: string; title: string; lead: string; bigCardChat: ChatStep[]; categories: FeatCategory[] };
   howItWorks: { eyebrow: string; title: string; steps: { icon: typeof Upload; title: string; body: string }[] };
   pricing: {
     eyebrow: string; title: string; lead: string;
@@ -129,6 +134,14 @@ const es: LandingCopy = {
     'Hace seguimiento', 'Sabe tu stock', 'Recuerda al cliente', 'Lee fotos de producto',
     'Aprende con cada venta', 'Sabe cuándo llamarte', 'Atiende a toda hora', 'Todo en COP',
   ],
+  impact: {
+    eyebrow: 'El impacto', title: 'Lo que cambia desde el primer día',
+    cards: [
+      { title: 'Vende mientras no estás', body: 'Tu vendedor responde, asesora y cierra el pedido a cualquier hora — vos seguís con lo tuyo.' },
+      { title: 'Habla como tu marca', body: 'Aprende tu tono real: tus saludos, tus precios, tus emojis. Nunca suena a bot.' },
+      { title: 'Nunca inventa', body: 'Solo ofrece lo que está en tu catálogo real. Si no lo vendes, no lo promete.' },
+    ],
+  },
   miniStore: {
     eyebrow: 'Tu mini-tienda', title: 'El link de tu bio, ahora vende',
     lead: 'Tus clientes tocan un link, ven tus productos con precio en COP y el vendedor con IA los atiende ahí mismo. Sin página web, sin apps, sin código.',
@@ -213,21 +226,36 @@ const es: LandingCopy = {
   ai: {
     eyebrow: 'No es un bot de respuestas', title: 'Los superpoderes de tu vendedor',
     lead: 'Cada uno responde un miedo o desbloquea una venta. Todo esto ya viene incluido.',
-    features: [
-      { icon: Fingerprint, title: 'Habla con tu voz', body: 'Aprende tu estilo de tus chats reales: saludo, «35mil», muletillas, emojis y hasta tu ritmo de mensajes.', span: 'sm:col-span-2 lg:row-span-2', big: true },
-      { icon: ShieldCheck, title: 'Nunca inventa', body: 'Solo tu catálogo, tus precios y tus promos reales. No promete lo que no vendes.', span: 'lg:col-span-2' },
-      { icon: Target, title: 'Cierra la venta', body: 'Responde el «está caro» y arma el pedido en COP sin sacar al cliente del chat.' },
-      { icon: TrendingUp, title: 'Sube el ticket', body: 'Sabe qué combina con qué: ofrece el combo o la alternativa premium.' },
-      { icon: Brain, title: 'Aprende sola', body: 'Con cada pedido cerrado y cada corrección humana, vende un poco mejor.', span: 'lg:col-span-2' },
-      { icon: Repeat, title: 'Hace seguimiento', body: 'Vuelve por el «déjame pensarlo» en tu voz, cuando tú decidas.' },
-      { icon: Package, title: 'Sabe tu stock', body: 'No vende lo agotado; descuenta al confirmar el pedido.' },
-      { icon: History, title: 'Recuerda al cliente', body: 'Reconoce a quien ya compró y su historial entre conversaciones.' },
-      { icon: Camera, title: 'Lee fotos de producto', body: 'Subes una foto y arma la ficha: nombre, categoría y detalles. Cargar tu catálogo en segundos.', span: 'lg:col-span-2' },
-      { icon: LifeBuoy, title: 'Sabe cuándo pedir ayuda', body: 'Detecta casos sensibles y te pasa el chat con todo el contexto.' },
-    ],
     bigCardChat: [
       { from: 'agent', text: 'Holaa cómo vas 🫶🏻' },
       { from: 'agent', text: 'Están en **35mil** ✨ De qué color las quieres ?' },
+    ],
+    categories: [
+      {
+        id: 'voz', label: 'Suena a vos',
+        features: [
+          { icon: Fingerprint, title: 'Habla con tu voz', body: 'Aprende tu estilo de tus chats reales: saludo, «35mil», muletillas, emojis y hasta tu ritmo de mensajes.', big: true },
+          { icon: ShieldCheck, title: 'Nunca inventa', body: 'Solo tu catálogo, tus precios y tus promos reales. No promete lo que no vendes.' },
+          { icon: History, title: 'Recuerda al cliente', body: 'Reconoce a quien ya compró y su historial entre conversaciones.' },
+        ],
+      },
+      {
+        id: 'vende', label: 'Vende más',
+        features: [
+          { icon: Target, title: 'Cierra la venta', body: 'Responde el «está caro» y arma el pedido en COP sin sacar al cliente del chat.' },
+          { icon: TrendingUp, title: 'Sube el ticket', body: 'Sabe qué combina con qué: ofrece el combo o la alternativa premium.' },
+          { icon: Repeat, title: 'Hace seguimiento', body: 'Vuelve por el «déjame pensarlo» en tu voz, cuando tú decidas.' },
+          { icon: Package, title: 'Sabe tu stock', body: 'No vende lo agotado; descuenta al confirmar el pedido.' },
+        ],
+      },
+      {
+        id: 'soporte', label: 'Nunca te deja solo',
+        features: [
+          { icon: Brain, title: 'Aprende sola', body: 'Con cada pedido cerrado y cada corrección humana, vende un poco mejor.' },
+          { icon: Camera, title: 'Lee fotos de producto', body: 'Subes una foto y arma la ficha: nombre, categoría y detalles. Cargar tu catálogo en segundos.' },
+          { icon: LifeBuoy, title: 'Sabe cuándo pedir ayuda', body: 'Detecta casos sensibles y te pasa el chat con todo el contexto.' },
+        ],
+      },
     ],
   },
   howItWorks: {
@@ -355,6 +383,14 @@ const en: LandingCopy = {
     'Follows up', 'Knows your stock', 'Remembers the customer', 'Reads product photos',
     'Learns from every sale', 'Knows when to call you', 'Available around the clock', 'Everything in COP',
   ],
+  impact: {
+    eyebrow: 'The impact', title: 'What changes from day one',
+    cards: [
+      { title: "Sells while you're away", body: 'Your seller answers, advises, and closes the order any time of day — you keep doing your thing.' },
+      { title: 'Sounds like your brand', body: "Learns your real tone: your greetings, your prices, your emojis. Never sounds like a bot." },
+      { title: 'Never makes things up', body: "Only offers what's in your real catalog. If you don't sell it, it won't promise it." },
+    ],
+  },
   miniStore: {
     eyebrow: 'Your mini-store', title: 'The link in your bio, now selling',
     lead: 'Your customers tap a link, see your products priced in COP, and the AI seller helps them right there. No website, no apps, no code.',
@@ -439,21 +475,36 @@ const en: LandingCopy = {
   ai: {
     eyebrow: "It's not an FAQ bot", title: "Your seller's superpowers",
     lead: 'Each one answers a fear or unlocks a sale. All of this comes included.',
-    features: [
-      { icon: Fingerprint, title: 'Speaks in your voice', body: 'Learns your style from your real chats: your greeting, "35k", filler words, emojis, and even your messaging rhythm.', span: 'sm:col-span-2 lg:row-span-2', big: true },
-      { icon: ShieldCheck, title: 'Never makes things up', body: "Only your real catalog, prices, and promos. It never promises what you don't sell.", span: 'lg:col-span-2' },
-      { icon: Target, title: 'Closes the sale', body: 'Handles "it\'s expensive" and builds the order in COP without ever leaving the chat.' },
-      { icon: TrendingUp, title: 'Increases order value', body: 'Knows what pairs with what: offers the combo or the premium alternative.' },
-      { icon: Brain, title: 'Learns on its own', body: 'With every closed order and every human correction, it sells a little better.', span: 'lg:col-span-2' },
-      { icon: Repeat, title: 'Follows up', body: 'Comes back for the "let me think about it" in your voice, whenever you decide.' },
-      { icon: Package, title: 'Knows your stock', body: "Won't sell what's sold out; deducts stock when the order is confirmed." },
-      { icon: History, title: 'Remembers the customer', body: 'Recognizes repeat buyers and their history across conversations.' },
-      { icon: Camera, title: 'Reads product photos', body: 'Upload a photo and it builds the listing: name, category, and details. Load your catalog in seconds.', span: 'lg:col-span-2' },
-      { icon: LifeBuoy, title: 'Knows when to ask for help', body: 'Detects sensitive cases and hands you the chat with full context.' },
-    ],
     bigCardChat: [
       { from: 'agent', text: "Heyyy how's it going 🫶🏻" },
       { from: 'agent', text: "They're **35k** ✨ What color do you want?" },
+    ],
+    categories: [
+      {
+        id: 'voz', label: 'Sounds like you',
+        features: [
+          { icon: Fingerprint, title: 'Speaks in your voice', body: 'Learns your style from your real chats: your greeting, "35k", filler words, emojis, and even your messaging rhythm.', big: true },
+          { icon: ShieldCheck, title: 'Never makes things up', body: "Only your real catalog, prices, and promos. It never promises what you don't sell." },
+          { icon: History, title: 'Remembers the customer', body: 'Recognizes repeat buyers and their history across conversations.' },
+        ],
+      },
+      {
+        id: 'vende', label: 'Sells more',
+        features: [
+          { icon: Target, title: 'Closes the sale', body: 'Handles "it\'s expensive" and builds the order in COP without ever leaving the chat.' },
+          { icon: TrendingUp, title: 'Increases order value', body: 'Knows what pairs with what: offers the combo or the premium alternative.' },
+          { icon: Repeat, title: 'Follows up', body: 'Comes back for the "let me think about it" in your voice, whenever you decide.' },
+          { icon: Package, title: 'Knows your stock', body: "Won't sell what's sold out; deducts stock when the order is confirmed." },
+        ],
+      },
+      {
+        id: 'soporte', label: 'Never leaves you alone',
+        features: [
+          { icon: Brain, title: 'Learns on its own', body: 'With every closed order and every human correction, it sells a little better.' },
+          { icon: Camera, title: 'Reads product photos', body: 'Upload a photo and it builds the listing: name, category, and details. Load your catalog in seconds.' },
+          { icon: LifeBuoy, title: 'Knows when to ask for help', body: 'Detects sensitive cases and hands you the chat with full context.' },
+        ],
+      },
     ],
   },
   howItWorks: {
