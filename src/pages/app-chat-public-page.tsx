@@ -457,7 +457,7 @@ export function AppChatPublicPage() {
     });
   }
 
-  function submitShippingForm(data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) {
+  function submitShippingForm(data: Partial<Record<'full_name' | 'phone' | 'email' | 'identification_number' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) {
     setCatalogOpen(false);
     void sendMessage({
       messageText: 'Comparto mis datos de envio.',
@@ -470,7 +470,7 @@ export function AppChatPublicPage() {
     });
   }
 
-  function submitCompactCheckout(data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) {
+  function submitCompactCheckout(data: Partial<Record<'full_name' | 'phone' | 'email' | 'identification_number' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) {
     setCatalogOpen(false);
     void sendMessage({
       messageText: 'Confirmo mi pedido.',

@@ -10,9 +10,9 @@ function ShippingFormCard({
   onSubmit,
 }: {
   payload: ChatCheckoutShippingFormPayload;
-  onSubmit: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+  onSubmit: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'identification_number' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
 }) {
-  const [values, setValues] = useState<Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>>(payload.initial_values || {});
+  const [values, setValues] = useState<Partial<Record<'full_name' | 'phone' | 'email' | 'identification_number' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>>(payload.initial_values || {});
   const [error, setError] = useState('');
 
   function handleSubmit(event: { preventDefault: () => void }) {
@@ -61,7 +61,7 @@ function CheckoutCompactCard({
   onSubmit,
 }: {
   payload: ChatCheckoutCompactPayload;
-  onSubmit: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+  onSubmit: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'identification_number' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
 }) {
   if ((payload.cart_items || []).length === 0) {
     return (
@@ -72,7 +72,7 @@ function CheckoutCompactCard({
     );
   }
 
-  const [values, setValues] = useState<Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>>(payload.initial_values || {});
+  const [values, setValues] = useState<Partial<Record<'full_name' | 'phone' | 'email' | 'identification_number' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>>(payload.initial_values || {});
   const [error, setError] = useState('');
   const paymentOptions = payload.payment_options || [];
   const selectedPaymentMethod = String(values.payment_method || '');
@@ -208,8 +208,8 @@ export function AppChatMessageList({
   productHrefMap: Map<string, PublicProductApiItem>;
   config: Pick<AppChatPublicConfig, 'user_bubble_color' | 'agent_bubble_color' | 'header_logo_url' | 'app_name' | 'primary_color' | 'component_style'>;
   orgSlug: string;
-  onSubmitShippingForm?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
-  onSubmitCompactCheckout?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+  onSubmitShippingForm?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'identification_number' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+  onSubmitCompactCheckout?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'identification_number' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
   onConfirmOrder?: () => void;
 }) {
   const resolveProduct = (href: string) => productHrefMap.get(href);

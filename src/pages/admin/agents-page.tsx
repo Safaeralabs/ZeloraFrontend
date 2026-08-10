@@ -132,6 +132,7 @@ interface SalesAgentProfileState {
   negotiationPolicy: string;
   inventoryPromiseRule: string;
   deliveryPromiseRule: string;
+  depositPolicy: string;
   returnPolicySummary: string;
   forbiddenClaims: string[];
   forbiddenPromises: string[];
@@ -147,7 +148,7 @@ const DEFAULT_PROFILE: SalesAgentProfileState = {
   openingStyle: '', recommendationStyle: '', objectionStyle: '', closingStyle: '',
   followUpStyle: '', upsellStyle: '', commonObjections: [],
   discountPolicy: '', negotiationPolicy: '', inventoryPromiseRule: '', deliveryPromiseRule: '',
-  returnPolicySummary: '', forbiddenClaims: [], forbiddenPromises: [],
+  depositPolicy: '', returnPolicySummary: '', forbiddenClaims: [], forbiddenPromises: [],
 };
 
 const DEFAULT_SHIPPING_PROFILE: SalesShippingProfileState = {
@@ -199,6 +200,7 @@ function mapProfile(profile: OnboardingProfileApiItem): SalesAgentProfileState {
     negotiationPolicy: rules.negotiation_policy || '',
     inventoryPromiseRule: rules.inventory_promise_rule || '',
     deliveryPromiseRule: rules.delivery_promise_rule || '',
+    depositPolicy: rules.deposit_policy || '',
     returnPolicySummary: rules.return_policy_summary || '',
     forbiddenClaims: rules.forbidden_claims || [],
     forbiddenPromises: rules.forbidden_promises || [],
@@ -978,6 +980,7 @@ function ConfigPanelV2({
               <InputField label="Política de negociación" hint="Si puede negociar precio o condiciones" value={profile.negotiationPolicy} onChange={(v) => set('negotiationPolicy', v)} rows={2} placeholder="Ej: no negocia precio; puede ofrecer envío gratis desde cierto monto." />
               <InputField label="Promesas de inventario" hint="Qué puede afirmar sobre stock" value={profile.inventoryPromiseRule} onChange={(v) => set('inventoryPromiseRule', v)} rows={2} placeholder="Ej: nunca promete reposición con fecha exacta." />
               <InputField label="Promesas de entrega" hint="Qué puede afirmar sobre tiempos" value={profile.deliveryPromiseRule} onChange={(v) => set('deliveryPromiseRule', v)} rows={2} placeholder="Ej: entrega 2-4 días hábiles, sin garantizar horas." />
+              <InputField label="Política de anticipo/depósito" hint="Cuándo pedir adelanto y de cuánto" value={profile.depositPolicy} onChange={(v) => set('depositPolicy', v)} rows={2} placeholder="Ej: 50% de anticipo en pedidos hechos a pedido o mayores a $200.000." />
               <div className="sm:col-span-2">
                 <InputField label="Resumen de devoluciones" hint="Regla corta que el agente puede citar" value={profile.returnPolicySummary} onChange={(v) => set('returnPolicySummary', v)} rows={2} placeholder="Ej: cambios dentro de 5 días con etiqueta y factura." />
               </div>
@@ -1294,6 +1297,7 @@ export function AgentsPage() {
             negotiation_policy: profile.negotiationPolicy.trim(),
             inventory_promise_rule: profile.inventoryPromiseRule.trim(),
             delivery_promise_rule: profile.deliveryPromiseRule.trim(),
+            deposit_policy: profile.depositPolicy.trim(),
             return_policy_summary: profile.returnPolicySummary.trim(),
             forbidden_claims: profile.forbiddenClaims,
             forbidden_promises: profile.forbiddenPromises,

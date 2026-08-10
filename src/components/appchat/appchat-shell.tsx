@@ -54,8 +54,8 @@ type AppChatShellProps = {
   onQuickReply?: (text: string) => void;
   onAskAbout: (product: PublicProductApiItem) => void;
   onAddToCart?: (product: PublicProductApiItem) => void;
-  onSubmitShippingForm?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
-  onSubmitCompactCheckout?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+  onSubmitShippingForm?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'identification_number' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
+  onSubmitCompactCheckout?: (data: Partial<Record<'full_name' | 'phone' | 'email' | 'identification_number' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference', string>>) => void;
   onConfirmOrder?: () => void;
   onRemoveCartItem?: (productId: string, title: string) => void;
   cartSummary?: ChatCheckoutCompactPayload | null;

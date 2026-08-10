@@ -180,7 +180,7 @@ export interface ChatProductListPayload {
 }
 
 export interface ChatShippingFormField {
-  key: 'full_name' | 'phone' | 'email' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference';
+  key: 'full_name' | 'phone' | 'email' | 'identification_number' | 'payment_method' | 'city' | 'address_line1' | 'address_line2' | 'postal_code' | 'reference';
   label: string;
   required: boolean;
   placeholder: string;
@@ -1419,6 +1419,7 @@ export interface CommerceRulesConfig {
   negotiation_policy?: string;
   inventory_promise_rule?: string;
   delivery_promise_rule?: string;
+  deposit_policy?: string;
   return_policy_summary?: string;
   forbidden_claims?: string[];
   forbidden_promises?: string[];
